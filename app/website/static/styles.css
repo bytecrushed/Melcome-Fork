@@ -404,8 +404,8 @@ html.js .page-curtain.is-leaving {
 .line-mask {
   display: block;
   overflow: hidden;
-  padding-bottom: 0.1em;
-  margin-bottom: -0.1em;
+  padding: 0.06em 0 0.16em;
+  margin: -0.06em 0 -0.16em;
 }
 
 .line-inner {
@@ -413,7 +413,7 @@ html.js .page-curtain.is-leaving {
 }
 
 html.js .line-inner {
-  transform: translateY(110%);
+  transform: translateY(120%);
   opacity: 0;
   transition: transform 0.85s var(--ease-spring), opacity 0.65s ease;
   transition-delay: var(--d, 0s);
@@ -853,11 +853,13 @@ body.menu-open .mobile-drawer {
 .hero-title {
   font-size: clamp(2.45rem, 10.6vw, 6.75rem);
   font-weight: 900;
-  line-height: 0.98;
+  line-height: 1.1;
   letter-spacing: -0.044em;
 }
 
 .hero-title .line-inner {
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
   background: linear-gradient(180deg, #ffffff 30%, #bcbcbc 100%);
   -webkit-background-clip: text;
   background-clip: text;
