@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     CLOCKIN_RADIUS_METERS: float=200
     class Config:
         env_file = ".env"
+        extra = "ignore"
 settings = Settings()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
