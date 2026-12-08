@@ -1,0 +1,128 @@
+<!-- List view (date tabs + table) -->
+<div id="shifts-list-view">
+
+  <!-- Date tab strip -->
+  <div class="shift-date-tabs-wrap">
+    <div id="shift-date-tabs"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Shift management</div>
+        <div class="card-sub" id="shifts-pg-info">Loading shifts…</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="window.openShiftCreate()">+ Create shift</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:22%">Location</th>
+            <th style="width:11%">Postcode</th>
+            <th style="width:26%">Date & Time</th>
+            <th style="width:13%">Status</th>
+            <th style="width:28%">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="shifts-table-body"></tbody>
+      </table>
+    </div>
+
+    <div id="shifts-load-more-spinner" class="shifts-load-more-spinner">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" class="shifts-spinner-icon">
+        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+      </svg>
+      Loading more…
+    </div>
+    <div id="shifts-scroll-sentinel" class="shifts-scroll-sentinel"></div>
+
+  </div>
+
+</div><!-- /#shifts-list-view -->
+
+<!-- Shift detail panel (hidden until a row is clicked) -->
+<div id="shift-detail-view" style="display:none"></div>
+
+<!-- CREATE VIEW (in-page form — mirrors modal-add-shift) -->
+<div id="shift-create-view" style="display:none">
+
+  <div style="margin-bottom:20px">
+    <button class="btn btn-sm" onclick="window.closeShiftCreate()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" style="vertical-align:-2px;margin-right:4px"><path d="M10 3L5 8l5 5"/></svg>
+      Back to shifts
+    </button>
+  </div>
+
+  <!-- Venue -->
+  <div class="card">
+    <div class="card-header" style="margin-bottom:8px"><div class="card-title" style="font-size:15px">Venue</div></div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Select venue <span style="color:var(--red)">*</span></label>
+      <select id="sc-location-select" onchange="window.onShiftCreateLocationChange()">
+        <option value="">Loading venues…</option>
+      </select>
+    </div>
+    <div id="sc-location-preview" style="display:none;background:var(--g3);border:1px solid #c8e6cf;border-radius:10px;padding:12px 16px;font-size:14px">
+      <div id="sc-loc-detail"></div>
+    </div>
+  </div>
+
+  <!-- Start -->
+  <div class="card">
+    <div class="card-header" style="margin-bottom:8px"><div class="card-title" style="font-size:15px">Start</div></div>
+    <div class="form-row" style="margin-bottom:0">
+      <div class="form-group">
+        <label>Date <span style="color:var(--red)">*</span></label>
+        <input type="date" id="sc-start-date">
+      </div>
+      <div class="form-group">
+        <label>Time <span style="color:var(--red)">*</span></label>
+        <input type="time" id="sc-start-time">
+      </div>
+    </div>
+  </div>
+
+  <!-- End -->
+  <div class="card">
+    <div class="card-header" style="margin-bottom:8px"><div class="card-title" style="font-size:15px">End</div></div>
+    <div class="form-row" style="margin-bottom:8px">
+      <div class="form-group">
+        <label>Date <span style="color:var(--red)">*</span></label>
+        <input type="date" id="sc-end-date">
+      </div>
+      <div class="form-group">
+        <label>Time <span style="color:var(--red)">*</span></label>
+        <input type="time" id="sc-end-time">
+      </div>
+    </div>
+    <div style="font-size:12.5px;color:var(--text-3);line-height:1.5">
+      All times are UK local time (GMT / BST).
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="card">
+    <div class="card-header" style="margin-bottom:8px"><div class="card-title" style="font-size:15px">Settings</div></div>
+    <div class="form-group">
+      <label>Shift notes</label>
+      <textarea id="sc-description" placeholder="Any instructions or notes for this shift…" rows="3"
+        style="resize:vertical;min-height:80px"></textarea>
+    </div>
+  </div>
+
+  <div id="sc-create-error"
+    style="display:none;font-size:14px;color:#b71c1c;background:#fff5f5;border:1px solid #ffcdd2;border-radius:8px;padding:10px 14px;margin-bottom:14px">
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:24px">
+    <button class="btn" onclick="window.closeShiftCreate()">Cancel</button>
+    <button class="btn btn-primary" id="sc-create-btn" onclick="window.handleCreateShiftPage()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l4 4 6-7"/></svg>
+      Create shift
+    </button>
+  </div>
+
+</div><!-- /#shift-create-view -->

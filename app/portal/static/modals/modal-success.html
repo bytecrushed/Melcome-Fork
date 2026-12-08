@@ -1,0 +1,27 @@
+<div class="modal-backdrop" id="modal-success">
+  <div class="modal success-modal">
+
+    <button class="close-btn" onclick="window.closeSuccessModal()"
+            style="position:absolute;top:14px;right:14px" title="Close">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+    </button>
+
+    <div class="success-icon-wrap">
+      <div class="success-circle">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+          <path class="success-check" d="M8 18l7 7 13-13"
+                stroke="#004F4F" stroke-width="3"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="success-title" id="success-title">Done!</div>
+    <div class="success-message" id="success-message"></div>
+
+    <div class="success-actions">
+      <button class="btn btn-primary" onclick="window.closeSuccessModal()">Close</button>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Rota Builder</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f7f7f5;
+    --bg-tertiary: #f0efeb;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b65;
+    --text-tertiary: #a0a099;
+    --border-light: rgba(0,0,0,0.08);
+    --border-mid: rgba(0,0,0,0.14);
+    --border-strong: rgba(0,0,0,0.22);
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --blue-mid: #B5D4F4;
+    --blue-dark: #0C447C;
+    --green: #3B6D11;
+    --green-light: #EAF3DE;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --sidebar-w: 300px;
+    --header-h: 56px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── TOP HEADER ── */
+  .app-header {
+    height: var(--header-h);
+    background: var(--bg-primary);
+    border-bottom: 0.5px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    gap: 12px;
+  }
+
+  .app-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .brand-icon {
+    width: 30px;
+    height: 30px;
+    background: var(--blue);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 15px;
+  }
+
+  .week-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-secondary);
+    border: 0.5px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 4px 6px;
+  }
+
+  .week-nav button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-secondary);
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: background 0.1s, color 0.1s;
+  }
+
+  .week-nav button:hover { background: var(--bg-primary); color: var(--text-primary); }
+
+  .week-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    min-width: 160px;
+    text-align: center;
+  }
+
+  .header-actions { display: flex; gap: 8px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    border: 0.5px solid var(--border-mid);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    transition: background 0.1s, border-color 0.1s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: var(--bg-secondary); }
+  .btn:active { transform: scale(0.98); }
+
+  .btn-primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+  .btn-ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-secondary);
+  }
+
+  .btn-ghost:hover { background: var(--bg-secondary); border-color: var(--border-light); color: var(--text-primary); }
+
+  /* ── LAYOUT ── */
+  .app-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* ── LEFT SIDEBAR ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    background: var(--bg-primary);
+    border-right: 0.5px solid var(--border-light);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-section {
+    padding: 1rem;
+    border-bottom: 0.5px solid var(--border-light);
+  }
+
+  .sidebar-section:last-child { border-bottom: none; flex: 1; min-height: 0; overflow-y: auto; }
+
+  .sidebar-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .shift-template {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: background 0.1s;
+    margin-bottom: 4px;
+  }
+
+  .shift-template:hover { background: var(--bg-secondary); }
+
+  .shift-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .shift-tname {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    flex: 1;
+  }
+
+  .shift-ttime {
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+
+  .location-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: background 0.1s;
+    margin-bottom: 2px;
+  }
+
+  .location-item:hover { background: var(--bg-secondary); }
+
+  .loc-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .loc-name-sidebar { font-size: 13px; color: var(--text-primary); flex: 1; }
+
+  .loc-count {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    background: var(--bg-secondary);
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+
+  /* ── MAIN CONTENT ── */
+  .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .main-toolbar {
+    padding: 12px 1.25rem;
+    background: var(--bg-primary);
+    border-bottom: 0.5px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--bg-secondary);
+    border: 0.5px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 3px;
+  }
+
+  .tab {
+    padding: 5px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    transition: background 0.1s, color 0.1s;
+    font-weight: 400;
+    border: none;
+    background: transparent;
+  }
+
+  .tab.active {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-weight: 500;
+    box-shadow: 0 0 0 0.5px var(--border-light);
+  }
+
+  .toolbar-spacer { flex: 1; }
+
+  .summary-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .sum-pill {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+    border: 0.5px solid var(--border-light);
+    border-radius: 20px;
+    padding: 3px 10px;
+  }
+
+  .sum-pill strong { color: var(--text-primary); font-weight: 500; }
+
+  .main-content {
+    flex: 1;
+    overflow: auto;
+    padding: 1.25rem;
+  }
+
+  /* ── ROTA GRID ── */
+  .rota-grid {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    min-width: 800px;
+  }
+
+  .grid-head {
+    display: grid;
+    grid-template-columns: 200px repeat(7, 1fr);
+    background: var(--bg-secondary);
+    border-bottom: 0.5px solid var(--border-light);
+  }
+
+  .head-cell {
+    padding: 10px 10px;
+    border-right: 0.5px solid var(--border-light);
+    text-align: center;
+  }
+
+  .head-cell:first-child { text-align: left; }
+  .head-cell:last-child { border-right: none; }
+
+  .head-day { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+  .head-date { font-size: 11px; color: var(--text-tertiary); margin-top: 1px; }
+  .head-today .head-day { color: var(--blue); }
+
+  .location-group {}
+
+  .loc-header {
+    display: grid;
+    grid-template-columns: 200px repeat(7, 1fr);
+    background: var(--bg-tertiary);
+    border-top: 0.5px solid var(--border-light);
+  }
+
+  .loc-label {
+    padding: 8px 12px;
+    border-right: 0.5px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .loc-day-thumb {
+    border-right: 0.5px solid var(--border-light);
+    padding: 6px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .loc-day-thumb:last-child { border-right: none; }
+
+  .day-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 10px;
+  }
+
+  .shift-row {
+    display: grid;
+    grid-template-columns: 200px repeat(7, 1fr);
+    border-top: 0.5px solid var(--border-light);
+    min-height: 60px;
+  }
+
+  .shift-label {
+    padding: 8px 12px;
+    border-right: 0.5px solid var(--border-light);
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding-top: 10px;
+  }
+
+  .shift-time-tag {
+    font-size: 10px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+  }
+
+  .shift-cell {
+    border-right: 0.5px solid var(--border-light);
+    padding: 5px;
+    min-height: 60px;
+    position: relative;
+  }
+
+  .shift-cell:last-child { border-right: none; }
+
+  .assigned-chip {
+    display: flex;
+    align-items: center;
+    background: var(--blue-light);
+    border: 0.5px solid var(--blue-mid);
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 11px;
+    color: var(--blue-dark);
+    margin-bottom: 3px;
+    gap: 4px;
+  }
+
+  .chip-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+
+  .chip-remove {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--blue);
+    opacity: 0.6;
+    font-size: 13px;
+    line-height: 1;
+    padding: 0;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .chip-remove:hover { opacity: 1; }
+
+  .add-shift-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: transparent;
+    border: 0.5px dashed var(--border-mid);
+    border-radius: 5px;
+    cursor: pointer;
+    height: 24px;
+    width: 100%;
+    color: var(--text-tertiary);
+    font-size: 11px;
+    margin-top: 2px;
+    transition: background 0.1s, color 0.1s, border-color 0.1s;
+  }
+
+  .add-shift-btn:hover {
+    background: var(--blue-light);
+    border-color: var(--blue-mid);
+    color: var(--blue);
+  }
+
+  /* ── STAFF VIEW ── */
+  .staff-row .shift-cell {
+    vertical-align: middle;
+  }
+
+  .staff-day-block {
+    font-size: 10px;
+    padding: 3px 5px;
+    border-radius: 4px;
+    margin-bottom: 3px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  /* ── RIGHT PANEL ── */
+  .assign-panel {
+    position: fixed;
+    right: -340px;
+    top: var(--header-h);
+    bottom: 0;
+    width: 320px;
+    background: var(--bg-primary);
+    border-left: 0.5px solid var(--border-light);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    transition: right 0.25s ease;
+    box-shadow: -4px 0 20px rgba(0,0,0,0.06);
+  }
+
+  .assign-panel.open { right: 0; }
+
+  .panel-head {
+    padding: 1rem 1.25rem;
+    border-bottom: 0.5px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .panel-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+
+  .panel-meta {
+    padding: 10px 1.25rem;
+    border-bottom: 0.5px solid var(--border-light);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .meta-tag {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+    border: 0.5px solid var(--border-light);
+    border-radius: 20px;
+    padding: 3px 8px;
+  }
+
+  .panel-assigned {
+    padding: 10px 1.25rem;
+    border-bottom: 0.5px solid var(--border-light);
+    flex-shrink: 0;
+  }
+
+  .panel-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-tertiary);
+    margin-bottom: 8px;
+  }
+
+  .assigned-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 0.5px solid var(--border-light);
+  }
+
+  .assigned-row:last-child { border-bottom: none; }
+
+  .panel-search-wrap {
+    padding: 10px 1.25rem;
+    border-bottom: 0.5px solid var(--border-light);
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .panel-search-wrap i {
+    position: absolute;
+    left: calc(1.25rem + 10px);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-tertiary);
+    font-size: 14px;
+    pointer-events: none;
+  }
+
+  .panel-search {
+    width: 100%;
+    padding: 7px 10px 7px 32px;
+    font-size: 13px;
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .panel-search:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(24,95,165,0.12);
+    background: var(--bg-primary);
+  }
+
+  .staff-list-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 1.25rem;
+  }
+
+  .staff-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: background 0.1s;
+    margin-bottom: 2px;
+  }
+
+  .staff-item:hover { background: var(--bg-secondary); }
+
+  .staff-item.is-assigned {
+    background: var(--blue-light);
+    border: 0.5px solid var(--blue-mid);
+  }
+
+  .staff-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--bg-secondary);
+    border: 0.5px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .is-assigned .staff-avatar {
+    background: var(--blue-light);
+    border-color: var(--blue-mid);
+    color: var(--blue-dark);
+  }
+
+  .staff-info { flex: 1; min-width: 0; }
+  .staff-name-text { font-size: 13px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .staff-sub { font-size: 11px; color: var(--text-tertiary); }
+  .staff-check { color: var(--blue); font-size: 15px; flex-shrink: 0; }
+
+  /* ── SHIFT BUILDER PANEL ── */
+  .field { margin-bottom: 1rem; }
+  .field label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 5px; font-weight: 500; }
+  .field input, .field select {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 13px;
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--radius-md);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    font-family: inherit;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(24,95,165,0.12);
+  }
+
+  .day-toggles { display: flex; gap: 5px; flex-wrap: wrap; }
+  .day-toggle {
+    padding: 5px 10px;
+    font-size: 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    border: 0.5px solid var(--border-mid);
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    transition: all 0.1s;
+    font-family: inherit;
+  }
+  .day-toggle.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+  .panel-footer {
+    padding: 1rem 1.25rem;
+    border-top: 0.5px solid var(--border-light);
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(8px);
+    background: #1a1a18;
+    color: #fff;
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    z-index: 999;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+
+  /* ── GRID VIEWS HIDDEN ── */
+  .view { display: none; }
+  .view.active { display: block; }
+</style>
+</head>
+<body>
+
+<!-- TOP HEADER -->
+<header class="app-header">
+  <div class="app-brand">
+    <div class="brand-icon"><i class="ti ti-calendar-week" aria-hidden="true"></i></div>
+    RotaBuilder
+  </div>
+
+  <div class="week-nav">
+    <button onclick="shiftWeek(-1)" title="Previous week"><i class="ti ti-chevron-left"></i></button>
+    <span class="week-label" id="week-label">—</span>
+    <button onclick="shiftWeek(1)" title="Next week"><i class="ti ti-chevron-right"></i></button>
+  </div>
+
+  <div class="header-actions">
+    <button class="btn" onclick="openShiftBuilder()">
+      <i class="ti ti-plus" aria-hidden="true"></i> New shift
+    </button>
+    <button class="btn btn-primary" onclick="showToast('Rota published ✓')">
+      <i class="ti ti-send" aria-hidden="true"></i> Publish
+    </button>
+  </div>
+</header>
+
+<!-- BODY -->
+<div class="app-body">
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Shift templates</div>
+      <div id="sidebar-shifts"></div>
+      <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:6px" onclick="openShiftBuilder()">
+        <i class="ti ti-plus" aria-hidden="true"></i> Add template
+      </button>
+    </div>
+
+    <div class="sidebar-section" style="flex:1;overflow-y:auto">
+      <div class="sidebar-label">Locations</div>
+      <div id="sidebar-locations"></div>
+    </div>
+
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="main-toolbar">
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('rota',this)">Weekly rota</button>
+        <button class="tab" onclick="switchTab('staff',this)">Staff view</button>
+        <button class="tab" onclick="switchTab('templates',this)">Templates</button>
+      </div>
+      <div class="toolbar-spacer"></div>
+      <div class="summary-pills" id="summary-pills"></div>
+    </div>
+
+    <div class="main-content">
+      <div id="view-rota" class="view active">
+        <div style="overflow-x:auto">
+          <div class="rota-grid" id="rota-grid"></div>
+        </div>
+      </div>
+      <div id="view-staff" class="view">
+        <div style="overflow-x:auto">
+          <div class="rota-grid" id="staff-grid"></div>
+        </div>
+      </div>
+      <div id="view-templates" class="view">
+        <div id="templates-view"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ASSIGN PANEL -->
+<div class="assign-panel" id="assign-panel">
+  <div class="panel-head">
+    <span class="panel-title" id="panel-title">Assign staff</span>
+    <button class="btn btn-ghost btn-sm" onclick="closePanel()"><i class="ti ti-x"></i></button>
+  </div>
+  <div class="panel-meta" id="panel-meta"></div>
+  <div class="panel-assigned" id="panel-assigned" style="display:none"></div>
+  <div class="panel-search-wrap">
+    <i class="ti ti-search"></i>
+    <input class="panel-search" type="text" placeholder="Search staff…" id="staff-search" oninput="filterStaff()">
+  </div>
+  <div class="staff-list-scroll" id="staff-list-scroll"></div>
+  <div class="panel-footer" id="panel-footer"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAYS_FULL = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const LOCATIONS = [
+  {id:'fusion',     name:'Fusion',          color:'#185FA5'},
+  {id:'vault',      name:'Vault',           color:'#3B6D11'},
+  {id:'mixologist', name:'Mixologist',      color:'#993C1D'},
+  {id:'waxbar',     name:'Wax Bar',         color:'#6B35A0'},
+  {id:'together',   name:'Together Bar',    color:'#993556'},
+  {id:'excelsior',  name:'Excelsior Hall',  color:'#0F6E56'},
+  {id:'football',   name:'Football',        color:'#A32D2D'},
+  {id:'market',     name:'Market Inn',      color:'#BA7517'},
+];
+
+const SHIFT_TEMPLATES = [
+  {id:'late',      name:'Late night',    start:'22:00', end:'04:00', color:'#185FA5'},
+  {id:'evening',   name:'Evening',       start:'17:00', end:'01:00', color:'#3B6D11'},
+  {id:'early-eve', name:'Early evening', start:'16:30', end:'22:30', color:'#993C1D'},
+  {id:'daytime',   name:'Daytime',       start:'09:00', end:'19:30', color:'#6B35A0'},
+  {id:'midnight',  name:'Midnight',      start:'00:00', end:'05:30', color:'#993556'},
+];
+
+const ALL_STAFF = [
+  'Richard Manu','Dane Newton','Miako Kiese','Ismail Hamza','Chris Mark-Hasen',
+  'Jaereete Browne','Hamza Mezian','Nathan Kelly','Fabio Costa','Giosue Bonsu',
+  'Musa Sanyang','Vitor Gomes','Ibrahim Jalloh','Daniel Aviah','Sam Wilson Ward',
+  'Jenna Burton','Piet Acheampong','Lucky Osuala','Ugonna Umeijike','Kernal Singh',
+  'Clifford Amoako','Josh Ishaya','Andy Yaw Adu-Gyamfi','Alice Carrington',
+  'Osita Ilozar','Chibuzo Oguoma','Shahzad Ahmed','Anthony Ojukwu',
+  'Ezekiel Abonyi','Oluwanifemi Akinola','Balugun Oluseyi','Adeyemi Taiwo',
+  'Izuchukwu','Muhammad Humza','Jedidiah Ewache','Clifford Amoako','Muhammad Asad',
+  'Chibuzo Oguoma','Rameez Khan','Numan Saleem','Jackson Unuigboje',
+];
+
+// ── STATE ─────────────────────────────────────────────────
+let weekOffset = 0;
+let activeCell = null;
+let rota = {};
+
+// ── INIT ──────────────────────────────────────────────────
+function initRota() {
+  LOCATIONS.forEach(loc => {
+    rota[loc.id] = {};
+    DAYS.forEach((_, di) => { rota[loc.id][di] = []; });
+  });
+  prefillSampleData();
+}
+
+function prefillSampleData() {
+  const seed = [
+    {loc:'fusion',     day:4, tpl:'late',      staff:['Richard Manu','Dane Newton','Miako Kiese']},
+    {loc:'fusion',     day:5, tpl:'late',      staff:['Richard Manu','Dane Newton','Miako Kiese','Ismail Hamza']},
+    {loc:'fusion',     day:6, tpl:'evening',   staff:['Richard Manu','Dane Newton','Miako Kiese','Chris Mark-Hasen','Jaereete Browne']},
+    {loc:'vault',      day:4, tpl:'late',      staff:['Musa Sanyang','Vitor Gomes','Ibrahim Jalloh']},
+    {loc:'vault',      day:5, tpl:'late',      staff:['Musa Sanyang','Vitor Gomes','Ibrahim Jalloh','Daniel Aviah']},
+    {loc:'vault',      day:6, tpl:'evening',   staff:['Musa Sanyang','Vitor Gomes','Ibrahim Jalloh','Ismail Hamza']},
+    {loc:'mixologist', day:4, tpl:'evening',   staff:['Giosue Bonsu','Hamza Mezian','Nathan Kelly']},
+    {loc:'mixologist', day:5, tpl:'evening',   staff:['Fabio Costa','Ismail Hamza','Giosue Bonsu']},
+    {loc:'mixologist', day:6, tpl:'daytime',   staff:['Fabio Costa','Ismail Hamza','Chris Mark-Hasen']},
+    {loc:'football',   day:3, tpl:'early-eve', staff:['Adeyemi Taiwo','Andy Yaw Adu-Gyamfi','Daniel Aviah','Nathan Kelly']},
+    {loc:'football',   day:5, tpl:'early-eve', staff:['Andy Yaw Adu-Gyamfi','Lucky Osuala','Kernal Singh','Clifford Amoako']},
+    {loc:'market',     day:4, tpl:'late',      staff:['Sam Wilson Ward']},
+    {loc:'market',     day:5, tpl:'late',      staff:['Sam Wilson Ward']},
+    {loc:'market',     day:6, tpl:'late',      staff:['Sam Wilson Ward','Muhammad Humza']},
+    {loc:'excelsior',  day:5, tpl:'evening',   staff:['Jaereete Browne','Josh Ishaya','Andy Yaw Adu-Gyamfi']},
+    {loc:'together',   day:4, tpl:'late',      staff:['Chris Mark-Hasen','Jenna Burton','Piet Acheampong']},
+    {loc:'together',   day:5, tpl:'late',      staff:['Chris Mark-Hasen','Jenna Burton','Piet Acheampong']},
+  ];
+  seed.forEach(s => {
+    const tpl = SHIFT_TEMPLATES.find(t => t.id === s.tpl);
+    if (!rota[s.loc]) return;
+    rota[s.loc][s.day].push({ templateId: s.tpl, start: tpl.start, end: tpl.end, staff: [...s.staff] });
+  });
+}
+
+// ── HELPERS ───────────────────────────────────────────────
+function initials(name) {
+  return name.split(' ').slice(0,2).map(w => w[0] || '').join('').toUpperCase();
+}
+
+function calcHours(s, e) {
+  if (!s || !e) return 0;
+  const [sh, sm] = s.split(':').map(Number);
+  const [eh, em] = e.split(':').map(Number);
+  let diff = (eh * 60 + em) - (sh * 60 + sm);
+  if (diff < 0) diff += 24 * 60;
+  return diff / 60;
+}
+
+function getWeekDates() {
+  const base = new Date(2026, 3, 27);
+  base.setDate(base.getDate() + weekOffset * 7);
+  return DAYS.map((_, i) => { const d = new Date(base); d.setDate(d.getDate() + i); return d; });
+}
+
+function formatDate(d) { return d.getDate() + ' ' + MONTHS[d.getMonth()]; }
+
+function getWeekLabel() {
+  const dates = getWeekDates();
+  return `w/c ${dates[0].getDate()} ${MONTHS[dates[0].getMonth()]} ${dates[0].getFullYear()}`;
+}
+
+function getStaffShifts(name) {
+  let shifts = 0, hours = 0;
+  LOCATIONS.forEach(loc => DAYS.forEach((_, di) => {
+    (rota[loc.id][di] || []).forEach(s => {
+      if (s.staff.includes(name)) { shifts++; hours += calcHours(s.start, s.end); }
+    });
+  }));
+  return { shifts, hours };
+}
+
+function getTotals() {
+  const staffSet = new Set();
+  let totalShifts = 0, totalHours = 0;
+  LOCATIONS.forEach(loc => DAYS.forEach((_, di) => {
+    (rota[loc.id][di] || []).forEach(s => {
+      if (s.staff.length) { totalShifts++; totalHours += s.staff.length * calcHours(s.start, s.end); }
+      s.staff.forEach(n => staffSet.add(n));
+    });
+  }));
+  return { staff: staffSet.size, shifts: totalShifts, hours: Math.round(totalHours) };
+}
+
+function getLocStaffCount(locId) {
+  const set = new Set();
+  DAYS.forEach((_, di) => (rota[locId][di] || []).forEach(s => s.staff.forEach(n => set.add(n))));
+  return set.size;
+}
+
+// ── RENDER ────────────────────────────────────────────────
+function renderSidebar() {
+  // Shift templates
+  const st = document.getElementById('sidebar-shifts');
+  st.innerHTML = SHIFT_TEMPLATES.map(t => `
+    <div class="shift-template">
+      <span class="shift-dot" style="background:${t.color}"></span>
+      <span class="shift-tname">${t.name}</span>
+      <span class="shift-ttime">${t.start}–${t.end}</span>
+    </div>`).join('');
+
+  // Locations
+  const sl = document.getElementById('sidebar-locations');
+  sl.innerHTML = LOCATIONS.map(loc => `
+    <div class="location-item">
+      <span class="loc-swatch" style="background:${loc.color}"></span>
+      <span class="loc-name-sidebar">${loc.name}</span>
+      <span class="loc-count">${getLocStaffCount(loc.id)}</span>
+    </div>`).join('');
+}
+
+function renderSummary() {
+  const t = getTotals();
+  document.getElementById('summary-pills').innerHTML = `
+    <div class="sum-pill"><i class="ti ti-users" style="font-size:12px"></i> <strong>${t.staff}</strong> staff</div>
+    <div class="sum-pill"><i class="ti ti-calendar-event" style="font-size:12px"></i> <strong>${t.shifts}</strong> shifts</div>
+    <div class="sum-pill"><i class="ti ti-clock" style="font-size:12px"></i> <strong>${t.hours}h</strong> total</div>`;
+}
+
+function renderRotaGrid() {
+  document.getElementById('week-label').textContent = getWeekLabel();
+  const dates = getWeekDates();
+  const today = new Date();
+  let html = `<div class="grid-head">
+    <div class="head-cell" style="font-size:12px;font-weight:500;color:var(--text-secondary)">Location / Shift</div>
+    ${DAYS.map((d, i) => {
+      const isToday = dates[i].toDateString() === today.toDateString();
+      return `<div class="head-cell${isToday ? ' head-today' : ''}">
+        <div class="head-day">${d}</div>
+        <div class="head-date">${formatDate(dates[i])}</div>
+      </div>`;
+    }).join('')}
+  </div>`;
+
+  LOCATIONS.forEach(loc => {
+    const usedTplIds = new Set();
+    DAYS.forEach((_, di) => (rota[loc.id][di] || []).forEach(s => usedTplIds.add(s.templateId)));
+    const rows = SHIFT_TEMPLATES.filter(t => usedTplIds.has(t.id));
+    if (rows.length === 0) rows.push(SHIFT_TEMPLATES[0]);
+
+    const totalStaff = getLocStaffCount(loc.id);
+
+    html += `<div class="location-group">
+      <div class="loc-header">
+        <div class="loc-label" style="color:${loc.color}">
+          <i class="ti ti-map-pin" style="font-size:11px" aria-hidden="true"></i>
+          ${loc.name}
+          <span style="font-size:10px;font-weight:400;color:var(--text-tertiary);margin-left:auto">${rows.length} shift${rows.length > 1 ? 's' : ''}</span>
+        </div>
+        ${DAYS.map((_, di) => {
+          const n = (rota[loc.id][di] || []).reduce((a, s) => a + s.staff.length, 0);
+          return `<div class="loc-day-thumb">
+            ${n ? `<span class="day-badge" style="background:${loc.color}18;color:${loc.color}">${n}</span>` : `<span style="font-size:10px;color:var(--text-tertiary)">—</span>`}
+          </div>`;
+        }).join('')}
+      </div>`;
+
+    rows.forEach(tpl => {
+      html += `<div class="shift-row">
+        <div class="shift-label">
+          <span class="shift-dot" style="background:${tpl.color};width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:2px"></span>
+          <div class="shift-time-tag">
+            <div style="font-weight:500;color:var(--text-primary)">${tpl.name}</div>
+            <div>${tpl.start} – ${tpl.end}</div>
+          </div>
+        </div>
+        ${DAYS.map((_, di) => {
+          const shift = (rota[loc.id][di] || []).find(s => s.templateId === tpl.id);
+          const staff = shift ? shift.staff : [];
+          const chips = staff.map(n => `
+            <div class="assigned-chip">
+              <span class="chip-name">${n.split(' ')[0]} ${(n.split(' ')[1] || '')[0] || ''}.</span>
+              <button class="chip-remove" onclick="event.stopPropagation();removeStaff('${loc.id}',${di},'${tpl.id}','${n.replace(/'/g,'\\\'')}')" title="Remove ${n}">
+                <i class="ti ti-x" style="font-size:11px" aria-hidden="true"></i>
+              </button>
+            </div>`).join('');
+          return `<div class="shift-cell">
+            ${chips}
+            <button class="add-shift-btn" onclick="openAssignPanel('${loc.id}',${di},'${tpl.id}','${tpl.start}','${tpl.end}','${loc.name}','${loc.color}')">
+              <i class="ti ti-plus" style="font-size:11px" aria-hidden="true"></i> assign
+            </button>
+          </div>`;
+        }).join('')}
+      </div>`;
+    });
+
+    html += `</div>`;
+  });
+
+  document.getElementById('rota-grid').innerHTML = html;
+}
+
+function renderStaffGrid() {
+  const dates = getWeekDates();
+  const scheduled = ALL_STAFF.filter(n => getStaffShifts(n).shifts > 0);
+
+  let html = `<div class="grid-head">
+    <div class="head-cell" style="font-size:12px;font-weight:500;color:var(--text-secondary)">Staff member</div>
+    ${DAYS.map((d, i) => `<div class="head-cell"><div class="head-day">${d}</div><div class="head-date">${formatDate(dates[i])}</div></div>`).join('')}
+  </div>`;
+
+  if (!scheduled.length) {
+    html += `<div style="padding:2.5rem;text-align:center;color:var(--text-secondary);font-size:13px">No staff scheduled yet — assign staff from the Weekly rota tab.</div>`;
+  }
+
+  scheduled.forEach(name => {
+    const { shifts, hours } = getStaffShifts(name);
+    html += `<div class="shift-row">
+      <div class="shift-label" style="align-items:center">
+        <div class="staff-avatar" style="flex-shrink:0">${initials(name)}</div>
+        <div>
+          <div style="font-size:13px;font-weight:500;color:var(--text-primary)">${name}</div>
+          <div style="font-size:11px;color:var(--text-tertiary)">${shifts} shift${shifts > 1 ? 's' : ''} · ${hours.toFixed(1)}h</div>
+        </div>
+      </div>
+      ${DAYS.map((_, di) => {
+        const dayShifts = [];
+        LOCATIONS.forEach(loc => {
+          (rota[loc.id][di] || []).forEach(s => {
+            if (s.staff.includes(name)) dayShifts.push({ loc: loc.name, color: loc.color, start: s.start, end: s.end });
+          });
+        });
+        if (!dayShifts.length) return `<div class="shift-cell" style="display:flex;align-items:center;justify-content:center"><span style="font-size:12px;color:var(--text-tertiary)">—</span></div>`;
+        return `<div class="shift-cell">
+          ${dayShifts.map(ds => `
+            <div class="staff-day-block" style="background:${ds.color}15;color:${ds.color};border:0.5px solid ${ds.color}30">
+              ${ds.loc}<br><span style="font-weight:400;opacity:0.85">${ds.start}–${ds.end}</span>
+            </div>`).join('')}
+        </div>`;
+      }).join('')}
+    </div>`;
+  });
+
+  document.getElementById('staff-grid').innerHTML = html;
+}
+
+function renderTemplatesView() {
+  let html = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:1.5rem">`;
+  SHIFT_TEMPLATES.forEach(t => {
+    const h = calcHours(t.start, t.end);
+    html += `<div style="background:var(--bg-primary);border:0.5px solid var(--border-light);border-radius:var(--radius-lg);padding:1rem">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span style="width:12px;height:12px;border-radius:50%;background:${t.color};display:block;flex-shrink:0"></span>
+        <span style="font-size:14px;font-weight:600;color:var(--text-primary)">${t.name}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div style="font-size:12px;color:var(--text-secondary);display:flex;align-items:center;gap:5px">
+          <i class="ti ti-clock" style="font-size:12px" aria-hidden="true"></i> ${t.start} – ${t.end}
+        </div>
+        <div style="font-size:12px;color:var(--text-secondary);display:flex;align-items:center;gap:5px">
+          <i class="ti ti-hourglass" style="font-size:12px" aria-hidden="true"></i> ${h.toFixed(1)} hours
+        </div>
+      </div>
+    </div>`;
+  });
+  html += `</div>
+    <button class="btn btn-primary" onclick="openShiftBuilder()">
+      <i class="ti ti-plus" aria-hidden="true"></i> Create shift template
+    </button>`;
+  document.getElementById('templates-view').innerHTML = html;
+}
+
+// ── ASSIGN PANEL ──────────────────────────────────────────
+function openAssignPanel(locId, day, tplId, start, end, locName, locColor) {
+  activeCell = { locId, day, tplId, start, end, locName, locColor };
+  document.getElementById('panel-title').textContent = 'Assign staff';
+
+  const dates = getWeekDates();
+  document.getElementById('panel-meta').innerHTML = `
+    <span class="meta-tag" style="background:${locColor}12;border-color:${locColor}30;color:${locColor}">
+      <i class="ti ti-map-pin" style="font-size:11px" aria-hidden="true"></i> ${locName}
+    </span>
+    <span class="meta-tag"><i class="ti ti-calendar" style="font-size:11px" aria-hidden="true"></i> ${DAYS_FULL[day]}, ${formatDate(dates[day])}</span>
+    <span class="meta-tag"><i class="ti ti-clock" style="font-size:11px" aria-hidden="true"></i> ${start} – ${end} (${calcHours(start,end).toFixed(1)}h)</span>`;
+
+  document.getElementById('panel-footer').innerHTML = `
+    <button class="btn btn-primary" style="flex:1" onclick="closePanel()">Done</button>`;
+
+  document.getElementById('staff-search').value = '';
+  document.getElementById('assign-panel').classList.add('open');
+  renderAssignedSection();
+  renderStaffList('');
+}
+
+function renderAssignedSection() {
+  const { locId, day, tplId, start, end, locName, locColor } = activeCell;
+  const shift = (rota[locId][day] || []).find(s => s.templateId === tplId);
+  const assigned = shift ? shift.staff : [];
+  const sec = document.getElementById('panel-assigned');
+  if (!assigned.length) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  sec.innerHTML = `<div class="panel-section-label">Assigned (${assigned.length})</div>
+    ${assigned.map(n => `
+      <div class="assigned-row">
+        <div class="staff-avatar" style="background:${locColor}18;border-color:${locColor}30;color:${locColor}">${initials(n)}</div>
+        <span style="flex:1;font-size:13px;color:var(--text-primary)">${n}</span>
+        <button class="btn btn-ghost btn-sm" onclick="removeStaff('${locId}',${day},'${tplId}','${n.replace(/'/g,'\\\'')}')" style="padding:3px 8px">Remove</button>
+      </div>`).join('')}`;
+}
+
+function renderStaffList(filter) {
+  const { locId, day, tplId } = activeCell;
+  const shift = (rota[locId][day] || []).find(s => s.templateId === tplId);
+  const assigned = shift ? shift.staff : [];
+  const filtered = ALL_STAFF.filter(n => n.toLowerCase().includes(filter.toLowerCase()));
+
+  document.getElementById('staff-list-scroll').innerHTML = filtered.length
+    ? filtered.map(n => {
+        const isAssigned = assigned.includes(n);
+        const { shifts, hours } = getStaffShifts(n);
+        return `<div class="staff-item ${isAssigned ? 'is-assigned' : ''}" onclick="toggleStaff('${n.replace(/'/g,'\\\'')}')" title="${n}">
+          <div class="staff-avatar">${initials(n)}</div>
+          <div class="staff-info">
+            <div class="staff-name-text">${n}</div>
+            <div class="staff-sub">${shifts ? `${shifts} shift${shifts>1?'s':''} · ${hours.toFixed(0)}h this week` : 'Not yet scheduled'}</div>
+          </div>
+          ${isAssigned ? `<i class="ti ti-check staff-check" aria-hidden="true"></i>` : ''}
+        </div>`;
+      }).join('')
+    : `<div style="padding:2rem;text-align:center;color:var(--text-tertiary);font-size:13px">No staff found</div>`;
+}
+
+function filterStaff() {
+  if (!activeCell) return;
+  renderStaffList(document.getElementById('staff-search').value);
+}
+
+function toggleStaff(name) {
+  const { locId, day, tplId, start, end } = activeCell;
+  let locDay = rota[locId][day] || [];
+  let shift = locDay.find(s => s.templateId === tplId);
+  if (!shift) {
+    shift = { templateId: tplId, start, end, staff: [] };
+    locDay.push(shift);
+    rota[locId][day] = locDay;
+  }
+  if (shift.staff.includes(name)) {
+    shift.staff = shift.staff.filter(n => n !== name);
+    showToast(name.split(' ')[0] + ' removed');
+  } else {
+    shift.staff.push(name);
+    showToast(name.split(' ')[0] + ' added');
+  }
+  renderAssignedSection();
+  renderStaffList(document.getElementById('staff-search').value);
+  renderRotaGrid();
+  renderSummary();
+  renderSidebar();
+}
+
+function removeStaff(locId, day, tplId, name) {
+  const locDay = rota[locId][day] || [];
+  const shift = locDay.find(s => s.templateId === tplId);
+  if (shift) shift.staff = shift.staff.filter(n => n !== name);
+  showToast(name.split(' ')[0] + ' removed');
+  if (activeCell && activeCell.locId === locId && activeCell.day == day && activeCell.tplId === tplId) {
+    renderAssignedSection();
+    renderStaffList(document.getElementById('staff-search').value);
+  }
+  renderRotaGrid();
+  renderSummary();
+  renderSidebar();
+}
+
+function closePanel() {
+  document.getElementById('assign-panel').classList.remove('open');
+  activeCell = null;
+}
+
+// ── SHIFT BUILDER ─────────────────────────────────────────
+function openShiftBuilder() {
+  closePanel();
+  document.getElementById('panel-title').textContent = 'New shift template';
+  document.getElementById('panel-meta').innerHTML = '';
+  document.getElementById('panel-assigned').style.display = 'none';
+  document.getElementById('panel-search-wrap') && (document.getElementById('panel-search-wrap').style.display = 'none');
+  document.getElementById('staff-search').style.display = 'none';
+  document.querySelector('.panel-search-wrap').style.display = 'none';
+
+  document.getElementById('staff-list-scroll').innerHTML = `
+    <div style="padding:0 0 1rem">
+      <div class="field"><label>Location</label>
+        <select><option value="">—</option>${LOCATIONS.map(l=>`<option>${l.name}</option>`).join('')}</select></div>
+      <div class="field"><label>Shift name</label><input type="text" placeholder="e.g. Late night" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="field"><label>Start time</label><input type="time" value="22:00" /></div>
+        <div class="field"><label>End time</label><input type="time" value="04:00" /></div>
+      </div>
+      <div class="field"><label>Repeat days</label>
+        <div class="day-toggles" id="day-toggles">
+          ${DAYS.map(d=>`<button class="day-toggle" onclick="this.classList.toggle('on')">${d}</button>`).join('')}
+        </div>
+      </div>
+      <div class="field"><label>Min staff required</label><input type="number" value="2" min="1" max="30" /></div>
+    </div>`;
+
+  document.getElementById('panel-footer').innerHTML = `
+    <button class="btn btn-primary" style="flex:1" onclick="showToast('Shift template saved');closePanel();restoreSearchBar()">Save template</button>
+    <button class="btn" onclick="closePanel();restoreSearchBar()">Cancel</button>`;
+
+  document.getElementById('assign-panel').classList.add('open');
+}
+
+function restoreSearchBar() {
+  document.querySelector('.panel-search-wrap').style.display = '';
+  document.getElementById('staff-search').style.display = '';
+}
+
+// ── TABS ──────────────────────────────────────────────────
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + tab).classList.add('active');
+  if (tab === 'staff') renderStaffGrid();
+  if (tab === 'templates') renderTemplatesView();
+}
+
+// ── WEEK NAV ──────────────────────────────────────────────
+function shiftWeek(d) {
+  weekOffset += d;
+  document.getElementById('week-label').textContent = getWeekLabel();
+  renderRotaGrid();
+  if (document.getElementById('view-staff').classList.contains('active')) renderStaffGrid();
+}
+
+// ── TOAST ─────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── BOOT ──────────────────────────────────────────────────
+initRota();
+document.getElementById('week-label').textContent = getWeekLabel();
+renderSidebar();
+renderSummary();
+renderRotaGrid();
+</script>
+</body>
+</html>

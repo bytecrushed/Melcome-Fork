@@ -1,0 +1,19 @@
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Notifications</div>
+      <div class="card-sub" id="notif-unread-label">Loading...</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-sm btn-primary" style="display:none" onclick="openModal('modal-send-notification')">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8h12M9 3l5 5-5 5"/></svg>
+        Send notification
+      </button>
+      <button class="btn btn-sm" id="mark-all-read-btn" onclick="window.markAllRead()">Mark all read</button>
+    </div>
+  </div>
+  <div id="notif-list"></div>
+  <div class="pagination" style="margin-top:16px">
+    <div class="pg-btns" id="notif-pg-btns"></div>
+  </div>
+</div>

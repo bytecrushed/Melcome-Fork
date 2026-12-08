@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- =======================================================================
+     STAGE 1: MULTI-PLANE GLASSY PARALLAX HERO
+     ======================================================================= -->
+<section class="hero" id="top">
+  <!-- Plane -3: Deep Parallax Cityscape -->
+  <div class="hero-bg-wrap" aria-hidden="true">
+    <img
+      src="/static/images/hero_london.jpg"
+      alt=""
+      class="hero-bg-img"
+      data-parallax-speed="0.28"
+      fetchpriority="high"
+    />
+    <div class="hero-vignette"></div>
+  </div>
+
+  <!-- Plane -2: Scalable Wolf SVG Emblem with Scroll Parallax -->
+  <div class="hero-wolf-stage" aria-hidden="true" data-parallax-speed="-0.14">
+    <img src="/static/logo.svg" alt="" class="hero-wolf-svg" id="hero-wolf" />
+  </div>
+
+  <!-- Plane 0: Foreground Content -->
+  <div class="shell hero-content">
+    <div class="hero-main" data-parallax-speed="-0.06">
+      <h1 class="hero-title" aria-label="Security staffing at your beck and call.">
+        <span class="line-mask"><span class="line-inner" style="--d: 0.05s">Security staffing</span></span>
+        <span class="line-mask"><span class="line-inner hero-accent-line" style="--d: 0.14s">at your beck and call<span class="accent-dot">.</span></span></span>
+      </h1>
+
+      <p class="hero-sublead" data-reveal>
+        {{ site.subtagline }}
+      </p>
+
+      <div class="hero-actions" data-reveal>
+        <a href="#contact" class="btn-glass btn-glass-primary">
+          <span>Get in Touch</span>
+          <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+        </a>
+        <a href="#services" class="btn-glass btn-glass-secondary">
+          <span>Services</span>
+          <span class="material-symbols-rounded" aria-hidden="true">expand_more</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =======================================================================
+     STAGE 2: ABOUT MELCOMBE SECURITY — SCROLL-SCALE CINEMA SHOWCASE
+     ======================================================================= -->
+<section class="section-about" id="about">
+  <div class="shell">
+    <div class="cinema-stage" data-scroll-scale>
+      <!-- Parallax Officer Photography (Uncovered frame on mobile, full-bleed backdrop on desktop) -->
+      <div class="cinema-media">
+        <img
+          src="/static/848a384ebc6740948041f8a6df5f707e.jpg"
+          alt="{{ site.company_name }} Officer"
+          class="cinema-img"
+          data-window-parallax
+          loading="lazy"
+        />
+        <div class="cinema-scrim" aria-hidden="true"></div>
+      </div>
+
+      <!-- Frosted Glass Card -->
+      <div class="cinema-glass-overlay">
+        <div class="about-glass-card glass-surface" data-tilt>
+          <div class="about-card-top">
+            <div class="about-crest-badge">
+              <img src="/static/logo.svg" alt="" width="48" height="48" />
+            </div>
+            <div class="about-titles">
+              <p class="eyebrow-tag">
+                <span class="material-symbols-rounded" aria-hidden="true">shield</span>
+                <span>About {{ site.company_name }}</span>
+              </p>
+              <h2 class="display-h2">Honest &amp; Efficient Work<span class="accent-dot">.</span></h2>
+            </div>
+          </div>
+
+          <p class="about-lead">
+            Our mission at Melcombe Security is simple: to provide high-quality services for our valued clients. Our team goes above and beyond to cater to each project’s specific needs. Through open communication and exceptional service, we hope you’ll find what you’re looking for with our Security Guard Service. For more information or general inquiries, get in touch today.
+          </p>
+
+          <div class="about-card-footer">
+            <a href="#contact" class="btn-glass btn-glass-primary">
+              <span>Contact</span>
+              <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a href="{{ site.phone_href }}" class="btn-glass btn-glass-secondary">
+              <span class="material-symbols-rounded" aria-hidden="true">call</span>
+              <span>{{ site.phone_display }}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =======================================================================
+     STAGE 3: SERVICES — PARALLAX BENTO GLASS GRID
+     ======================================================================= -->
+<section class="section-services" id="services">
+  <div class="ambient-orb ambient-orb-services" aria-hidden="true"></div>
+
+  <div class="shell">
+    <div class="services-header" data-reveal>
+      <div class="services-header-left">
+        <div class="glass-pill">
+          <span class="material-symbols-rounded" aria-hidden="true">verified</span>
+          <span>{{ site.company_name }}</span>
+        </div>
+        <h2 class="display-h2">Services<span class="accent-dot">.</span></h2>
+      </div>
+
+      <p class="services-intro">
+        You can count on Melcombe Security to not only meet, but exceed all your needs and requests.
+        Learn more about the services we provide below, and let us know if you’d like more information
+        about a specific offering.
+      </p>
+    </div>
+
+    <div class="bento-grid">
+      {% for service in services %}
+      <article
+        class="service-bento glass-surface {% if service.wide %}bento-wide{% endif %}"
+        data-tilt
+        data-reveal
+      >
+        <div class="service-photo-window">
+          <img
+            src="{{ service.image }}"
+            alt="{{ service.title }}"
+            class="service-photo"
+            data-window-parallax
+            loading="lazy"
+          />
+          <div class="service-photo-fade"></div>
+
+          <div class="service-floating-top">
+            <span class="service-icon-glass">
+              <span class="material-symbols-rounded" aria-hidden="true">{{ service.icon }}</span>
+            </span>
+            <span class="service-index-chip">{{ service.index }}</span>
+          </div>
+        </div>
+
+        <div class="service-body">
+          <h3 class="service-title">{{ service.title }}</h3>
+          <p class="service-copy">{{ service.description }}</p>
+
+          <a
+            href="#contact"
+            class="service-cta-link"
+            data-enquire-service="{{ service.title }}"
+          >
+            <span>Contact</span>
+            <span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span>
+          </a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- =======================================================================
+     STAGE 4: WANT TO JOIN OUR TEAM? — SVG WOLF EMBLEM & APP DOCK
+     ======================================================================= -->
+<section class="section-join" id="join">
+  <div class="shell">
+    <div class="join-showcase glass-surface">
+      <!-- Scalable Wolf SVG Emblem with Concentric Glass Rings -->
+      <div class="join-emblem-stage" data-parallax-speed="-0.05">
+        <div class="reactor-ring ring-outer" aria-hidden="true"></div>
+        <div class="reactor-ring ring-middle" aria-hidden="true"></div>
+        <div class="reactor-ring ring-inner" aria-hidden="true"></div>
+        <div class="wolf-crest-core" data-tilt>
+          <img src="/static/logo.svg" alt="{{ site.company_name }} Emblem" class="join-wolf-svg" />
+        </div>
+      </div>
+
+      <!-- Recruitment Copy & Glass Store Tiles -->
+      <div class="join-content" data-reveal>
+        <h2 class="display-h2">Want to join our Team<span class="accent-dot">?</span></h2>
+        <p class="join-copy">
+          Send us a WhatsApp with your Full Name, Email address &amp; Location then download our app on your preferred device.
+        </p>
+
+        <div class="join-tiles">
+          <a
+            href="{{ site.whatsapp_href }}"
+            target="_blank"
+            rel="noopener"
+            class="store-glass-tile store-tile-whatsapp"
+          >
+            <span class="tile-icon tile-icon-wa" aria-hidden="true">
+              <span class="material-symbols-rounded">chat</span>
+            </span>
+            <span class="tile-text">
+              <strong>WhatsApp</strong>
+              <small>{{ site.phone_display }}</small>
+            </span>
+            <span class="material-symbols-rounded tile-arrow" aria-hidden="true">arrow_outward</span>
+          </a>
+
+          <a
+            href="{{ site.android_app_url }}"
+            target="_blank"
+            rel="noopener"
+            class="store-glass-tile"
+          >
+            <span class="tile-icon tile-icon-android" aria-hidden="true">
+              <span class="material-symbols-rounded">android</span>
+            </span>
+            <span class="tile-text">
+              <strong>Work with us - Android</strong>
+            </span>
+            <span class="material-symbols-rounded tile-arrow" aria-hidden="true">arrow_outward</span>
+          </a>
+
+          <a
+            href="{{ site.ios_app_url }}"
+            target="_blank"
+            rel="noopener"
+            class="store-glass-tile"
+          >
+            <span class="tile-icon tile-icon-apple" aria-hidden="true">
+              <span class="material-symbols-rounded">phone_iphone</span>
+            </span>
+            <span class="tile-text">
+              <strong>Work with us - Apple</strong>
+            </span>
+            <span class="material-symbols-rounded tile-arrow" aria-hidden="true">arrow_outward</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =======================================================================
+     STAGE 5: GET IN TOUCH — FROSTED GLASS COMMAND CONSOLE
+     ======================================================================= -->
+<section class="section-contact" id="contact">
+  <div class="contact-watermark" aria-hidden="true" data-parallax-speed="0.1">
+    <img src="/static/logo.svg" alt="" />
+  </div>
+
+  <div class="shell contact-grid">
+    <div class="contact-info-col" data-reveal>
+      <h2 class="display-h2">Get in Touch<span class="accent-dot">.</span></h2>
+
+      <div class="contact-cards">
+        <a href="{{ site.phone_href }}" class="direct-glass-card glass-surface">
+          <span class="direct-icon">
+            <span class="material-symbols-rounded" aria-hidden="true">call</span>
+          </span>
+          <span class="direct-detail">
+            <strong>{{ site.phone_display }}</strong>
+          </span>
+          <span class="material-symbols-rounded direct-go" aria-hidden="true">arrow_outward</span>
+        </a>
+
+        <a href="mailto:{{ site.email }}" class="direct-glass-card glass-surface">
+          <span class="direct-icon">
+            <span class="material-symbols-rounded" aria-hidden="true">mail</span>
+          </span>
+          <span class="direct-detail">
+            <strong>{{ site.email }}</strong>
+          </span>
+          <span class="material-symbols-rounded direct-go" aria-hidden="true">arrow_outward</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="contact-form-col" data-reveal>
+      <form id="contact-form" class="glass-form glass-surface" action="/contact" method="post" novalidate>
+        <!-- Honeypot -->
+        <div class="hp-trap" aria-hidden="true">
+          <label for="website">Website</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <div class="form-row-2col">
+          <div class="glass-field">
+            <label for="name" class="field-label">
+              <span class="material-symbols-rounded" aria-hidden="true">person</span>
+              <span>Name</span>
+            </label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              class="glass-input"
+              placeholder="Enter your name"
+              autocomplete="name"
+              required
+            />
+          </div>
+
+          <div class="glass-field">
+            <label for="email" class="field-label">
+              <span class="material-symbols-rounded" aria-hidden="true">alternate_email</span>
+              <span>Email</span>
+            </label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              class="glass-input"
+              placeholder="Enter your email"
+              autocomplete="email"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="glass-field" id="reason-row">
+          <label for="reason" class="field-label">
+            <span class="material-symbols-rounded" aria-hidden="true">business_center</span>
+            <span>Reason for Contacting us</span>
+          </label>
+          <input
+            type="text"
+            id="reason"
+            name="reason"
+            class="glass-input"
+            placeholder="For employment or quotation for work"
+          />
+        </div>
+
+        <div class="glass-field">
+          <label for="message" class="field-label">
+            <span class="material-symbols-rounded" aria-hidden="true">chat_bubble</span>
+            <span>Message</span>
+          </label>
+          <textarea
+            id="message"
+            name="message"
+            class="glass-input glass-textarea"
+            rows="4"
+            placeholder="Type your message here..."
+          ></textarea>
+        </div>
+
+        <button type="submit" class="btn-glass btn-glass-primary btn-submit" id="submit-btn">
+          <span id="submit-label">Submit</span>
+          <span class="material-symbols-rounded" aria-hidden="true">send</span>
+        </button>
+
+        <div
+          id="form-status"
+          class="form-feedback {% if submitted %}is-visible is-confirmed{% endif %}"
+          role="status"
+          aria-live="polite"
+        >
+          {% if submitted %}Thanks for submitting!{% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

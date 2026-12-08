@@ -1,0 +1,76 @@
+<div class="modal-backdrop" id="modal-edit-shift">
+  <div class="modal">
+
+    <div class="modal-header">
+      <span class="modal-title">Edit shift</span>
+      <button class="close-btn" onclick="closeModal('modal-edit-shift')" title="Close">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- Read-only shift info strip -->
+      <div id="edit-shift-info"
+           style="background:var(--g3);border:1px solid #c8e6cf;border-radius:10px;padding:12px 16px;margin-bottom:20px;font-size:14px">
+        <div id="edit-shift-info-text" style="color:var(--text-2)">Loading…</div>
+      </div>
+
+      <!-- Start -->
+      <div class="form-section-title">Start</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+        <div class="form-group">
+          <label>Date <span style="color:var(--red)">*</span></label>
+          <input type="date" id="edit-shift-start-date">
+        </div>
+        <div class="form-group">
+          <label>Time <span style="color:var(--red)">*</span></label>
+          <input type="time" id="edit-shift-start-time">
+        </div>
+      </div>
+
+      <!-- End -->
+      <div class="form-section-title">End</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px">
+        <div class="form-group">
+          <label>Date <span style="color:var(--red)">*</span></label>
+          <input type="date" id="edit-shift-end-date">
+        </div>
+        <div class="form-group">
+          <label>Time <span style="color:var(--red)">*</span></label>
+          <input type="time" id="edit-shift-end-time">
+        </div>
+      </div>
+      <div style="font-size:12.5px;color:var(--text-3);padding:0 2px;line-height:1.5;margin-bottom:4px">
+        All times are UK local time (GMT / BST).
+      </div>
+
+      <!-- Notes -->
+      <div class="form-section">
+        <div class="form-section-title">Notes</div>
+        <div class="form-group">
+          <label>Shift notes</label>
+          <textarea id="edit-shift-description"
+                    placeholder="Any instructions or notes for this shift…"
+                    rows="3"
+                    style="resize:vertical;min-height:80px"></textarea>
+        </div>
+      </div>
+
+      <!-- Error message -->
+      <div id="edit-shift-error"
+           style="display:none;margin-top:12px;font-size:14px;color:#b71c1c;background:#fff5f5;border:1px solid #ffcdd2;border-radius:8px;padding:10px 14px">
+      </div>
+
+    </div><!-- /modal-body -->
+
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-edit-shift')">Cancel</button>
+      <button class="btn btn-primary" id="edit-shift-btn" onclick="window.handleEditShift()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l4 4 6-7"/></svg>
+        Save changes
+      </button>
+    </div>
+
+  </div>
+</div>

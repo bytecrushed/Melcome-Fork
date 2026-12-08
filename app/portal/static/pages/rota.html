@@ -1,0 +1,269 @@
+<!-- ══════════════════════════════════════════════
+     ROTA PAGE  (injected into #content by app.js)
+     ══════════════════════════════════════════════ -->
+
+<!-- ── LIST VIEW ─────────────────────────────── -->
+<div id="rota-list-view" class="rota-list-page">
+
+  <div class="rota-page-header">
+    <div>
+      <div class="rota-page-title">Rota Management</div>
+      <div class="rota-page-sub">Build and manage weekly rotas for all locations</div>
+    </div>
+    <button class="btn btn-primary" onclick="window.openCreateRotaModal()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Create rota
+    </button>
+  </div>
+
+  <div class="rota-month-tabs-outer">
+    <button class="tab-scroll-arrow" onclick="window.rotaScrollMonths(-1)" aria-label="Scroll months left">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>
+    </button>
+    <div class="rota-month-tabs-wrap">
+      <div id="rota-month-tabs" class="rota-month-tabs-row"></div>
+    </div>
+    <button class="tab-scroll-arrow" onclick="window.rotaScrollMonths(1)" aria-label="Scroll months right">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg>
+    </button>
+  </div>
+
+  <div id="rota-list-grid" class="rota-list-grid"></div>
+</div>
+
+
+<!-- ── BUILDER VIEW ───────────────────────────── -->
+<div id="rota-builder-view" style="display:none; position:absolute; inset:0; flex-direction:column; background:#f0efeb; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif; font-size:14px; color:#1a1a18;">
+
+  <!-- Builder header -->
+  <header class="rb-app-header">
+    <div class="rb-header-left">
+      <button class="rb-back-btn" onclick="window.rbClose()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>
+        Back
+      </button>
+      <div class="rb-divider"></div>
+      <div class="rb-brand">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span id="rb-title-text">Weekly Rota</span>
+        <span id="rb-title-badge" class="rota-status-badge" style="display:none"></span>
+      </div>
+    </div>
+
+    <div class="rb-week-nav">
+      <span class="rb-week-label" id="rb-week-label">—</span>
+    </div>
+
+    <div class="rb-header-right">
+      <button class="rb-btn rb-btn-ghost rb-btn-sm" onclick="window.rbToggleSidebar()" id="rb-toggle-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        <span id="rb-sidebar-lbl">Hide sidebar</span>
+      </button>
+      <!-- Shift templates are no longer used — see below and in rota.js -->
+      <!--
+      <button class="rb-btn" onclick="window.rbNewShift()" title="Manage the shift-template library">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New template
+      </button>
+      -->
+      <button class="rb-btn" onclick="window.rbOpenAddShift()" id="rb-header-add-shift-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add shift
+      </button>
+      <button class="rb-btn" onclick="window.rbExportRota()" id="rb-header-export-btn" style="display:none" title="Export this published rota to Excel">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export
+      </button>
+      <button class="rb-btn rb-btn-ghost" onclick="window.rbDeleteOpenRota()" id="rb-header-delete-btn" style="display:none;color:#c0392b" title="Permanently delete this draft rota">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Delete
+      </button>
+      <button class="rb-btn rb-btn-primary" onclick="window.rbPublish()" id="rb-header-publish-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Publish
+      </button>
+    </div>
+  </header>
+
+  <!-- Builder body: sidebar + main -->
+  <div class="rb-app-body">
+
+    <!-- Left sidebar -->
+    <aside class="rb-sidebar" id="rb-sidebar">
+      <!-- Shift templates are no longer used — see rota.js
+      <div class="rb-sidebar-section">
+        <div class="rb-sidebar-label">Shift templates</div>
+        <div id="rb-sidebar-shifts"></div>
+        <button class="rb-btn rb-btn-ghost rb-btn-sm" style="width:100%;justify-content:center;margin-top:6px" onclick="window.rbNewShift()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add template
+        </button>
+      </div>
+      -->
+      <div class="rb-sidebar-section rb-sidebar-grow">
+        <div class="rb-sidebar-label">Locations</div>
+        <div id="rb-sidebar-locations"></div>
+      </div>
+    </aside>
+
+    <!-- Main area -->
+    <main class="rb-main">
+      <!-- Toolbar: tabs + summary pills -->
+      <div class="rb-toolbar">
+        <div class="rb-tabs" id="rb-tabs">
+          <button class="rb-tab active" data-view="rota" onclick="window.rbSwitchTab('rota', this)">Weekly rota</button>
+          <button class="rb-tab" data-view="staff" onclick="window.rbSwitchTab('staff', this)">Staff view</button>
+          <!-- Shift templates are no longer used — see rota.js
+          <button class="rb-tab" data-view="templates" onclick="window.rbSwitchTab('templates', this)">Templates</button>
+          -->
+        </div>
+        <div style="flex:1"></div>
+        <div class="rb-summary-pills" id="rb-summary-pills"></div>
+      </div>
+
+      <!-- View panels -->
+      <div class="rb-main-content">
+        <div id="rb-view-rota" class="rb-view rb-view-active">
+          <div>
+            <div class="rb-rota-grid" id="rb-rota-grid"></div>
+          </div>
+        </div>
+        <div id="rb-view-staff" class="rb-view">
+          <div>
+            <div class="rb-rota-grid" id="rb-staff-grid"></div>
+          </div>
+        </div>
+        <!-- Shift templates are no longer used — see rota.js
+        <div id="rb-view-templates" class="rb-view">
+          <div id="rb-templates-view"></div>
+        </div>
+        -->
+      </div>
+    </main>
+  </div>
+
+  <!-- Assign panel (slides in from right, fixed to viewport) -->
+  <div class="rb-assign-panel" id="rb-assign-panel">
+    <div class="rb-panel-head">
+      <span class="rb-panel-title" id="rb-panel-title">Assign staff</span>
+      <button class="rb-btn rb-btn-ghost rb-btn-sm" onclick="window.rbClosePanel()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="rb-panel-meta" id="rb-panel-meta"></div>
+    <div class="rb-panel-assigned" id="rb-panel-assigned" style="display:none"></div>
+    <div class="rb-panel-search-wrap">
+      <svg class="rb-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input class="rb-panel-search" type="text" placeholder="Search staff…" id="rb-staff-search" autocomplete="off" oninput="window.rbFilterStaff()">
+    </div>
+    <div class="rb-staff-list-scroll" id="rb-staff-list-scroll" style="min-height:0;flex:1;overflow-y:auto"></div>
+    <div class="rb-panel-footer" id="rb-panel-footer"></div>
+  </div>
+
+</div><!-- /#rota-builder-view -->
+
+
+<!-- ── CREATE ROTA MODAL ─────────────────────── -->
+<div class="modal-backdrop" id="modal-create-rota" role="dialog" aria-modal="true" aria-labelledby="modal-create-rota-title">
+  <div class="modal" style="width:440px">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-create-rota-title">Create new rota</span>
+      <button class="close-btn" onclick="window.closeModal('modal-create-rota')" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" style="margin-bottom:14px">
+        <label for="cr-title">Rota title <span style="color:var(--text-3);font-weight:400">(optional — defaults to "Rota for week N in Month YYYY")</span></label>
+        <input type="text" id="cr-title" placeholder="e.g. Christmas cover week" autocomplete="off">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="cr-date">Start date (must be a Monday) <span style="color:var(--red)">*</span></label>
+          <input type="date" id="cr-date" onchange="window.rotaFillEndDate()">
+        </div>
+        <div class="form-group">
+          <label for="cr-end-date">End date <span style="color:var(--text-3);font-weight:400">(auto — the following Sunday)</span></label>
+          <input type="date" id="cr-end-date" readonly>
+        </div>
+      </div>
+      <div id="cr-error" class="form-error" style="display:none;color:var(--red);font-size:13px;margin-top:10px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="window.closeModal('modal-create-rota')">Cancel</button>
+      <button class="btn btn-primary" id="cr-submit-btn" onclick="window.submitCreateRota()">
+        Create rota
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── SHIFT DETAIL / EDIT MODAL ────────────────
+     Opened by clicking a shift card in the grid. Time/description editing
+     is UI-only for now (no save endpoint yet — see rbSaveShiftDetail);
+     staff assign/remove here is fully live since those endpoints exist. -->
+<div class="modal-backdrop" id="modal-shift-detail" role="dialog" aria-modal="true" aria-labelledby="modal-shift-detail-title">
+  <div class="modal sd-modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-shift-detail-title">Shift details</span>
+      <button class="close-btn" onclick="window.closeModal('modal-shift-detail')" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="sd-loc-badge" class="sd-loc-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="sd-loc-name"></span>
+      </div>
+
+      <div class="sd-columns">
+        <div class="sd-col-main">
+          <div class="sd-time-card">
+            <div class="sd-time-card-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Shift time
+            </div>
+            <div id="sd-time-edit" class="form-row">
+              <div class="form-group">
+                <label for="sd-start">Start</label>
+                <input type="datetime-local" id="sd-start">
+              </div>
+              <div class="form-group">
+                <label for="sd-end">End</label>
+                <input type="datetime-local" id="sd-end">
+              </div>
+            </div>
+            <div id="sd-time-view" style="display:none;font-size:15px;font-weight:600;color:#1a1a18"></div>
+          </div>
+
+          <div class="form-group" style="margin-top:14px">
+            <label for="sd-desc">Description</label>
+            <textarea id="sd-desc" class="rb-shift-desc-area" rows="5" maxlength="2000"></textarea>
+            <div id="sd-desc-view" style="display:none;font-size:13px;line-height:1.5;color:#1a1a18;white-space:pre-wrap"></div>
+          </div>
+
+          <div id="sd-error" class="form-error" style="display:none;color:var(--red);font-size:13px;margin-top:8px"></div>
+        </div>
+
+        <div class="sd-col-staff">
+          <div class="sd-section-label">Assigned staff</div>
+          <div id="sd-assigned-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
+
+          <div id="sd-staff-manage">
+            <div style="position:relative;margin-bottom:8px">
+              <input type="text" id="sd-staff-search" placeholder="Search staff to add…" autocomplete="off" oninput="window.rbDetailFilterStaff()" style="width:100%;padding:7px 10px;font-size:13px;border:0.5px solid rgba(0,0,0,0.14);border-radius:8px">
+            </div>
+            <div id="sd-staff-list" class="sd-staff-list"></div>
+            <button class="btn btn-primary btn-sm" id="sd-assign-btn" onclick="window.rbDetailSubmitAssign()" disabled style="margin-top:10px;width:100%">Assign selected</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="window.closeModal('modal-shift-detail')">Cancel</button>
+      <button class="btn btn-primary" id="sd-save-btn" onclick="window.rbSaveShiftDetail()">Save changes</button>
+    </div>
+  </div>
+</div>

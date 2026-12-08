@@ -1,0 +1,26 @@
+.assign-detail-view {
+  display: none;
+}
+
+.assign-load-more-spinner {
+  display: none;
+  padding: 18px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.assign-spinner-icon {
+  animation: assign-spin 0.8s linear infinite;
+  will-change: transform;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+
+@keyframes assign-spin {
+  to { transform: rotate(360deg); }
+}
+
+.assign-scroll-sentinel {
+  height: 1px;
+}

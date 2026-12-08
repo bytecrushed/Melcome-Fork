@@ -1,0 +1,21 @@
+.notif-item {
+  padding: 16px 0; border-bottom: 1px solid #f0f4f1;
+  display: flex; gap: 14px; align-items: flex-start;
+  transition: background .15s;
+}
+.notif-item:last-child  { border-bottom: none; }
+.notif-item.notif-unread { background: var(--g5); }
+.notif-item.notif-unread:hover { background: var(--g3); }
+.notif-icon {
+  width: 38px; height: 38px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; background: var(--g3);
+}
+.notif-icon.warn  { background: var(--amber-bg); }
+.notif-icon.alert { background: var(--red-bg); }
+.notif-text { font-size: 13.5px; color: var(--text); line-height: 1.5; }
+.notif-time { font-size: 12px; color: var(--text-3); margin-top: 4px; }
+.unread-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--g); flex-shrink: 0; margin-top: 7px;
+}

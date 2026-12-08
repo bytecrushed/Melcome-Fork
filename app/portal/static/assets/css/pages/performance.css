@@ -1,0 +1,22 @@
+/* ── On-time rate bars ───────────────────── */
+.perf-bar-wrap  { margin-bottom: 14px; }
+.perf-bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; color: var(--text-2); }
+.perf-bar-track { height: 8px; background: #e8ede9; border-radius: 6px; overflow: hidden; }
+.perf-bar-fill  { height: 100%; border-radius: 6px; background: var(--g); transition: width .7s ease; }
+.perf-bar-fill.amber { background: var(--amber); }
+.perf-bar-fill.red   { background: var(--red); }
+
+/* ── Top performers list ─────────────────── */
+.top-performer {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid #f0f4f1;
+}
+.top-performer:last-child { border-bottom: none; }
+.perf-rank {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--g3); color: #003838;
+  font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.perf-rank.gold { background: var(--amber-bg); color: #7a5000; }
+.perf-score { margin-left: auto; font-size: 14px; font-weight: 700; color: var(--g); }

@@ -1,0 +1,141 @@
+/* ═══════════════════════════════════════════
+   KEYFRAMES
+═══════════════════════════════════════════ */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(110%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes toastOut {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(110%); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-14px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes ripple-out {
+  to { transform: scale(4); opacity: 0; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ═══════════════════════════════════════════
+   PAGE TRANSITION
+═══════════════════════════════════════════ */
+.content-enter {
+  animation: fadeIn .22s ease;
+}
+
+/* ═══════════════════════════════════════════
+   CARD / ELEMENT ENTRANCE  (staggered)
+   JS sets --i on each element for delay
+═══════════════════════════════════════════ */
+.anim-card {
+  opacity: 0;
+  animation: fadeInUp .38s ease forwards;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+.anim-row {
+  opacity: 0;
+  animation: fadeInUp .3s ease forwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+.anim-fade {
+  opacity: 0;
+  animation: fadeIn .3s ease forwards;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+
+/* ═══════════════════════════════════════════
+   BUTTON MICRO-INTERACTIONS
+═══════════════════════════════════════════ */
+.btn {
+  position: relative;
+  overflow: hidden;
+}
+.btn:active { transform: scale(.97); }
+
+/* Ripple element injected by JS */
+.btn-ripple {
+  position: absolute;
+  border-radius: 50%;
+  width: 6px; height: 6px;
+  background: rgba(255,255,255,.4);
+  transform: scale(1);
+  animation: ripple-out .55s ease forwards;
+  pointer-events: none;
+}
+.btn-primary .btn-ripple { background: rgba(255,255,255,.35); }
+.btn-danger  .btn-ripple { background: rgba(198,40,40,.25); }
+.btn:not(.btn-primary):not(.btn-danger) .btn-ripple { background: rgba(26,107,46,.2); }
+
+/* ═══════════════════════════════════════════
+   NAV ITEM TRANSITION
+═══════════════════════════════════════════ */
+.nav-item {
+  transition: background .18s ease, color .18s ease, border-left-color .18s ease;
+}
+
+/* ═══════════════════════════════════════════
+   STAT CARD HOVER
+═══════════════════════════════════════════ */
+.stat-card {
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
+}
+
+/* ═══════════════════════════════════════════
+   STAFF CARD HOVER
+═══════════════════════════════════════════ */
+.staff-card {
+  transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
+}
+
+/* ═══════════════════════════════════════════
+   TABLE ROW HOVER
+═══════════════════════════════════════════ */
+tr { transition: background .12s ease; }
+
+/* ═══════════════════════════════════════════
+   PILL ENTRANCE (used in dynamic content)
+═══════════════════════════════════════════ */
+.pill {
+  animation: scaleIn .2s ease;
+}
+
+/* ═══════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════ */
+.modal-backdrop.open .modal {
+  animation: scaleIn .22s ease;
+}
+
+/* ═══════════════════════════════════════════
+   SIDEBAR ACTIVE INDICATOR
+═══════════════════════════════════════════ */
+.nav-item.active {
+  transition: all .2s ease;
+}

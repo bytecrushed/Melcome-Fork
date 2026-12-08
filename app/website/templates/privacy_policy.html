@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy Policy | {{ site.company_name }}{% endblock %}
+
+{% block content %}
+<section class="legal-page">
+  <div class="shell">
+    <a href="/" data-nav-link class="btn-glass btn-glass-secondary legal-back">
+      <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+      <span>Home</span>
+    </a>
+
+    <div class="legal-card glass-surface" data-reveal>
+      <div class="legal-header">
+        <div class="glass-pill">
+          <span class="material-symbols-rounded" aria-hidden="true">policy</span>
+          <span>UK GDPR</span>
+        </div>
+        <h1 class="display-h2">Privacy Policy<span class="accent-dot">.</span></h1>
+      </div>
+
+      <div class="legal-prose">
+        <div class="legal-block">
+          <h2>01 &mdash; {{ site.company_name }}</h2>
+          <p>
+            {{ site.company_name }} provides SIA-licensed security staffing across the United Kingdom.
+            For data protection enquiries, contact <a href="mailto:{{ site.email }}">{{ site.email }}</a>
+            or call <a href="{{ site.phone_href }}">{{ site.phone_display }}</a>.
+          </p>
+        </div>
+
+        <div class="legal-block">
+          <h2>02 &mdash; Information We Collect</h2>
+          <ul>
+            <li><strong>Website enquiries:</strong> Name, email address, reason for contacting us, and message details submitted via our contact form.</li>
+            <li><strong>Staff &amp; applicants (Melcombe App):</strong> Identity documentation, SIA licence credentials, right-to-work records, contact details, shift allocations, and location verification at shift clock-in and clock-out.</li>
+          </ul>
+        </div>
+
+        <div class="legal-block">
+          <h2>03 &mdash; How We Use &amp; Protect Data</h2>
+          <p>
+            Personal data is used solely to respond to enquiries, vet and onboard security staff,
+            schedule shifts, verify attendance on site, and meet UK legal and regulatory obligations.
+            Sensitive staff records and uploaded compliance documents are encrypted at rest.
+          </p>
+        </div>
+
+        <div class="legal-block">
+          <h2>04 &mdash; Your Rights</h2>
+          <p>
+            Under UK GDPR, you have the right to request access to, rectification of, or deletion of
+            your personal data by contacting <a href="mailto:{{ site.email }}">{{ site.email }}</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

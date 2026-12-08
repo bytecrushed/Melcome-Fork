@@ -1,0 +1,33 @@
+# Environment variables & secrets
+.env
+.env.*
+*.swp
+..env.swp
+firebase_credentials.json
+alembic.ini
+
+# Runtime uploads & generated data
+encrypted_uploads/
+secure_uploads/
+temp_downloads/
+uploads/
+*.enc
+app/website/enquiries.jsonl
+app/celerybeat-schedule
+celerybeat-schedule
+
+# Python & test artifacts
+__pycache__/
+/_pycache
+*.py[cod]
+.venv/
+venv/
+.coverage
+app/.coverage
+
+# Backup archives created by ./data
+backups/
+melcombe-backup-*.tar.gz
+melcombe-backup-*.tar.gz.enc
+pre-restore-*.tar.gz
+*.dump

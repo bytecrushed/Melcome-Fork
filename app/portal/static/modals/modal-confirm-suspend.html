@@ -1,0 +1,46 @@
+<div class="modal-backdrop" id="modal-confirm-suspend">
+  <div class="modal">
+
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:32px;height:32px;border-radius:8px;background:var(--amber-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#b45309" stroke-width="1.8"><path d="M8 2l6 11H2L8 2z"/><path d="M8 7v3M8 11.5v.5"/></svg>
+        </div>
+        <span class="modal-title">Suspend staff member</span>
+      </div>
+      <button class="close-btn" onclick="closeModal('modal-confirm-suspend')" title="Close">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- Who is being suspended -->
+      <div style="padding:14px 16px;background:var(--amber-bg);border-radius:10px;border:1px solid #fcd34d;margin-bottom:20px">
+        <div style="font-size:13px;color:#92400e;font-weight:600;margin-bottom:2px">You are suspending:</div>
+        <div id="suspend-staff-name" style="font-size:15px;font-weight:700;color:#78350f"></div>
+      </div>
+
+      <p style="font-size:13.5px;color:var(--text-2);line-height:1.6;margin-bottom:20px">
+        This staff member will be temporarily prevented from accessing and being assigned to shifts. You can reinstate them at any time.
+      </p>
+
+      <div class="form-section-title">Reason for suspension <span style="color:var(--red)">*</span></div>
+      <div class="form-group">
+        <textarea id="suspend-reason" placeholder="e.g. Repeated late clock-ins — under review..." rows="3" required></textarea>
+      </div>
+      <div id="suspend-reason-error" style="display:none;font-size:12.5px;color:var(--red);margin-top:6px">Please provide a reason before suspending.</div>
+
+      <div style="padding-bottom:8px"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-confirm-suspend')">Cancel</button>
+      <button class="btn" style="background:#fffbeb;color:#92400e;border-color:#fcd34d;" onclick="window.confirmSuspend()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2l6 11H2L8 2z"/><path d="M8 7v3"/></svg>
+        Suspend
+      </button>
+    </div>
+
+  </div>
+</div>

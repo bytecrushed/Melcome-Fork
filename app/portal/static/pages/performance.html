@@ -1,0 +1,124 @@
+<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;text-align:center;padding:60px 24px">
+
+  <div style="width:80px;height:80px;border-radius:22px;background:var(--g3);display:flex;align-items:center;justify-content:center;margin-bottom:28px">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#004F4F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+    </svg>
+  </div>
+
+  <div style="font-size:26px;font-weight:700;color:var(--text);margin-bottom:10px">Performance coming soon</div>
+  <div style="font-size:16px;color:var(--text-3);max-width:420px;line-height:1.6">
+    Staff performance analytics and on-time reporting are on the way.<br>Check back soon.
+  </div>
+
+  <div style="display:flex;gap:12px;margin-top:36px;flex-wrap:wrap;justify-content:center">
+    <button class="btn btn-primary" onclick="navigate('staff')">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+      View staff
+    </button>
+    <button class="btn" onclick="navigate('attendance')">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2H3a1 1 0 00-1 1v10a1 1 0 001 1h10a1 1 0 001-1V3a1 1 0 00-1-1z"/><path d="M5 8l2 2 4-4"/></svg>
+      View attendance
+    </button>
+  </div>
+
+</div>
+
+<!-- preserved content (hidden) -->
+<template id="performance-content">
+
+<!-- Header: title + year selector -->
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+  <div>
+    <div style="font-size:22px;font-weight:700;color:var(--text)">Workforce Performance</div>
+    <div style="font-size:14px;color:var(--text-3);margin-top:2px">Yearly attendance and compliance trend</div>
+  </div>
+  <select id="perf-year-select" style="padding:8px 14px;border-radius:8px;border:1.5px solid var(--border);
+          font-size:14px;color:var(--text);background:#fff;cursor:pointer"
+          onchange="window.loadPerformanceYear(this.value)">
+  </select>
+</div>
+
+<!-- Stat cards -->
+<div class="stat-grid stat-grid-3" style="margin-bottom:20px">
+  <div class="stat-card">
+    <div class="stat-icon green">
+      <svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="#004F4F" stroke-width="1.5">
+        <path d="M4 10l4 4 8-8"/>
+      </svg>
+    </div>
+    <div class="stat-body">
+      <div class="stat-label">Avg attendance rate</div>
+      <div class="stat-value" id="perf-stat-attendance">—</div>
+      <div class="stat-sub">across all months</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon red">
+      <svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="#c62828" stroke-width="1.5">
+        <path d="M6 6l8 8M14 6l-8 8"/>
+      </svg>
+    </div>
+    <div class="stat-body">
+      <div class="stat-label">Total absences</div>
+      <div class="stat-value" id="perf-stat-absences">—</div>
+      <div class="stat-sub">year to date</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon amber">
+      <svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="#f59f00" stroke-width="1.5">
+        <circle cx="10" cy="10" r="7.5"/><path d="M10 5v5l3 2.5"/>
+      </svg>
+    </div>
+    <div class="stat-body">
+      <div class="stat-label">Avg compliance score</div>
+      <div class="stat-value" id="perf-stat-compliance">—</div>
+      <div class="stat-sub">across all months</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts row -->
+<div class="two-col" style="margin-bottom:20px">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Monthly attendance rate</div>
+        <div class="card-sub">% of scheduled shifts attended</div>
+      </div>
+    </div>
+    <div class="chart-wrap-tall">
+      <canvas id="chart-perf-line" role="img" aria-label="Monthly attendance rate line chart"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Late &amp; absence breakdown</div>
+        <div class="card-sub">Average percentages across the year</div>
+      </div>
+    </div>
+    <div class="chart-wrap-tall">
+      <canvas id="chart-perf-donut" role="img" aria-label="Late and absence donut chart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Top / Low performers -->
+<div class="two-col">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Top performers</div>
+    </div>
+    <div id="perf-top-list" style="padding:0 4px 8px"></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Needs improvement</div>
+    </div>
+    <div id="perf-low-list" style="padding:0 4px 8px"></div>
+  </div>
+</div>
+
+</template>

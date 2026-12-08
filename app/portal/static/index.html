@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Melcombe Security – Staff Portal</title>
+  <link rel="icon" type="image/png" href="assets/images/logo-with-background.jpeg">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body>
+
+<!-- Mobile check runs immediately — before modules or login screen render -->
+<script>
+  if (window.innerWidth < 900) {
+    document.documentElement.classList.add('is-mobile');
+  }
+</script>
+
+<!-- ═══════════════════════════════════════
+     MOBILE WARNING (shown before everything on small screens)
+═══════════════════════════════════════ -->
+<div id="mobile-warning">
+  <div class="mw-icon">
+    <img src="assets/images/logo-without-background.png" alt="Melcombe Security" style="width:40px;height:40px;object-fit:contain">
+  </div>
+  <div class="mw-brand">Melcombe Security</div>
+  <svg class="mw-laptop" width="80" height="56" viewBox="0 0 80 56" fill="none">
+    <rect x="8" y="4" width="64" height="40" rx="4" stroke="rgba(255,255,255,.6)" stroke-width="2.5" fill="rgba(255,255,255,.08)"/>
+    <rect x="16" y="10" width="48" height="28" rx="2" fill="rgba(255,255,255,.12)"/>
+    <path d="M2 48h76" stroke="rgba(255,255,255,.5)" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M28 44h24l4 4H24l4-4z" fill="rgba(255,255,255,.25)"/>
+  </svg>
+  <div class="mw-title">Best viewed on a larger screen</div>
+  <div class="mw-body">This admin portal is designed for desktop and laptop use. Please open it on a device with a screen wider than 900px for the full experience.</div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     LOGIN SCREEN
+═══════════════════════════════════════ -->
+<div id="login-screen" style="display:none">
+  <div class="login-card">
+
+    <!-- Brand header -->
+    <div class="login-brand">
+      <img src="assets/images/logo-without-background.png" alt="Melcombe Security" class="login-brand-logo">
+      <div class="login-brand-text">
+        <div class="login-brand-name">Melcombe Security</div>
+        <div class="login-brand-sub">Staff Management Portal</div>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <div class="login-body">
+      <div class="login-title">Admin sign in</div>
+      <div class="login-sub">Enter your credentials to access the portal</div>
+
+      <div id="login-error" class="login-error">
+        Please enter both your email and password.
+      </div>
+
+      <div class="login-field">
+        <label for="login-email">Email address</label>
+        <input type="email" id="login-email" placeholder="admin@example.com" autocomplete="email">
+      </div>
+
+      <div class="login-field">
+        <label for="login-password">Password</label>
+        <div class="login-pass-wrap">
+          <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+          <button type="button" id="toggle-password" class="login-pass-toggle" title="Show / hide password">
+            <!-- eye open -->
+            <svg id="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12S5 4 12 4s11 8 11 8-4 8-11 8S1 12 1 12z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <!-- eye closed (hidden by default) -->
+            <svg id="eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20C5 20 1 12 1 12a18.45 18.45 0 0 1 5.06-5.94"/>
+              <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+              <line x1="1" y1="1" x2="23" y2="23"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <button class="login-btn" id="login-btn">Sign in</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PORTAL (hidden until logged in)
+═══════════════════════════════════════ -->
+<div class="portal">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">
+        <img src="assets/images/logo-without-background.png" alt="Melcombe Security" style="width:24px;height:24px;object-fit:contain">
+      </div>
+      <div style="min-width:0;flex:1">
+        <div class="brand">Melcombe Security</div>
+        <div class="brand-sub">Staff Management Portal</div>
+      </div>
+    </div>
+
+    <!-- User timezone & location widget -->
+    <div class="sidebar-tz" id="sidebar-tz-widget">
+      <div class="sidebar-tz-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20A14.5 14.5 0 0 0 12 2z"/><path d="M2 12h20"/>
+        </svg>
+      </div>
+      <div style="min-width:0;flex:1">
+        <div class="sidebar-tz-label">Your timezone</div>
+        <div class="sidebar-tz-time" id="sidebar-tz-time">—</div>
+        <div class="sidebar-tz-zone" id="sidebar-tz-zone">Detecting…</div>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-section">
+        <div class="nav-label">Overview</div>
+        <div class="nav-item" data-page="dashboard">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+          Dashboard
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">People</div>
+        <div class="nav-item" data-page="staff">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+          Staff
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">Operations</div>
+        <div class="nav-item" data-page="shifts">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="14" height="11" rx="1.5"/><path d="M5 1v4M11 1v4M1 7h14"/></svg>
+          Shifts
+        </div>
+        <div class="nav-item" data-page="assignments">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 2H6L4 5H1v9h14V5h-3L10 2z"/><path d="M8 8v3M6.5 9.5h3"/></svg>
+          Assignments
+        </div>
+        <div class="nav-item" data-page="attendance">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 2"/></svg>
+          Attendance
+        </div>
+        <div class="nav-item" data-page="clockin-logs">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M5 8h6M5 5h4M5 11h3"/></svg>
+          Clock-in/out Logs
+        </div>
+        <div class="nav-item" data-page="performance">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="2,12 5,7 8,9 11,4 14,6"/></svg>
+          Performance
+        </div>
+        <div class="nav-item" data-page="rota">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2.1 2.1M10.5 10.5l2.1 2.1M3.4 12.6l2.1-2.1M10.5 5.5l2.1-2.1"/></svg>
+          Rota
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">Settings</div>
+        <div class="nav-item" data-page="locations">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5C5.5 1.5 3.5 3.5 3.5 6c0 3.5 4.5 8.5 4.5 8.5S12.5 9.5 12.5 6c0-2.5-2-4.5-4.5-4.5z"/><circle cx="8" cy="6" r="1.5"/></svg>
+          Locations
+        </div>
+        <div class="nav-item" data-page="notifications">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5a5 5 0 0 1 5 5v3l1 2H2l1-2V6.5a5 5 0 0 1 5-5z"/><path d="M6.5 13.5a1.5 1.5 0 0 0 3 0"/></svg>
+          Notifications
+          <span class="nav-badge"></span>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Admin user + sidebar logout -->
+    <div class="sidebar-user">
+      <div class="sidebar-user-avatar">AD</div>
+      <div style="flex:1">
+        <div class="sidebar-user-name">Admin User</div>
+        <div class="sidebar-user-role">Administrator</div>
+      </div>
+      <button class="logout-btn" id="sidebar-logout" title="Sign out">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M6 2H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>
+          <path d="M11 11l3-3-3-3M14 8H6"/>
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="page-title" id="page-title">Dashboard</div>
+        <div class="breadcrumb" id="breadcrumb">Overview</div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-search" id="global-search-wrap" style="position:relative">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M11 11l3 3"/></svg>
+          <input type="text" id="global-search-input" placeholder="Search staff, locations..." autocomplete="off">
+          <div id="global-search-dropdown" style="display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1.5px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:9000;max-height:400px;overflow-y:auto"></div>
+        </div>
+        <button class="icon-btn" id="notif-bell" title="Notifications">
+          <svg width="19" height="19" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5a5 5 0 0 1 5 5v3l1 2H2l1-2V6.5a5 5 0 0 1 5-5z"/><path d="M6.5 13.5a1.5 1.5 0 0 0 3 0"/></svg>
+          <span class="notif-badge"></span>
+        </button>
+        <!-- Topbar logout -->
+        <button class="topbar-logout" id="topbar-logout" title="Sign out">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M6 2H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>
+            <path d="M11 11l3-3-3-3M14 8H6"/>
+          </svg>
+        </button>
+        <div class="topbar-avatar">AD</div>
+      </div>
+    </header>
+
+    <!-- Page content injected here by navigate() -->
+    <main class="content" id="content"></main>
+  </div>
+
+</div>
+
+<!-- SheetJS for Excel export (Staff page) — must stay a regular script, not a module -->
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<!-- ExcelJS for the styled Rota export (SheetJS's free tier can't write cell
+     styling — bold/fills/borders — at all, so this one export uses ExcelJS
+     instead) — must stay a regular script, not a module -->
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<!-- Chart.js from CDN — must stay a regular script, not a module -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<!-- Single module entry point -->
+<script type="module" src="assets/js/app.js"></script>
+
+</body>
+</html>

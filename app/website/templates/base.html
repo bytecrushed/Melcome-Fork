@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>{% block title %}Home | {{ site.company_name }}{% endblock %}</title>
+  <meta name="description" content="{{ site.tagline }} {{ site.subtagline }}" />
+  <meta name="theme-color" content="#060708" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>document.documentElement.classList.replace('no-js', 'js');</script>
+</head>
+<body>
+  <!-- Top scroll progress indicator -->
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+  <!-- Page transition veil -->
+  <div class="page-curtain" aria-hidden="true"></div>
+
+  <!-- Floating Frosted Glass Navbar (Mobile-First) -->
+  <header class="site-header" id="site-header">
+    <div class="glass-nav-shell">
+      <a href="/" class="brand" data-nav-link aria-label="{{ site.company_name }}">
+        <img src="/static/logo.svg" alt="" class="brand-mark" width="32" height="32" />
+        <span class="brand-name">{{ site.company_name }}</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary">
+        <a href="/#about" class="nav-link">About</a>
+        <a href="/#services" class="nav-link">Services</a>
+        <a href="/#join" class="nav-link">Join our Team</a>
+        <a href="/#contact" class="nav-link">Contact</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="{{ site.phone_href }}" class="nav-phone-pill" aria-label="Call {{ site.phone_display }}">
+          <span class="material-symbols-rounded" aria-hidden="true">call</span>
+          <span class="nav-phone-text">{{ site.phone_display }}</span>
+        </a>
+        <a href="/#contact" class="header-cta">
+          <span>Get in Touch</span>
+          <span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span>
+        </a>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menu-toggle"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+          aria-label="Toggle menu"
+        >
+          <span class="material-symbols-rounded menu-icon-open" aria-hidden="true">menu</span>
+          <span class="material-symbols-rounded menu-icon-close" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Frosted Glass Menu -->
+  <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+    <div class="shell mobile-drawer-inner">
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <a href="/#about" class="mobile-nav-link">
+          <span class="material-symbols-rounded" aria-hidden="true">shield</span>
+          <span>About {{ site.company_name }}</span>
+        </a>
+        <a href="/#services" class="mobile-nav-link">
+          <span class="material-symbols-rounded" aria-hidden="true">verified_user</span>
+          <span>Services</span>
+        </a>
+        <a href="/#join" class="mobile-nav-link">
+          <span class="material-symbols-rounded" aria-hidden="true">group_add</span>
+          <span>Want to join our Team?</span>
+        </a>
+        <a href="/#contact" class="mobile-nav-link">
+          <span class="material-symbols-rounded" aria-hidden="true">mail</span>
+          <span>Get in Touch</span>
+        </a>
+      </nav>
+
+      <div class="mobile-drawer-meta">
+        <a href="{{ site.phone_href }}" class="glass-chip">
+          <span class="material-symbols-rounded" aria-hidden="true">call</span>
+          <span>{{ site.phone_display }}</span>
+        </a>
+        <a href="mailto:{{ site.email }}" class="glass-chip">
+          <span class="material-symbols-rounded" aria-hidden="true">alternate_email</span>
+          <span>{{ site.email }}</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <main id="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-glow" aria-hidden="true"></div>
+    <div class="shell">
+      <div class="footer-glass-bar glass-surface">
+        <div class="footer-brand-block">
+          <div class="footer-logo-lockup">
+            <img src="/static/logo.svg" alt="" width="44" height="44" class="footer-wolf" />
+            <div>
+              <strong class="footer-company">{{ site.company_name }}</strong>
+              <p class="footer-tagline">{{ site.tagline }}</p>
+            </div>
+          </div>
+          <div class="footer-direct">
+            <a href="{{ site.phone_href }}" class="footer-contact-pill">
+              <span class="material-symbols-rounded" aria-hidden="true">call</span>
+              <span>{{ site.phone_display }}</span>
+            </a>
+            <a href="mailto:{{ site.email }}" class="footer-contact-pill">
+              <span class="material-symbols-rounded" aria-hidden="true">mail</span>
+              <span>{{ site.email }}</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="footer-links-cols">
+          <ul class="footer-list">
+            <li><a href="/#about">About {{ site.company_name }}</a></li>
+            <li><a href="/#services">Services</a></li>
+            <li><a href="/#join">Want to join our Team?</a></li>
+            <li><a href="/#contact">Get in Touch</a></li>
+          </ul>
+
+          <ul class="footer-list">
+            <li>
+              <a href="{{ site.socials.instagram }}" target="_blank" rel="noopener">
+                <span>Instagram</span>
+                <span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ site.socials.x }}" target="_blank" rel="noopener">
+                <span>X</span>
+                <span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ site.socials.facebook }}" target="_blank" rel="noopener">
+                <span>Facebook</span>
+                <span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-meta">
+        <span>&copy;{{ site.year }} by {{ site.company_name }}.</span>
+        <a href="/privacy-policy" data-nav-link>Privacy Policy</a>
+      </div>
+
+      <div class="footer-monolith" aria-hidden="true">
+        <span>MELCOMBE SECURITY</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

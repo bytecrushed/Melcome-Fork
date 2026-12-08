@@ -1,0 +1,730 @@
+#!/usr/bin/env python3
+"""Melcombe Security — Smart Data Dump, Inspect & Restore CLI.
+
+Usage:
+    ./data --dump /path/to/backup.tar.gz
+    ./data --dump /path/to/backups/
+    ./data --inspect /path/to/backup.tar.gz
+    ./data --restore /path/to/backup.tar.gz
+
+Zero external Python dependencies (uses Python 3 stdlib + pg_dump/pg_restore/psql).
+Bundles PostgreSQL (+ PostGIS), uploads, encrypted staff docs, Firebase credentials,
+and .env encryption keys into a single SHA-256 verified, chmod-600 archive.
+"""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import hashlib
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tarfile
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
+
+SCHEMA_VERSION = 1
+
+UPLOAD_DIRS = [
+    "app/encrypted_uploads",
+    "app/secure_uploads",
+    "app/uploads",
+]
+
+EXTRA_DATA_FILES = [
+    "app/website/enquiries.jsonl",
+]
+
+SECRET_FILES = [
+    ".env",
+    "app/.env",
+    "app/firebase_credentials.json",
+    "alembic.ini",
+]
+
+DB_ENV_KEYS = (
+    "DATABASE_URL",
+    "ASYNC_DATABASE_URL",
+    "POSTGRES_DB",
+    "POSTGRES_USER",
+    "POSTGRES_PASSWORD",
+    "POSTGRES_HOST",
+    "POSTGRES_PORT",
+)
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def info(msg: str) -> None:
+    print(f"[data] {msg}")
+
+
+def warn(msg: str) -> None:
+    print(f"[data] WARNING: {msg}", file=sys.stderr)
+
+
+def die(msg: str, code: int = 1) -> None:
+    print(f"[data] ERROR: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def human_size(num_bytes: int) -> str:
+    size = float(num_bytes)
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if size < 1024.0 or unit == "TB":
+            return f"{size:.1f} {unit}" if unit != "B" else f"{int(size)} B"
+        size /= 1024.0
+    return f"{num_bytes} B"
+
+
+def parse_env_file(path: Path) -> Dict[str, str]:
+    env: Dict[str, str] = {}
+    if not path.is_file():
+        return env
+    for raw_line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        if "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+            val = val[1:-1]
+        else:
+            # Strip trailing inline comments outside quotes
+            val = re.sub(r"\s+#.*$", "", val).strip()
+        env[key] = val
+    return env
+
+
+def load_project_env(root: Path) -> Dict[str, str]:
+    merged: Dict[str, str] = {}
+    for candidate in (root / ".env", root / "app" / ".env"):
+        merged.update(parse_env_file(candidate))
+    return merged
+
+
+def encryption_fingerprint(env: Dict[str, str]) -> Optional[str]:
+    pw = env.get("ENCRYPTION_PASSWORD")
+    salt = env.get("ENCRYPTION_SALT")
+    if not pw or not salt:
+        return None
+    return hashlib.sha256(f"{pw}:{salt}".encode("utf-8")).hexdigest()[:16]
+
+
+def normalize_pg_url(url: str) -> str:
+    """Convert SQLAlchemy URLs (e.g. postgresql+psycopg2://) to standard libpq URI."""
+    return re.sub(r"^postgres(ql)?(\+[a-z0-9_]+)?://", "postgresql://", url.strip(), flags=re.I)
+
+
+def build_pg_connection(env: Dict[str, str]) -> Tuple[Optional[str], Optional[str], Dict[str, str]]:
+    """Return (pg_uri, db_name, extra_env) derived from .env."""
+    raw_url = env.get("DATABASE_URL") or env.get("ASYNC_DATABASE_URL")
+    pg_uri: Optional[str] = None
+    db_name: Optional[str] = env.get("POSTGRES_DB")
+    extra_env: Dict[str, str] = {}
+
+    if raw_url:
+        pg_uri = normalize_pg_url(raw_url)
+        parsed = urlparse(pg_uri)
+        if not db_name and parsed.path:
+            db_name = parsed.path.lstrip("/")
+    elif db_name:
+        user = env.get("POSTGRES_USER", "postgres")
+        password = env.get("POSTGRES_PASSWORD", "")
+        host = env.get("POSTGRES_HOST", "localhost")
+        port = env.get("POSTGRES_PORT", "5432")
+        pg_uri = f"postgresql://{user}:{password}@{host}:{port}/{db_name}"
+        if password:
+            extra_env["PGPASSWORD"] = password
+
+    return pg_uri, db_name, extra_env
+
+
+def git_commit_short(root: Path) -> Optional[str]:
+    try:
+        res = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return res.stdout.strip() if res.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def safe_extract_tar(tar: tarfile.TarFile, dest: Path) -> None:
+    dest_resolved = dest.resolve()
+    for member in tar.getmembers():
+        if member.issym() or member.islnk():
+            die(f"Refusing to extract symlink/hardlink in archive: {member.name}")
+        target = (dest_resolved / member.name).resolve()
+        if not target.is_relative_to(dest_resolved):
+            die(f"Refusing to extract path outside target directory: {member.name}")
+    try:
+        tar.extractall(path=dest_resolved, filter="data")
+    except TypeError:
+        tar.extractall(path=dest_resolved)
+
+
+def is_openssl_encrypted(path: Path) -> bool:
+    try:
+        with open(path, "rb") as f:
+            return f.read(8) == b"Salted__"
+    except OSError:
+        return False
+
+
+def get_passphrase(confirm: bool = False) -> str:
+    env_pw = os.getenv("MELCOMBE_BACKUP_PASSPHRASE")
+    if env_pw:
+        return env_pw
+    pw = getpass.getpass("Backup passphrase: ")
+    if not pw:
+        die("Passphrase cannot be empty.")
+    if confirm:
+        pw2 = getpass.getpass("Confirm passphrase: ")
+        if pw != pw2:
+            die("Passphrases do not match.")
+    return pw
+
+
+def openssl_encrypt(src: Path, dst: Path, passphrase: str) -> None:
+    if not shutil.which("openssl"):
+        die("'openssl' is required for --encrypt but was not found in PATH.")
+    env = os.environ.copy()
+    env["MELCOMBE_ENC_PASS"] = passphrase
+    res = subprocess.run(
+        [
+            "openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "100000", "-salt",
+            "-in", str(src), "-out", str(dst), "-pass", "env:MELCOMBE_ENC_PASS",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode != 0:
+        die(f"OpenSSL encryption failed: {res.stderr.strip()}")
+
+
+def openssl_decrypt(src: Path, dst: Path, passphrase: str) -> None:
+    if not shutil.which("openssl"):
+        die("'openssl' is required to decrypt this archive but was not found in PATH.")
+    env = os.environ.copy()
+    env["MELCOMBE_ENC_PASS"] = passphrase
+    res = subprocess.run(
+        [
+            "openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "100000",
+            "-in", str(src), "-out", str(dst), "-pass", "env:MELCOMBE_ENC_PASS",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode != 0:
+        die("Failed to decrypt archive (wrong passphrase or corrupted file).")
+
+
+def merge_env_keep_db(restored_text: str, existing_env: Dict[str, str]) -> str:
+    """Keep target server's DATABASE_URL / POSTGRES_* values while adopting restored .env."""
+    preserved = {k: existing_env[k] for k in DB_ENV_KEYS if k in existing_env}
+    if not preserved:
+        return restored_text
+
+    seen = set()
+    out_lines: List[str] = []
+    for raw_line in restored_text.splitlines():
+        stripped = raw_line.strip()
+        if stripped and not stripped.startswith("#") and "=" in stripped:
+            prefix = "export " if stripped.startswith("export ") else ""
+            body = stripped[7:].strip() if prefix else stripped
+            key = body.split("=", 1)[0].strip()
+            if key in preserved:
+                out_lines.append(f"{prefix}{key}={preserved[key]}")
+                seen.add(key)
+                continue
+        out_lines.append(raw_line)
+
+    for key, val in preserved.items():
+        if key not in seen:
+            out_lines.append(f"{key}={val}")
+
+    return "\n".join(out_lines) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# PostgreSQL dump & restore
+# ---------------------------------------------------------------------------
+
+def dump_database(env: Dict[str, str], out_file: Path, use_sudo: bool = False) -> None:
+    pg_dump = shutil.which("pg_dump")
+    if not pg_dump:
+        die("'pg_dump' was not found in PATH. Install postgresql-client or pass --skip-db.")
+
+    pg_uri, db_name, extra_env = build_pg_connection(env)
+    if not pg_uri and not db_name:
+        die("No DATABASE_URL or POSTGRES_DB found in .env. Set .env or pass --skip-db.")
+
+    run_env = os.environ.copy()
+    run_env.update(extra_env)
+
+    def _run(cmd: List[str]) -> subprocess.CompletedProcess:
+        return subprocess.run(cmd, env=run_env, capture_output=True, text=True)
+
+    if use_sudo:
+        if not db_name:
+            die("POSTGRES_DB (or DB name in DATABASE_URL) is required for --pg-sudo.")
+        cmd = ["sudo", "-u", "postgres", pg_dump, "-Fc", "--no-owner", "--no-privileges", "-f", str(out_file), db_name]
+        res = _run(cmd)
+    else:
+        cmd = [pg_dump, "-Fc", "--no-owner", "--no-privileges", "-f", str(out_file), pg_uri or db_name]
+        res = _run(cmd)
+        if res.returncode != 0 and db_name and shutil.which("sudo"):
+            warn(f"Direct pg_dump failed ({res.stderr.strip()}); retrying via 'sudo -u postgres'...")
+            cmd = ["sudo", "-u", "postgres", pg_dump, "-Fc", "--no-owner", "--no-privileges", "-f", str(out_file), db_name]
+            res = _run(cmd)
+
+    if res.returncode != 0 or not out_file.is_file() or out_file.stat().st_size == 0:
+        die(f"pg_dump failed:\n{res.stderr.strip()}")
+
+
+def restore_database(
+    env: Dict[str, str],
+    dump_file: Path,
+    clean: bool = False,
+    use_sudo: bool = False,
+) -> None:
+    pg_restore = shutil.which("pg_restore")
+    psql = shutil.which("psql")
+    if not pg_restore:
+        die("'pg_restore' was not found in PATH. Install postgresql-client or pass --skip-db.")
+
+    pg_uri, db_name, extra_env = build_pg_connection(env)
+    if not pg_uri and not db_name:
+        die("No DATABASE_URL or POSTGRES_DB found in .env for restore.")
+
+    run_env = os.environ.copy()
+    run_env.update(extra_env)
+
+    # Ensure PostGIS extension exists before restoring Geography columns
+    if psql:
+        ext_sql = "CREATE EXTENSION IF NOT EXISTS postgis;"
+        ext_cmd = (
+            ["sudo", "-u", "postgres", psql, "-d", db_name, "-c", ext_sql]
+            if (use_sudo and db_name)
+            else [psql, pg_uri or db_name, "-c", ext_sql]
+        )
+        ext_res = subprocess.run(ext_cmd, env=run_env, capture_output=True, text=True)
+        if ext_res.returncode != 0:
+            warn(
+                "Could not auto-create PostGIS extension (ignore if already enabled, "
+                f"or run 'CREATE EXTENSION IF NOT EXISTS postgis;' as postgres superuser): {ext_res.stderr.strip()}"
+            )
+
+    base_flags = ["--no-owner", "--no-privileges"]
+    if clean:
+        base_flags.extend(["--clean", "--if-exists"])
+
+    if use_sudo:
+        if not db_name:
+            die("POSTGRES_DB is required for --pg-sudo.")
+        cmd = ["sudo", "-u", "postgres", pg_restore, *base_flags, "-d", db_name, str(dump_file)]
+    else:
+        cmd = [pg_restore, *base_flags, "-d", pg_uri or db_name, str(dump_file)]
+
+    res = subprocess.run(cmd, env=run_env, capture_output=True, text=True)
+    if res.returncode != 0:
+        stderr = res.stderr.strip()
+        # pg_restore returns exit code 1 for non-fatal warnings (e.g. PostGIS spatial_ref_sys or extension comments)
+        if "errors ignored on restore" in stderr.lower():
+            warn(f"pg_restore completed with non-fatal warnings:\n{stderr}")
+        else:
+            die(f"pg_restore failed (exit {res.returncode}):\n{stderr}")
+
+
+# ---------------------------------------------------------------------------
+# Core commands: dump, inspect, restore
+# ---------------------------------------------------------------------------
+
+def resolve_dump_output_path(raw_path: str, encrypted: bool) -> Path:
+    p = Path(raw_path).expanduser()
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    ext = ".tar.gz.enc" if encrypted else ".tar.gz"
+    if raw_path.endswith(os.sep) or raw_path.endswith("/") or (p.exists() and p.is_dir()):
+        p.mkdir(parents=True, exist_ok=True)
+        return p / f"melcombe-backup-{stamp}{ext}"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    if encrypted and not str(p).endswith(".enc"):
+        p = Path(f"{p}.enc")
+    return p
+
+
+def collect_files(root: Path, skip_files: bool, skip_secrets: bool) -> List[Path]:
+    collected: List[Path] = []
+
+    if not skip_files:
+        for rel_dir in UPLOAD_DIRS:
+            d = root / rel_dir
+            if d.is_dir():
+                for f in sorted(d.rglob("*")):
+                    if f.is_file():
+                        collected.append(f)
+        for rel_file in EXTRA_DATA_FILES:
+            f = root / rel_file
+            if f.is_file():
+                collected.append(f)
+
+    if not skip_secrets:
+        for rel_file in SECRET_FILES:
+            f = root / rel_file
+            if f.is_file():
+                collected.append(f)
+
+    # Deduplicate preserving order
+    seen = set()
+    unique: List[Path] = []
+    for f in collected:
+        rel = f.relative_to(root).as_posix()
+        if rel not in seen:
+            seen.add(rel)
+            unique.append(f)
+    return unique
+
+
+def cmd_dump(args: argparse.Namespace, root: Path) -> Path:
+    out_path = resolve_dump_output_path(args.dump, encrypted=args.encrypt)
+    passphrase = get_passphrase(confirm=True) if args.encrypt else None
+    env = load_project_env(root)
+
+    info(f"Project root: {root}")
+    info(f"Target archive: {out_path}")
+
+    with tempfile.TemporaryDirectory(prefix="melcombe-dump-") as tmp:
+        tmp_dir = Path(tmp)
+        manifest: Dict[str, Any] = {
+            "schema_version": SCHEMA_VERSION,
+            "created_at_utc": datetime.now(timezone.utc).isoformat(),
+            "hostname": socket.gethostname(),
+            "git_commit": git_commit_short(root),
+            "encryption_fingerprint": encryption_fingerprint(env),
+            "includes_secrets": not args.skip_secrets,
+            "database": None,
+            "files": {},
+            "summary": {},
+        }
+
+        # 1. Database dump
+        db_dump_path = tmp_dir / "database.dump"
+        if not args.skip_db:
+            info("Dumping PostgreSQL database...")
+            dump_database(env, db_dump_path, use_sudo=args.pg_sudo)
+            db_size = db_dump_path.stat().st_size
+            manifest["database"] = {
+                "file": "database.dump",
+                "size": db_size,
+                "sha256": sha256_file(db_dump_path),
+            }
+            info(f"Database dumped ({human_size(db_size)}).")
+        else:
+            info("Skipping database dump (--skip-db).")
+
+        # 2. Files & secrets
+        files = collect_files(root, skip_files=args.skip_files, skip_secrets=args.skip_secrets)
+        total_file_bytes = 0
+        for f in files:
+            rel = f.relative_to(root).as_posix()
+            size = f.stat().st_size
+            total_file_bytes += size
+            manifest["files"][rel] = {
+                "size": size,
+                "sha256": sha256_file(f),
+            }
+
+        manifest["summary"] = {
+            "file_count": len(files),
+            "total_file_bytes": total_file_bytes,
+            "has_database": manifest["database"] is not None,
+        }
+
+        if not args.skip_secrets and not (root / "app" / ".env").is_file() and not (root / ".env").is_file():
+            warn("No .env file found — make sure ENCRYPTION_PASSWORD & ENCRYPTION_SALT are backed up!")
+        if not args.skip_secrets and not (root / "app" / "firebase_credentials.json").is_file():
+            warn("app/firebase_credentials.json not found — skipping it.")
+
+        manifest_path = tmp_dir / "manifest.json"
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+        # 3. Package into tar.gz
+        tar_target = tmp_dir / "archive.tar.gz" if args.encrypt else out_path
+        info(f"Packing {len(files)} file(s) ({human_size(total_file_bytes)})...")
+        with tarfile.open(tar_target, "w:gz") as tar:
+            tar.add(manifest_path, arcname="manifest.json")
+            if manifest["database"] is not None:
+                tar.add(db_dump_path, arcname="database.dump")
+            for f in files:
+                rel = f.relative_to(root).as_posix()
+                tar.add(f, arcname=f"files/{rel}")
+
+        if args.encrypt:
+            info("Encrypting archive with AES-256-CBC (PBKDF2)...")
+            openssl_encrypt(tar_target, out_path, passphrase or "")
+
+    # Restrict permissions since archive may contain .env & Firebase credentials
+    try:
+        os.chmod(out_path, 0o600)
+    except OSError:
+        pass
+
+    info(f"Backup complete: {out_path} ({human_size(out_path.stat().st_size)}, chmod 600)")
+    return out_path
+
+
+def extract_and_verify_archive(archive_path: Path, tmp_dir: Path) -> Dict[str, Any]:
+    if not archive_path.is_file():
+        die(f"Backup archive not found: {archive_path}")
+
+    tar_path = archive_path
+    if is_openssl_encrypted(archive_path):
+        info("Encrypted archive detected — decrypting...")
+        passphrase = get_passphrase(confirm=False)
+        tar_path = tmp_dir / "decrypted.tar.gz"
+        openssl_decrypt(archive_path, tar_path, passphrase)
+
+    extract_dir = tmp_dir / "unpacked"
+    extract_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        with tarfile.open(tar_path, "r:gz") as tar:
+            safe_extract_tar(tar, extract_dir)
+    except tarfile.TarError as exc:
+        die(f"Invalid or corrupted tar.gz archive: {exc}")
+
+    manifest_path = extract_dir / "manifest.json"
+    if not manifest_path.is_file():
+        die("Archive is missing manifest.json (not a valid ./data backup).")
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    # Verify database checksum
+    db_info = manifest.get("database")
+    if db_info:
+        db_file = extract_dir / db_info["file"]
+        if not db_file.is_file():
+            die(f"Archive missing declared database file: {db_info['file']}")
+        actual = sha256_file(db_file)
+        if actual != db_info["sha256"]:
+            die(f"SHA-256 mismatch for {db_info['file']}! Expected {db_info['sha256']}, got {actual}")
+
+    # Verify every file checksum
+    files_map: Dict[str, Dict[str, Any]] = manifest.get("files", {})
+    for rel, meta in files_map.items():
+        if Path(rel).is_absolute() or ".." in Path(rel).parts:
+            die(f"Unsafe file path in manifest: {rel}")
+        f = extract_dir / "files" / rel
+        if not f.is_file():
+            die(f"Archive missing declared file: {rel}")
+        actual = sha256_file(f)
+        if actual != meta["sha256"]:
+            die(f"SHA-256 mismatch for {rel}! Backup may be corrupted or tampered with.")
+
+    return manifest
+
+
+def print_manifest(manifest: Dict[str, Any], archive_path: Path, target_env: Dict[str, str]) -> None:
+    print("=" * 60)
+    print(f"Archive:     {archive_path}")
+    print(f"Created UTC: {manifest.get('created_at_utc')}")
+    print(f"Source host: {manifest.get('hostname')}")
+    print(f"Git commit:  {manifest.get('git_commit') or 'unknown'}")
+    db = manifest.get("database")
+    if db:
+        print(f"Database:    YES ({human_size(db['size'])}, sha256={db['sha256'][:12]}...)")
+    else:
+        print("Database:    NO")
+    files = manifest.get("files", {})
+    total_bytes = sum(m["size"] for m in files.values())
+    print(f"Files:       {len(files)} file(s) ({human_size(total_bytes)})")
+
+    # Group counts by top-level bucket
+    buckets: Dict[str, int] = {}
+    for rel in files:
+        parts = rel.split("/")
+        key = "/".join(parts[:2]) if len(parts) > 1 else parts[0]
+        buckets[key] = buckets.get(key, 0) + 1
+    for bucket, count in sorted(buckets.items()):
+        print(f"  - {bucket}: {count} file(s)")
+
+    b_fp = manifest.get("encryption_fingerprint")
+    t_fp = encryption_fingerprint(target_env)
+    print(f"Fernet key:  backup={b_fp or 'none'} | current={t_fp or 'none'}")
+    if b_fp and t_fp and b_fp != t_fp:
+        warn("ENCRYPTION_PASSWORD/ENCRYPTION_SALT differs between backup and current .env!")
+    print("Checksums:   ALL VERIFIED (OK)")
+    print("=" * 60)
+
+
+def cmd_inspect(args: argparse.Namespace, root: Path) -> None:
+    archive_path = Path(args.inspect).expanduser()
+    target_env = load_project_env(root)
+    with tempfile.TemporaryDirectory(prefix="melcombe-inspect-") as tmp:
+        manifest = extract_and_verify_archive(archive_path, Path(tmp))
+    print_manifest(manifest, archive_path, target_env)
+
+
+def cmd_restore(args: argparse.Namespace, root: Path) -> None:
+    archive_path = Path(args.restore).expanduser()
+    existing_env = load_project_env(root)
+
+    with tempfile.TemporaryDirectory(prefix="melcombe-restore-") as tmp:
+        tmp_dir = Path(tmp)
+        manifest = extract_and_verify_archive(archive_path, tmp_dir)
+        extract_dir = tmp_dir / "unpacked"
+
+        print_manifest(manifest, archive_path, existing_env)
+
+        if args.dry_run:
+            info("Dry run complete — no files or database changes were made.")
+            return
+
+        if not args.yes:
+            answer = input(f"Restore this backup into {root}? Type 'yes' to continue: ").strip().lower()
+            if answer != "yes":
+                info("Restore cancelled.")
+                return
+
+        # Pre-restore safety backup (if existing data is present)
+        if not args.no_pre_backup:
+            existing_files = collect_files(root, skip_files=False, skip_secrets=False)
+            if existing_files or existing_env:
+                pre_dir = root / "backups"
+                pre_dir.mkdir(parents=True, exist_ok=True)
+                stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+                pre_path = pre_dir / f"pre-restore-{stamp}.tar.gz"
+                info(f"Creating automatic pre-restore safety snapshot at {pre_path}...")
+                pre_args = argparse.Namespace(
+                    dump=str(pre_path),
+                    skip_db=args.skip_db or not bool(existing_env),
+                    skip_files=False,
+                    skip_secrets=False,
+                    encrypt=False,
+                    pg_sudo=args.pg_sudo,
+                )
+                try:
+                    cmd_dump(pre_args, root)
+                except SystemExit:
+                    warn("Pre-restore DB snapshot failed (continuing with file-only safety snapshot)...")
+                    pre_args.skip_db = True
+                    cmd_dump(pre_args, root)
+
+        # 1. Restore files & secrets first (so .env is ready for DB restore if needed)
+        files_map: Dict[str, Dict[str, Any]] = manifest.get("files", {})
+        restored_count = 0
+        for rel in sorted(files_map.keys()):
+            is_secret = rel in SECRET_FILES
+            if is_secret and args.skip_secrets:
+                info(f"Skipping secret (--skip-secrets): {rel}")
+                continue
+            if not is_secret and args.skip_files:
+                continue
+
+            src = extract_dir / "files" / rel
+            dst = root / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+
+            if args.keep_db_url and rel in (".env", "app/.env") and existing_env:
+                merged = merge_env_keep_db(src.read_text(encoding="utf-8", errors="replace"), existing_env)
+                dst.write_text(merged, encoding="utf-8")
+                info(f"Restored {rel} (kept target server DATABASE_URL/POSTGRES_* settings).")
+            else:
+                shutil.copy2(src, dst)
+
+            if is_secret:
+                try:
+                    os.chmod(dst, 0o600)
+                except OSError:
+                    pass
+            restored_count += 1
+
+        info(f"Restored {restored_count} file(s) into {root}.")
+
+        # 2. Restore PostgreSQL database
+        db_info = manifest.get("database")
+        if db_info and not args.skip_db:
+            active_env = load_project_env(root)
+            db_file = extract_dir / db_info["file"]
+            info("Restoring PostgreSQL database...")
+            restore_database(active_env, db_file, clean=args.clean, use_sudo=args.pg_sudo)
+            info("Database restored successfully.")
+        elif not db_info:
+            info("Archive has no database dump — skipped DB restore.")
+        else:
+            info("Skipping database restore (--skip-db).")
+
+        info("Restore finished cleanly! Remember to restart uvicorn / celery services.")
+
+
+# ---------------------------------------------------------------------------
+# Entrypoint
+# ---------------------------------------------------------------------------
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="./data",
+        description="Melcombe Security smart backup, verify, and restore CLI.",
+    )
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--dump", metavar="PATH", help="Create a backup archive (file path or directory).")
+    mode.add_argument("--restore", metavar="ARCHIVE", help="Verify and restore from a backup archive.")
+    mode.add_argument("--inspect", metavar="ARCHIVE", help="Verify checksums and inspect archive contents.")
+
+    p.add_argument("--root", metavar="DIR", help="Project root directory (default: directory of ./data).")
+    p.add_argument("--skip-db", action="store_true", help="Skip PostgreSQL dump/restore.")
+    p.add_argument("--skip-files", action="store_true", help="Skip uploads & enquiries log.")
+    p.add_argument("--skip-secrets", action="store_true", help="Skip .env, firebase_credentials.json, alembic.ini.")
+    p.add_argument("--keep-db-url", action="store_true", help="On --restore, keep current server's DATABASE_URL/POSTGRES_* values while restoring encryption keys & other .env settings.")
+    p.add_argument("--clean", action="store_true", help="On --restore, drop & recreate existing DB objects (--clean --if-exists).")
+    p.add_argument("--no-pre-backup", action="store_true", help="On --restore, skip the automatic pre-restore safety snapshot.")
+    p.add_argument("--dry-run", action="store_true", help="On --restore, verify and preview without modifying anything.")
+    p.add_argument("-y", "--yes", action="store_true", help="Skip confirmation prompt on --restore.")
+    p.add_argument("--encrypt", action="store_true", help="On --dump, AES-256 encrypt the archive with OpenSSL (prompts or uses MELCOMBE_BACKUP_PASSPHRASE).")
+    p.add_argument("--pg-sudo", action="store_true", help="Run pg_dump/pg_restore/psql via 'sudo -u postgres'.")
+    return p
+
+
+def main() -> None:
+    parser = build_parser()
+    args = parser.parse_args()
+    root = Path(args.root).expanduser().resolve() if args.root else Path(__file__).resolve().parent
+
+    if args.dump:
+        cmd_dump(args, root)
+    elif args.inspect:
+        cmd_inspect(args, root)
+    elif args.restore:
+        cmd_restore(args, root)
+
+
+if __name__ == "__main__":
+    main()
