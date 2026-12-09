@@ -1,23 +1,16 @@
 
-import os
 from celery import Celery
 from celery.schedules import crontab
-
-import sys
 import os
 
+from config import settings
 
-
-
-RABBIT_URL = os.getenv("RABBIT_URL", "amqp://guest:guest@localhost:5672//")
 CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", "rpc://")
-
-
 
 
 celery = Celery(
     "shift_scheduler",
-    broker=RABBIT_URL,
+    broker=settings.CELERY_BROKER_URL,
     backend=CELERY_RESULT_BACKEND,
     include=["tasks", "notification_tasks"]
 )
