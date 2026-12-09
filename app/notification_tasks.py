@@ -8,45 +8,57 @@ logger = get_task_logger(__name__)
 
 
 @celery.task(bind=True, name="send_fcm_task")
-def send_fcm_task(self, user_ids: list[int], title: str, body: str, data: dict):
+def send_fcm_task(self, notification_ids: list[int]):
     db = SessionLocal()
     try:
-        for user_id in user_ids:
-            user = db.query(models.User).filter(models.User.id == user_id).first()
-            if not user:
-                logger.warning("Cannot notify missing user %s", user_id)
+        for notification_id in notification_ids:
+            notification = (
+                db.query(models.Notification)
+                .filter(models.Notification.id == notification_id)
+                .first()
+            )
+            if not notification:
+                logger.warning("Cannot deliver missing notification %s", notification_id)
                 continue
 
-            notification = models.Notification(
-                user_id=user_id,
-                title=title,
-                body=body,
-                data=data or {}
-            )
-            db.add(notification)
-            db.commit()
-            db.refresh(notification)
+            user = db.query(models.User).filter(
+                models.User.id == notification.user_id
+            ).first()
+            if not user:
+                logger.warning(
+                    "Cannot deliver notification %s for missing user %s",
+                    notification_id,
+                    notification.user_id
+                )
+                continue
 
             token = user.fcm_token
             if not token:
                 logger.info(
                     "Stored notification %s for user %s without FCM delivery: no token",
                     notification.id,
-                    user_id
+                    notification.user_id
                 )
                 continue
 
             try:
                 send_fcm_to_token(
                     token,
-                    title,
-                    body,
-                    data,
+                    notification.title,
+                    notification.body,
+                    notification.data,
                     notification_id=notification.id
                 )
-                logger.info("Delivered notification %s to user %s", notification.id, user_id)
+                logger.info(
+                    "Delivered notification %s to user %s",
+                    notification.id,
+                    notification.user_id
+                )
             except Exception:
-                logger.exception("FCM delivery failed for user %s", user_id)
+                logger.exception(
+                    "FCM delivery failed for user %s",
+                    notification.user_id
+                )
 
     finally:
         db.close()

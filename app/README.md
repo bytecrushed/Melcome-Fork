@@ -13,5 +13,6 @@ needs the API's database environment and Firebase service-account credentials.
 Set `GOOGLE_APPLICATION_CREDENTIALS` to the credentials file path if it is not
 mounted beside `firebase_client.py`.
 
-Without a worker connected to the configured broker, notification jobs remain
-queued and are not written to the in-app notifications table.
+In-app notifications are saved by the API before push delivery is queued, so
+they remain available in the notification feed even when the worker is offline.
+Push notifications require a worker connected to the configured broker.
