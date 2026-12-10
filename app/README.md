@@ -1,5 +1,23 @@
 # Backend processes
 
+## Transactional email
+
+Account invitations and password resets are sent through the Resend API. To
+configure delivery:
+
+1. Create a Resend account, add a sending domain, and publish the DNS records
+	Resend provides to verify it.
+2. Create an API key in Resend.
+3. Set these environment variables for the API service:
+
+	```sh
+	RESEND_API_KEY=re_...
+	EMAIL_FROM="Melcombe Security <accounts@your-verified-domain.example>"
+	```
+
+The sender address must use a verified domain. No SMTP host, port, username, or
+password is needed.
+
 The API container's default command starts Uvicorn only. Run a separate, continuously
 available Celery worker using the same application image and the same database,
 broker, and Firebase credentials:

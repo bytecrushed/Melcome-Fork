@@ -11,9 +11,7 @@ import schemas
 from fastapi.responses import FileResponse, Response
 import models
 from core.auth import get_current_user, generate_random_password, generate_unique_staff_id, verify_password, create_access_token, create_refresh_token, REFRESH_SECRET_KEY, ALGORITHM
-from mail_utils import register_email, reset_password_email
-from aiosmtplib.errors import SMTPException
-from fastapi_mail.errors import ConnectionErrors
+from mail_utils import EmailDeliveryError, register_email, reset_password_email
 from passlib.hash import bcrypt
 from uuid import uuid4
 import os
@@ -85,7 +83,7 @@ async def admin_create_user(user: schemas.UserCreate, db: Session = Depends(get_
 
     try:
         await register_email(invite.email, invite.staff_id, password)
-    except (ConnectionErrors, SMTPException, OSError) as exc:
+    except EmailDeliveryError as exc:
         logger.exception("Registration email delivery failed")
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
@@ -265,7 +263,14 @@ async def reset_password(user: schemas.UserCreate, db: Session = Depends(get_db)
         staff.password_hash = hashed_password
         db.commit()
         db.refresh(staff)
-        await reset_password_email(staff.email, staff.staff_id, password)
+        try:
+            await reset_password_email(staff.email, staff.staff_id, password)
+        except EmailDeliveryError as exc:
+            logger.exception("Password reset email delivery failed")
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="The password reset email could not be sent.",
+            ) from exc
         return {"msg": "Password reset email sent"}
     else:
         return {"msg": "Registered email not found"}

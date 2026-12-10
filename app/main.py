@@ -13,8 +13,6 @@ from core.encryption import encryption_service
 import mimetypes
 from config import UPLOAD_DIR  # ← import your config
 from passlib.hash import bcrypt
-from fastapi_mail import FastMail, MessageSchema, MessageType
-from jinja2 import Environment, FileSystemLoader
 from database import get_db, engine
 from datetime import datetime
 import models

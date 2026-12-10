@@ -1679,7 +1679,7 @@ body.menu-open .mobile-drawer {
 }
 
 /* ==========================================================================
-   STAGE 5: GET IN TOUCH — MOBILE-FIRST FORM (16PX NO-ZOOM INPUTS)
+   STAGE 5: GET IN TOUCH
    ========================================================================== */
 
 .section-contact {
@@ -1783,144 +1783,8 @@ body.menu-open .mobile-drawer {
   }
 }
 
-/* Acrylic Glass Form */
-.glass-form {
-  border-radius: var(--radius-hero);
-  padding: 1.5rem 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.15rem;
-}
-
-.hp-trap {
-  position: absolute;
-  left: -9999px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-
-.form-row-2col {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.15rem;
-}
-
-.glass-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.field-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--titanium);
-}
-
-.field-label .material-symbols-rounded {
-  font-size: 17px;
-  color: var(--accent-bright);
-}
-
-.form-row-2col .glass-field:nth-child(1) .field-label .material-symbols-rounded {
-  color: #38bdf8;
-}
-
-.form-row-2col .glass-field:nth-child(2) .field-label .material-symbols-rounded {
-  color: #a78bfa;
-}
-
-#reason-row .field-label .material-symbols-rounded {
-  color: #f59e0b;
-}
-
-/* 16px (1rem) prevents iOS Safari auto-zoom on focus */
-.glass-input {
-  width: 100%;
-  min-height: 50px;
-  padding: 0.85rem 1rem;
-  border-radius: var(--radius-row);
-  background: rgba(10, 10, 10, 0.55);
-  border: var(--container-border);
-  box-shadow: inset 0 0 3px 0px rgba(255, 255, 255, 0.32);
-  font-size: 1rem;
-  color: var(--white);
-  caret-color: var(--accent);
-  transition: box-shadow 0.25s ease, background 0.25s ease;
-}
-
-.glass-input::placeholder {
-  color: var(--subtle);
-}
-
-.glass-input:focus,
-.glass-field.is-highlighted .glass-input {
-  background: rgba(8, 8, 8, 0.82);
-  box-shadow: var(--container-shadow-accent);
-}
-
-.glass-input:-webkit-autofill,
-.glass-input:-webkit-autofill:hover,
-.glass-input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #0a0a0a inset !important;
-  -webkit-text-fill-color: var(--white) !important;
-  caret-color: var(--accent);
-}
-
-.glass-textarea {
-  resize: vertical;
-  min-height: 116px;
-}
-
-.btn-submit {
-  width: 100%;
-  min-height: 52px;
-  margin-top: 0.25rem;
-}
-
-.btn-submit:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
-
-.form-feedback {
-  display: none;
-  padding: 0.9rem 1.1rem;
-  border-radius: var(--radius-row);
-  font-size: 0.92rem;
-  font-weight: 600;
-  background: var(--container-bg);
-  box-shadow: var(--container-shadow);
-}
-
-.form-feedback.is-visible {
-  display: block;
-}
-
-.form-feedback.is-confirmed {
-  background: rgba(3, 137, 146, 0.16);
-  box-shadow: var(--container-shadow-accent);
-  color: var(--white);
-}
-
-.form-feedback.is-alert {
-  color: var(--titanium);
-}
-
 @media (min-width: 640px) {
   .contact-cards {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .glass-form {
-    padding: 2.25rem;
-  }
-
-  .form-row-2col {
     grid-template-columns: 1fr 1fr;
   }
 }
@@ -1936,10 +1800,7 @@ body.menu-open .mobile-drawer {
   }
 
   .contact-grid {
-    display: grid;
-    grid-template-columns: 1fr 1.3fr;
-    gap: 3.75rem;
-    align-items: start;
+    max-width: 760px;
   }
 
   .contact-info-col {
@@ -1957,11 +1818,6 @@ body.menu-open .mobile-drawer {
 
   .direct-detail strong {
     font-size: 1.04rem;
-  }
-
-  .glass-form {
-    padding: 2.65rem;
-    gap: 1.35rem;
   }
 }
 

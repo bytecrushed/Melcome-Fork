@@ -9,7 +9,6 @@ import os
 class Settings(BaseSettings):
     DATABASE_URL: str
     ASYNC_DATABASE_URL: str
-    GOOGLE_API_KEY: str
     POSTGRES_DB: str
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str

@@ -154,11 +154,7 @@
           <h3 class="service-title">{{ service.title }}</h3>
           <p class="service-copy">{{ service.description }}</p>
 
-          <a
-            href="#contact"
-            class="service-cta-link"
-            data-enquire-service="{{ service.title }}"
-          >
+          <a href="#contact" class="service-cta-link">
             <span>Contact</span>
             <span class="material-symbols-rounded" aria-hidden="true">arrow_outward</span>
           </a>
@@ -279,91 +275,6 @@
       </div>
     </div>
 
-    <div class="contact-form-col" data-reveal>
-      <form id="contact-form" class="glass-form glass-surface" action="/contact" method="post" novalidate>
-        <!-- Honeypot -->
-        <div class="hp-trap" aria-hidden="true">
-          <label for="website">Website</label>
-          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
-        </div>
-
-        <div class="form-row-2col">
-          <div class="glass-field">
-            <label for="name" class="field-label">
-              <span class="material-symbols-rounded" aria-hidden="true">person</span>
-              <span>Name</span>
-            </label>
-            <input
-              type="text"
-              id="name"
-              name="name"
-              class="glass-input"
-              placeholder="Enter your name"
-              autocomplete="name"
-              required
-            />
-          </div>
-
-          <div class="glass-field">
-            <label for="email" class="field-label">
-              <span class="material-symbols-rounded" aria-hidden="true">alternate_email</span>
-              <span>Email</span>
-            </label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              class="glass-input"
-              placeholder="Enter your email"
-              autocomplete="email"
-              required
-            />
-          </div>
-        </div>
-
-        <div class="glass-field" id="reason-row">
-          <label for="reason" class="field-label">
-            <span class="material-symbols-rounded" aria-hidden="true">business_center</span>
-            <span>Reason for Contacting us</span>
-          </label>
-          <input
-            type="text"
-            id="reason"
-            name="reason"
-            class="glass-input"
-            placeholder="For employment or quotation for work"
-          />
-        </div>
-
-        <div class="glass-field">
-          <label for="message" class="field-label">
-            <span class="material-symbols-rounded" aria-hidden="true">chat_bubble</span>
-            <span>Message</span>
-          </label>
-          <textarea
-            id="message"
-            name="message"
-            class="glass-input glass-textarea"
-            rows="4"
-            placeholder="Type your message here..."
-          ></textarea>
-        </div>
-
-        <button type="submit" class="btn-glass btn-glass-primary btn-submit" id="submit-btn">
-          <span id="submit-label">Submit</span>
-          <span class="material-symbols-rounded" aria-hidden="true">send</span>
-        </button>
-
-        <div
-          id="form-status"
-          class="form-feedback {% if submitted %}is-visible is-confirmed{% endif %}"
-          role="status"
-          aria-live="polite"
-        >
-          {% if submitted %}Thanks for submitting!{% endif %}
-        </div>
-      </form>
-    </div>
   </div>
 </section>
 {% endblock %}

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "811019333421",
+    "project_id": "melcombe-70eaa",
+    "storage_bucket": "melcombe-70eaa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:811019333421:android:cf9e77c3ec1dab8f5aeda4",
+        "android_client_info": {
+          "package_name": "com.streamit.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAi73YI5VNMkulxi7eTarANaVlmA8yuUxY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:811019333421:android:b8001fae630341bb5aeda4",
+        "android_client_info": {
+          "package_name": "com.streamit.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAi73YI5VNMkulxi7eTarANaVlmA8yuUxY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

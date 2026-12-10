@@ -44,7 +44,6 @@ EXTRA_DATA_FILES = [
 ]
 
 SECRET_FILES = [
-    ".env",
     "app/.env",
     "app/firebase_credentials.json",
     "alembic.ini",
@@ -120,10 +119,7 @@ def parse_env_file(path: Path) -> Dict[str, str]:
 
 
 def load_project_env(root: Path) -> Dict[str, str]:
-    merged: Dict[str, str] = {}
-    for candidate in (root / ".env", root / "app" / ".env"):
-        merged.update(parse_env_file(candidate))
-    return merged
+    return parse_env_file(root / "app" / ".env")
 
 
 def encryption_fingerprint(env: Dict[str, str]) -> Optional[str]:
@@ -469,8 +465,8 @@ def cmd_dump(args: argparse.Namespace, root: Path) -> Path:
             "has_database": manifest["database"] is not None,
         }
 
-        if not args.skip_secrets and not (root / "app" / ".env").is_file() and not (root / ".env").is_file():
-            warn("No .env file found — make sure ENCRYPTION_PASSWORD & ENCRYPTION_SALT are backed up!")
+        if not args.skip_secrets and not (root / "app" / ".env").is_file():
+            warn("app/.env not found — make sure ENCRYPTION_PASSWORD & ENCRYPTION_SALT are backed up!")
         if not args.skip_secrets and not (root / "app" / "firebase_credentials.json").is_file():
             warn("app/firebase_credentials.json not found — skipping it.")
 
@@ -642,6 +638,9 @@ def cmd_restore(args: argparse.Namespace, root: Path) -> None:
         files_map: Dict[str, Dict[str, Any]] = manifest.get("files", {})
         restored_count = 0
         for rel in sorted(files_map.keys()):
+            if rel == ".env":
+                info("Skipping root .env from legacy backup.")
+                continue
             is_secret = rel in SECRET_FILES
             if is_secret and args.skip_secrets:
                 info(f"Skipping secret (--skip-secrets): {rel}")
@@ -653,7 +652,7 @@ def cmd_restore(args: argparse.Namespace, root: Path) -> None:
             dst = root / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
 
-            if args.keep_db_url and rel in (".env", "app/.env") and existing_env:
+            if args.keep_db_url and rel == "app/.env" and existing_env:
                 merged = merge_env_keep_db(src.read_text(encoding="utf-8", errors="replace"), existing_env)
                 dst.write_text(merged, encoding="utf-8")
                 info(f"Restored {rel} (kept target server DATABASE_URL/POSTGRES_* settings).")
@@ -702,8 +701,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--root", metavar="DIR", help="Project root directory (default: directory of ./data).")
     p.add_argument("--skip-db", action="store_true", help="Skip PostgreSQL dump/restore.")
     p.add_argument("--skip-files", action="store_true", help="Skip uploads & enquiries log.")
-    p.add_argument("--skip-secrets", action="store_true", help="Skip .env, firebase_credentials.json, alembic.ini.")
-    p.add_argument("--keep-db-url", action="store_true", help="On --restore, keep current server's DATABASE_URL/POSTGRES_* values while restoring encryption keys & other .env settings.")
+    p.add_argument("--skip-secrets", action="store_true", help="Skip app/.env, firebase_credentials.json, alembic.ini.")
+    p.add_argument("--keep-db-url", action="store_true", help="On --restore, keep current server's DATABASE_URL/POSTGRES_* values while restoring encryption keys & other app/.env settings.")
     p.add_argument("--clean", action="store_true", help="On --restore, drop & recreate existing DB objects (--clean --if-exists).")
     p.add_argument("--no-pre-backup", action="store_true", help="On --restore, skip the automatic pre-restore safety snapshot.")
     p.add_argument("--dry-run", action="store_true", help="On --restore, verify and preview without modifying anything.")
