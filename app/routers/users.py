@@ -13,6 +13,7 @@ import models
 from core.auth import get_current_user, generate_random_password, generate_unique_staff_id, verify_password, create_access_token, create_refresh_token, REFRESH_SECRET_KEY, ALGORITHM
 from mail_utils import register_email, reset_password_email
 from aiosmtplib.errors import SMTPException
+from fastapi_mail.errors import ConnectionErrors
 from passlib.hash import bcrypt
 from uuid import uuid4
 import os
@@ -79,7 +80,7 @@ async def admin_create_user(user: schemas.UserCreate, db: Session = Depends(get_
 
     try:
         await register_email(invite.email, invite.staff_id, password)
-    except (SMTPException, OSError) as exc:
+    except (ConnectionErrors, SMTPException, OSError) as exc:
         logger.exception("Registration email delivery failed")
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
