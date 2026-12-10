@@ -4,16 +4,20 @@ import os
 
 
 
+smtp_host = os.getenv("SMTP_HOST") or os.getenv("MAIL_SERVER")
+smtp_port = int(os.getenv("SMTP_PORT") or os.getenv("MAIL_PORT") or "465")
+smtp_user = os.getenv("SMTP_USER") or os.getenv("MAIL_USERNAME")
+smtp_password = os.getenv("SMTP_PASSWORD") or os.getenv("MAIL_PASSWORD")
+use_ssl = smtp_port == 465
+
 conf = ConnectionConfig(
-    MAIL_USERNAME = os.getenv('MAIL_USERNAME'),
-    MAIL_PASSWORD = os.getenv('MAIL_PASSWORD'),
-    MAIL_FROM = os.getenv('MAIL_FROM'),
-    MAIL_PORT = 465,
-    MAIL_SERVER = os.getenv('MAIL_SERVER'),
-    # MAIL_TLS = False,
-    # MAIL_SSL = True,
-    MAIL_STARTTLS=False,
-    MAIL_SSL_TLS=True,
+    MAIL_USERNAME=smtp_user,
+    MAIL_PASSWORD=smtp_password,
+    MAIL_FROM=os.getenv("MAIL_FROM") or smtp_user,
+    MAIL_PORT=smtp_port,
+    MAIL_SERVER=smtp_host,
+    MAIL_STARTTLS=not use_ssl,
+    MAIL_SSL_TLS=use_ssl,
     USE_CREDENTIALS = True,
     TEMPLATE_FOLDER = os.path.join(os.path.dirname(__file__), "templates"),
 )
