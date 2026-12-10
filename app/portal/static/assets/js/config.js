@@ -24,6 +24,7 @@ export const API = {
   readNotification:      (id)       => `/notifications/${id}/read`,
   readAllNotifications:  '/notifications/notifications/read-all',
   sendNotification:      '/notifications/send_notification',
+  sendNotificationToAll: '/notifications/send_notification_to_all',
   wsAdmin:               (userId)   => `/ws/admin/${userId}`,
   wsNotification:        (userId)   => `/ws/test-notification/${userId}`,
   locations:       (page = 1) => `/locations?page=${page}`,

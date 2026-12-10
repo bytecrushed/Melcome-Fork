@@ -165,24 +165,49 @@ async def mark_notification_as_read(
     
 
 @router.post("/send_notification")
-async def mark_notification_as_read(
+async def send_notification(
     data: schemas.NotificationRequest,
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
-
 ):
-        # --- auth ---
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Not authorized")
 
-    if len(data.staff_ids) > 1:
-        NotificationService.notify_multiple(user_ids=data.staff_ids,title=data.title, body=data.message, data=None)
-        print('it is multiple')
-    else:
-        for staff_id in data.staff_ids:
-            NotificationService.notify_single(user_id=staff_id,title=data.title, body=data.message, data=None)
+    if not data.staff_ids:
+        raise HTTPException(status_code=400, detail="Select at least one recipient")
 
-    return "Announcement Sent Successfully"
+    user_ids = list(dict.fromkeys(data.staff_ids))
+    existing_user_ids = {
+        user_id
+        for (user_id,) in db.query(models.User.id)
+        .filter(models.User.id.in_(user_ids))
+        .all()
+    }
+    missing_user_ids = set(user_ids) - existing_user_ids
+    if missing_user_ids:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Recipients not found: {sorted(missing_user_ids)}"
+        )
+
+    if len(user_ids) > 1:
+        saved_count, push_queued = NotificationService.notify_multiple(
+            user_ids=user_ids,
+            title=data.title,
+            body=data.message
+        )
+    else:
+        saved_count, push_queued = NotificationService.notify_single(
+            user_id=user_ids[0],
+            title=data.title,
+            body=data.message
+        )
+
+    return {
+        "message": "Notification saved to recipients' in-app feeds",
+        "user_count": saved_count,
+        "push_queued": push_queued
+    }
 
 
 
@@ -209,10 +234,10 @@ async def send_notification_to_all(
         user_ids = [user.id for user in all_users]
         
         if not user_ids:
-            return {"message": "No users found to notify"}
+            raise HTTPException(status_code=404, detail="No confirmed users found to notify")
         
         # Send to all users at once
-        NotificationService.notify_multiple(
+        saved_count, push_queued = NotificationService.notify_multiple(
             user_ids=user_ids,
             title=data.title,
             body=data.message,
@@ -220,10 +245,13 @@ async def send_notification_to_all(
         )
         
         return {
-            "message": f"Notification sent to {len(user_ids)} users",
-            "user_count": len(user_ids)
+            "message": "Notification saved to confirmed users' in-app feeds",
+            "user_count": saved_count,
+            "push_queued": push_queued
         }
         
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(
             status_code=500, 

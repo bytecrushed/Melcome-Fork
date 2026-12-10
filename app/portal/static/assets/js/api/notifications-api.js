@@ -21,11 +21,11 @@ export async function markAllNotificationsRead() {
   return res.json();
 }
 
-export async function sendNotification({ title, message, staff_ids }) {
-  const res = await apiFetch(API.sendNotification, {
+export async function sendNotification({ title, message, staff_ids, allStaff = false }) {
+  const res = await apiFetch(allStaff ? API.sendNotificationToAll : API.sendNotification, {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify({ title, message, staff_ids }),
+    body:    JSON.stringify(allStaff ? { title, message } : { title, message, staff_ids }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));

@@ -19,6 +19,7 @@ conf = ConnectionConfig(
     MAIL_STARTTLS=not use_ssl,
     MAIL_SSL_TLS=use_ssl,
     USE_CREDENTIALS = True,
+    SUPPRESS_SEND=False,
     TEMPLATE_FOLDER = os.path.join(os.path.dirname(__file__), "templates"),
 )
 

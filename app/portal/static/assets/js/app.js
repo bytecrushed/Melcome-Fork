@@ -122,7 +122,7 @@ window.handleInviteStaff = async function () {
     document.getElementById('invite-result-email').textContent    = email;
     document.getElementById('invite-form-view').style.display   = 'none';
     document.getElementById('invite-result-view').style.display = 'block';
-    document.getElementById('invite-modal-title').textContent   = 'Account created';
+    document.getElementById('invite-modal-title').textContent   = 'Invitation submitted';
   } catch (e) {
     errorEl.textContent   = e.message || 'Failed to create account. Please try again.';
     errorEl.style.display = 'block';
@@ -1264,15 +1264,30 @@ window.handleSendNotification = async function () {
   if (btn) { btn.textContent = 'Sending…'; btn.disabled = true; }
 
   try {
-    const staff_ids = isAll ? [] : _selectedStaffIds;
-    await sendNotification({ title, message, staff_ids });
+    const result = await sendNotification({
+      title,
+      message,
+      staff_ids: _selectedStaffIds,
+      allStaff: isAll
+    });
     closeModal('modal-send-notification');
     /* reset form */
     document.getElementById('notif-send-title').value   = '';
     document.getElementById('notif-send-message').value = '';
     _selectedStaffIds = [];
     document.getElementById('notif-selected-staff').innerHTML = '';
-    showSuccess('Notification sent', `"${title}" has been delivered.`, 'success');
+
+    const recipientCount = result.user_count;
+    const recipients = recipientCount === 1 ? 'recipient' : 'recipients';
+    const pushQueued = result.push_queued !== false;
+    const message = pushQueued
+      ? `Saved to ${recipientCount} in-app ${recipients}; push delivery queued.`
+      : `Saved to ${recipientCount} in-app ${recipients}, but push delivery could not be queued.`;
+    showSuccess(
+      pushQueued ? 'Notification saved' : 'Notification saved; push not queued',
+      message,
+      pushQueued ? 'success' : 'warning'
+    );
   } catch (e) {
     if (errEl) { errEl.textContent = e.message || 'Failed to send.'; errEl.style.display = 'block'; }
   } finally {

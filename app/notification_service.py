@@ -1,13 +1,19 @@
 # notification_service.py
+import logging
+
+from kombu.exceptions import OperationalError
+
 from notification_tasks import send_fcm_task
 from database import SessionLocal
 import models
+
+logger = logging.getLogger(__name__)
 
 
 class NotificationService:
 
     @staticmethod
-    def _notify(user_ids, title, body, data=None):
+    def _notify(user_ids, title, body, data=None) -> tuple[int, bool]:
         db = SessionLocal()
         try:
             existing_user_ids = {
@@ -27,7 +33,7 @@ class NotificationService:
                 if user_id in existing_user_ids
             ]
             if not notifications:
-                return
+                return 0, False
 
             db.add_all(notifications)
             db.commit()
@@ -35,12 +41,21 @@ class NotificationService:
         finally:
             db.close()
 
-        send_fcm_task.delay(notification_ids=notification_ids)
+        try:
+            send_fcm_task.delay(notification_ids=notification_ids)
+        except OperationalError:
+            logger.exception(
+                "Saved in-app notifications %s, but could not queue push delivery",
+                notification_ids
+            )
+            return len(notification_ids), False
+
+        return len(notification_ids), True
 
     @staticmethod
-    def notify_single(user_id, title, body, data=None):
-        NotificationService._notify([user_id], title, body, data)
+    def notify_single(user_id, title, body, data=None) -> tuple[int, bool]:
+        return NotificationService._notify([user_id], title, body, data)
 
     @staticmethod
-    def notify_multiple(user_ids, title, body, data=None):
-        NotificationService._notify(user_ids, title, body, data)
+    def notify_multiple(user_ids, title, body, data=None) -> tuple[int, bool]:
+        return NotificationService._notify(user_ids, title, body, data)

@@ -1,5 +1,6 @@
 
 import copy
+import logging
 import sys
 from pathlib import Path
 # Add the parent directory (app) to Python path
@@ -11,12 +12,14 @@ from fastapi.responses import FileResponse
 import models
 from core.auth import get_current_user, generate_random_password, generate_unique_staff_id, verify_password, create_access_token, create_refresh_token, REFRESH_SECRET_KEY, ALGORITHM
 from mail_utils import register_email, reset_password_email
+from aiosmtplib.errors import SMTPException
 from passlib.hash import bcrypt
 from uuid import uuid4
 import os
 from jose import JWTError, jwt
 from database import get_db
 from sqlalchemy.orm import Session
+from sqlalchemy import and_, func, or_
 from typing import List, Optional
 from datetime import date
 from core.file_upload import file_uploader
@@ -30,6 +33,7 @@ router = APIRouter(
     prefix="/users",  # This prefix will be added to all routes in this router
     tags=["users"],   # This groups all these routes under "users" in the docs
 )
+logger = logging.getLogger(__name__)
 
 @router.post("/create-user")
 async def admin_create_user(user: schemas.UserCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
@@ -40,26 +44,55 @@ async def admin_create_user(user: schemas.UserCreate, db: Session = Depends(get_
             detail="Not authorized to perform this operation"
         )
 
-    existing = db.query(models.User).filter(models.User.email == user.email).first()
-    if existing:
+    existing = db.query(models.User).filter(
+        func.lower(models.User.email) == user.email.lower()
+    ).first()
+    if existing and not (
+        existing.first_login_at is None
+        and existing.default_pass_changed is not True
+        and existing.is_active is not True
+        and (
+            existing.profile_status == "invited"
+            or (
+                existing.profile_status == "pending"
+                and existing.full_name is None
+            )
+        )
+    ):
         raise HTTPException(status_code=400, detail="Email already registered")
+
     password = generate_random_password()
     hashed_password = bcrypt.hash(password)
-    count = db.query(models.User).count()
-    staff_id = f"GUARD-{generate_unique_staff_id(db)}" 
-    new_user = models.User(
-        email=user.email,
-        password_hash=hashed_password,
-        staff_id = staff_id
+    if existing:
+        invite = existing
+    else:
+        staff_id = f"GUARD-{generate_unique_staff_id(db)}"
+        invite = models.User(
+            email=user.email,
+            password_hash=hashed_password,
+            staff_id=staff_id,
+            profile_status="invited",
         )
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
-    await register_email(new_user.email, new_user.staff_id, password)
-    return {"msg": "User created"}
+        db.add(invite)
+        db.commit()
+        db.refresh(invite)
 
+    try:
+        await register_email(invite.email, invite.staff_id, password)
+    except (SMTPException, OSError) as exc:
+        logger.exception("Registration email delivery failed")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The invitation email could not be sent. The invite remains pending; try sending it again.",
+        ) from exc
 
-from sqlalchemy import func, or_
+    if existing:
+        existing.password_hash = hashed_password
+        existing.profile_status = "invited"
+        db.commit()
+
+    return {"msg": "Invitation email accepted for delivery"}
+
 
 @router.post("/login")
 def login_user(data: schemas.LoginInput, db: Session = Depends(get_db)):
@@ -80,6 +113,10 @@ def login_user(data: schemas.LoginInput, db: Session = Depends(get_db)):
         user.user_os = data.user_os
     if data.user_token is not None:
         user.fcm_token = data.user_token
+    if user.first_login_at is None:
+        user.first_login_at = models.utc_now()
+        if user.profile_status == "invited":
+            user.profile_status = "pending"
 
     _ = user.full_name
     _ = user.prefered_name
@@ -784,7 +821,15 @@ def fetch_pending_staffs(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to view this profile"
         )
-    users = db.query(models.User).filter(models.User.profile_status == "reviewing").all()
+    users = db.query(models.User).filter(
+        or_(
+            models.User.profile_status == "reviewing",
+            and_(
+                models.User.profile_status == "pending",
+                models.User.first_login_at.is_not(None),
+            ),
+        )
+    ).all()
 
     return users
 
@@ -799,7 +844,9 @@ def fetch_invited_staffs(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to view this profile"
         )
-    users = db.query(models.User).filter(models.User.profile_status == "pending").all()
+    users = db.query(models.User).filter(
+        models.User.profile_status == "invited"
+    ).all()
 
     return users
 

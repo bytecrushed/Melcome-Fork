@@ -68,6 +68,7 @@ class User(Base):
     relationship_wit_cntat = Column(String, nullable=True)
     is_completed = Column(Boolean, default=False)
     default_pass_changed = Column(Boolean, default=False, nullable=True)
+    first_login_at = Column(DateTime(timezone=True), nullable=True)
     cv = Column(String, nullable=True)
     credit_check_consent = Column(Boolean, default=False, nullable=True)
     history_confirmed = Column(Boolean, default=False, nullable=True)
