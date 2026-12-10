@@ -2,7 +2,7 @@ import { API_BASE, API }                                        from './config.j
 import { initCharts }                                          from './charts.js';
 import { renderDashboard }                                      from './pages/dashboard.js';
 import { showNavLoader, hideNavLoader }                        from './loader.js';
-import { createUser, downloadDocument,
+import { createUser, createUserManual, downloadDocument,
          fetchStaffPage }                      from './api/staff-api.js';
 import { openModal, closeModal, parseUKDate, convertLocalToUKISO }                   from './utils.js';
 import { renderShifts, refreshCurrentShifts } from './pages/shifts.js';
@@ -98,7 +98,10 @@ window.openEditStaffModal  = openEditStaffModal;
 window.handleEditStaff     = saveEditStaff;
 
 /* ── Modal submit handlers ────────────────────────────────────── */
+let inviteRequestId = 0;
+
 window.handleInviteStaff = async function () {
+  const requestId = ++inviteRequestId;
   const emailEl  = document.getElementById('invite-email-input');
   const errorEl  = document.getElementById('invite-email-error');
   const sendBtn  = document.getElementById('invite-send-btn');
@@ -114,31 +117,100 @@ window.handleInviteStaff = async function () {
 
   sendBtn.textContent = 'Sending…';
   sendBtn.disabled    = true;
+  document.getElementById('invite-manual-btn').disabled = true;
 
   try {
     const data = await createUser(email);
+    if (requestId !== inviteRequestId ||
+        !document.getElementById('modal-add-staff').classList.contains('open')) return;
 
     /* populate result view */
     document.getElementById('invite-result-email').textContent    = email;
+    document.getElementById('invite-result-heading').textContent = 'Invitation submitted';
+    document.getElementById('invite-result-description').textContent =
+      'The mail server accepted the invitation. Delivery to their inbox is not confirmed; ask them to check their spam folder if needed.';
+    document.getElementById('invite-manual-credentials').style.display = 'none';
     document.getElementById('invite-form-view').style.display   = 'none';
     document.getElementById('invite-result-view').style.display = 'block';
     document.getElementById('invite-modal-title').textContent   = 'Invitation submitted';
   } catch (e) {
+    if (requestId !== inviteRequestId) return;
     errorEl.textContent   = e.message || 'Failed to create account. Please try again.';
     errorEl.style.display = 'block';
   } finally {
-    sendBtn.textContent = 'Send invite';
-    sendBtn.disabled    = false;
+    if (requestId === inviteRequestId) {
+      sendBtn.textContent = 'Send invite';
+      sendBtn.disabled    = false;
+      document.getElementById('invite-manual-btn').disabled = false;
+    }
+  }
+};
+
+window.handleManualInvite = async function () {
+  const requestId = ++inviteRequestId;
+  const emailEl = document.getElementById('invite-email-input');
+  const errorEl = document.getElementById('invite-email-error');
+  const manualBtn = document.getElementById('invite-manual-btn');
+  const email = emailEl?.value.trim();
+
+  errorEl.style.display = 'none';
+  if (!email || !emailEl.checkValidity()) {
+    errorEl.textContent = 'Please enter a valid email address.';
+    errorEl.style.display = 'block';
+    emailEl.focus();
+    return;
+  }
+
+  manualBtn.textContent = 'Creating…';
+  manualBtn.disabled = true;
+  document.getElementById('invite-send-btn').disabled = true;
+
+  try {
+    const data = await createUserManual(email);
+    if (requestId !== inviteRequestId ||
+        !document.getElementById('modal-add-staff').classList.contains('open')) return;
+
+    document.getElementById('invite-result-email').textContent = data.email;
+    document.getElementById('invite-result-staff-id').textContent = data.staff_id;
+    document.getElementById('invite-result-password').textContent = data.temporary_password;
+    document.getElementById('invite-result-heading').textContent = 'Manual invite ready';
+    document.getElementById('invite-result-description').textContent =
+      'This method sends no email. A previously delayed invitation may contain an old password; share this one privately.';
+    document.getElementById('invite-manual-credentials').style.display = 'block';
+    document.getElementById('invite-form-view').style.display = 'none';
+    document.getElementById('invite-result-view').style.display = 'block';
+    document.getElementById('invite-modal-title').textContent = 'Manual invite ready';
+  } catch (e) {
+    if (requestId !== inviteRequestId) return;
+    errorEl.textContent = e.message || 'Failed to create the manual invite.';
+    errorEl.style.display = 'block';
+  } finally {
+    if (requestId === inviteRequestId) {
+      manualBtn.textContent = 'Create without email';
+      manualBtn.disabled = false;
+      document.getElementById('invite-send-btn').disabled = false;
+    }
   }
 };
 
 window.closeInviteModal = function () {
+  inviteRequestId += 1;
+  document.getElementById('invite-result-password').textContent = '';
+  document.getElementById('invite-result-staff-id').textContent = '';
+  document.getElementById('invite-send-btn').textContent = 'Send invite';
+  document.getElementById('invite-send-btn').disabled = false;
+  document.getElementById('invite-manual-btn').textContent = 'Create without email';
+  document.getElementById('invite-manual-btn').disabled = false;
   closeModal('modal-add-staff');
   /* reset modal back to form view for next use */
   setTimeout(() => {
     document.getElementById('invite-form-view').style.display   = 'block';
     document.getElementById('invite-result-view').style.display = 'none';
     document.getElementById('invite-modal-title').textContent   = 'Invite staff member';
+    document.getElementById('invite-result-heading').textContent = 'Invitation submitted';
+    document.getElementById('invite-result-description').textContent =
+      'The mail server accepted the invitation. Delivery to their inbox is not confirmed; ask them to check their spam folder if needed.';
+    document.getElementById('invite-manual-credentials').style.display = 'none';
     const emailEl = document.getElementById('invite-email-input');
     if (emailEl) emailEl.value = '';
     const errorEl = document.getElementById('invite-email-error');

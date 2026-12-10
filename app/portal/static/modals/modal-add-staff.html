@@ -3,7 +3,7 @@
 
     <div class="modal-header">
       <span class="modal-title" id="invite-modal-title">Invite staff member</span>
-      <button class="close-btn" onclick="closeModal('modal-add-staff')" title="Close">
+      <button class="close-btn" onclick="window.closeInviteModal()" title="Close">
         <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
       </button>
     </div>
@@ -19,13 +19,16 @@
         </div>
         <div class="hint-box" style="margin-top:12px">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#004F4F" stroke-width="1.5" style="flex-shrink:0;margin-top:1px"><circle cx="8" cy="8" r="6.5"/><path d="M8 7v4M8 5.5v.5"/></svg>
-          A temporary password will be emailed. The invite stays pending until the person successfully logs in. If delivery fails, send the invite again using the same address.
+          Email invites use the staff member's email address. You can also create the invite without email and share its temporary password securely in person.
         </div>
         <div style="padding-bottom:8px"></div>
       </div>
 
       <div class="modal-footer">
-        <button class="btn" onclick="closeModal('modal-add-staff')">Cancel</button>
+        <button class="btn" onclick="window.closeInviteModal()">Cancel</button>
+        <button class="btn" id="invite-manual-btn" onclick="window.handleManualInvite()">
+          Create without email
+        </button>
         <button class="btn btn-primary" id="invite-send-btn" onclick="window.handleInviteStaff()">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8h12M9 3l5 5-5 5"/></svg>
           Send invite
@@ -41,13 +44,21 @@
           <div style="width:56px;height:56px;border-radius:50%;background:#e8f5ec;display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
             <svg width="26" height="26" viewBox="0 0 16 16" fill="none" stroke="#004F4F" stroke-width="2"><path d="M3 8l4 4 6-7"/></svg>
           </div>
-          <div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:6px">Invitation submitted</div>
-          <div style="font-size:13.5px;color:var(--text-3)">The mail server accepted the invitation. Delivery to their inbox is not confirmed; ask them to check their spam folder if needed.</div>
+          <div id="invite-result-heading" style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:6px">Invitation submitted</div>
+          <div id="invite-result-description" style="font-size:13.5px;color:var(--text-3)">The mail server accepted the invitation. Delivery to their inbox is not confirmed; ask them to check their spam folder if needed.</div>
         </div>
 
         <div style="background:#f6f8f7;border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:16px">
           <div style="font-size:12px;color:var(--text-3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Email</div>
           <div id="invite-result-email" style="font-size:14px;font-weight:500;color:var(--text)"></div>
+        </div>
+
+        <div id="invite-manual-credentials" style="display:none;background:#fff8e6;border:1px solid #f0d58a;border-radius:10px;padding:16px 18px;margin-bottom:16px">
+          <div style="font-size:12px;color:var(--text-3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Staff ID</div>
+          <div id="invite-result-staff-id" style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px"></div>
+          <div style="font-size:12px;color:var(--text-3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Temporary password</div>
+          <div id="invite-result-password" style="font-size:16px;font-weight:700;color:var(--text);font-family:monospace;user-select:all;word-break:break-all"></div>
+          <div style="font-size:12px;color:#8a5a00;margin-top:12px">Share this privately and ask the staff member to change it after signing in. It will not be emailed.</div>
         </div>
 
         <div style="padding-bottom:8px"></div>

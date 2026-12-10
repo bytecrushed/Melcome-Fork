@@ -8,7 +8,7 @@ app_dir = Path(__file__).resolve().parent.parent
 sys.path.append(str(app_dir))
 from fastapi import APIRouter, HTTPException, Depends, status, UploadFile, File, Form, Query, Request, BackgroundTasks
 import schemas
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 import models
 from core.auth import get_current_user, generate_random_password, generate_unique_staff_id, verify_password, create_access_token, create_refresh_token, REFRESH_SECRET_KEY, ALGORITHM
 from mail_utils import register_email, reset_password_email
@@ -36,6 +36,22 @@ router = APIRouter(
 )
 logger = logging.getLogger(__name__)
 
+
+def _is_pending_invite(user: models.User) -> bool:
+    return (
+        user.first_login_at is None
+        and user.default_pass_changed is not True
+        and user.is_active is not True
+        and (
+            user.profile_status == "invited"
+            or (
+                user.profile_status == "pending"
+                and user.full_name is None
+            )
+        )
+    )
+
+
 @router.post("/create-user")
 async def admin_create_user(user: schemas.UserCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
 
@@ -48,18 +64,7 @@ async def admin_create_user(user: schemas.UserCreate, db: Session = Depends(get_
     existing = db.query(models.User).filter(
         func.lower(models.User.email) == user.email.lower()
     ).first()
-    if existing and not (
-        existing.first_login_at is None
-        and existing.default_pass_changed is not True
-        and existing.is_active is not True
-        and (
-            existing.profile_status == "invited"
-            or (
-                existing.profile_status == "pending"
-                and existing.full_name is None
-            )
-        )
-    ):
+    if existing and not _is_pending_invite(existing):
         raise HTTPException(status_code=400, detail="Email already registered")
 
     password = generate_random_password()
@@ -93,6 +98,53 @@ async def admin_create_user(user: schemas.UserCreate, db: Session = Depends(get_
         db.commit()
 
     return {"msg": "Invitation email accepted for delivery"}
+
+
+@router.post("/create-user/manual")
+async def admin_create_user_manual(
+    user: schemas.UserCreate,
+    response: Response,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to perform this operation",
+        )
+
+    existing = db.query(models.User).filter(
+        func.lower(models.User.email) == user.email.lower()
+    ).first()
+    if existing and not _is_pending_invite(existing):
+        raise HTTPException(status_code=400, detail="Email already registered")
+
+    password = generate_random_password(length=12)
+    if existing:
+        invite = existing
+    else:
+        invite = models.User(
+            email=user.email,
+            staff_id=f"GUARD-{generate_unique_staff_id(db)}",
+            profile_status="invited",
+        )
+        db.add(invite)
+
+    invite.password_hash = bcrypt.hash(password)
+    invite.default_pass_changed = False
+    invite.is_active = False
+    invite.profile_status = "invited"
+    db.commit()
+    db.refresh(invite)
+
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    return {
+        "email": invite.email,
+        "staff_id": invite.staff_id,
+        "temporary_password": password,
+        "delivery_method": "manual",
+    }
 
 
 @router.post("/login")

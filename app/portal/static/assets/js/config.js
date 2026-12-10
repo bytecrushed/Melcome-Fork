@@ -19,6 +19,7 @@ export const API = {
   updateStaff:      (id)          => `/users/update-staff/${id}`,
   profilePic:       (id)          => `/users/download/profile_pic/${id}`,
   createUser:   '/users/create-user',
+  createUserManual: '/users/create-user/manual',
   nameSearch:   (name, page = 1) => `/users/fetch_users_by_name?name=${encodeURIComponent(name)}&page=${page}`,
   myNotifications:       (page = 1) => `/notifications/my_notifications?page=${page}`,
   readNotification:      (id)       => `/notifications/${id}/read`,
