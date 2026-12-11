@@ -8,13 +8,16 @@
       </div>
       <button class="btn btn-primary btn-sm" onclick="window.openLocationCreate()">+ Add location</button>
     </div>
-    <div class="search-wrap">
-      <div class="search-box" style="max-width:320px">
+    <div class="filter-bar">
+      <div class="search-box">
         <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M11 11l3 3"/></svg>
-        <input type="text" id="loc-search" placeholder="Search by name, postcode, company...">
+        <input type="text" id="loc-search" placeholder="Search by name, address, postcode, company…">
       </div>
+      <select id="loc-company-filter" aria-label="Filter locations by company">
+        <option value="all">All companies</option>
+      </select>
     </div>
-    <div id="loc-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:13px"></div>
+    <div id="loc-grid" class="tile-grid"></div>
     <div class="pagination" style="margin-top:16px">
       <span id="loc-pg-info" style="color:var(--text-3)"></span>
       <div class="pg-btns" id="loc-pg-btns"></div>

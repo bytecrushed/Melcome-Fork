@@ -9,6 +9,8 @@ let _hasNextPage  = false;
 let _loadingMore  = false;
 let _totalShifts  = 0;
 let _allResults   = [];
+let _searchQ      = '';
+let _statusFilter = 'all';
 const PAGE_SIZE   = 10;
 let _scrollObserver = null;
 
@@ -16,9 +18,91 @@ let _scrollObserver = null;
 export function renderShifts() {
   if (_scrollObserver) { _scrollObserver.disconnect(); _scrollObserver = null; }
   const today = new Date();
-  _activeDate = toDateStr(today);
+  _activeDate   = toDateStr(today);
+  _searchQ      = '';
+  _statusFilter = 'all';
+  wireShiftFilters();
   renderDateSelector();
   fetchAndRenderShifts(_activeDate);
+}
+
+function wireShiftFilters() {
+  const searchEl = document.getElementById('shifts-search');
+  if (searchEl) {
+    searchEl.value = '';
+    searchEl.oninput = () => {
+      _searchQ = searchEl.value.trim();
+      renderFilteredShifts();
+    };
+  }
+  const statusEl = document.getElementById('shifts-status-filter');
+  if (statusEl) {
+    statusEl.value = 'all';
+    statusEl.onchange = () => {
+      _statusFilter = statusEl.value;
+      renderFilteredShifts();
+    };
+  }
+  window._shiftsClearFilters = () => {
+    _searchQ = '';
+    _statusFilter = 'all';
+    if (searchEl) searchEl.value = '';
+    if (statusEl) statusEl.value = 'all';
+    renderFilteredShifts();
+  };
+}
+
+function getShiftStatusKey(s) {
+  const now     = new Date();
+  const startDt = parseUKDate(s.start);
+  const endDt   = parseUKDate(s.end);
+  if (s.status === 'cancelled' || s.status === 'Cancelled') return 'cancelled';
+  if (startDt && endDt && startDt <= now && now <= endDt) return 'ongoing';
+  if (endDt && endDt < now) return 'completed';
+  return 'upcoming';
+}
+
+function matchesShiftFilters(s) {
+  if (_statusFilter !== 'all' && getShiftStatusKey(s) !== _statusFilter) return false;
+  if (_searchQ) {
+    const q = _searchQ.toLowerCase();
+    const match = (s.place_name || '').toLowerCase().includes(q)
+      || (s.company || '').toLowerCase().includes(q)
+      || (s.postcode || '').toLowerCase().includes(q);
+    if (!match) return false;
+  }
+  return true;
+}
+
+function renderFilteredShifts() {
+  const grid   = document.getElementById('shifts-tile-grid');
+  const infoEl = document.getElementById('shifts-pg-info');
+  if (!grid) return;
+
+  const filtered   = _allResults.filter(matchesShiftFilters);
+  const hasFilters = !!_searchQ || _statusFilter !== 'all';
+
+  if (infoEl) {
+    infoEl.textContent = _totalShifts
+      ? `${_totalShifts} shift${_totalShifts === 1 ? '' : 's'} on this day${hasFilters ? ` · ${filtered.length} matching` : ''}`
+      : 'No shifts on this day';
+  }
+
+  if (!filtered.length) {
+    grid.innerHTML = `
+      <div class="tile-empty">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+             stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;opacity:.5">
+          <rect x="3" y="4" width="18" height="18" rx="2"/>
+          <path d="M8 2v4M16 2v4M3 10h18"/>
+        </svg>
+        <div>${hasFilters ? 'No shifts match these filters' : 'No shifts scheduled for this day'}</div>
+        ${hasFilters ? `<button class="btn btn-sm" style="margin-top:12px" onclick="window._shiftsClearFilters()">Clear filters</button>` : ''}
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(shiftTileHTML).join('');
 }
 
 /* ── Date helpers ─────────────────────────────────────────────── */
@@ -71,7 +155,6 @@ function _setupInfiniteScroll() {
 async function _loadMoreShifts() {
   if (_loadingMore || !_hasNextPage) return;
   _loadingMore = true;
-  const grid    = document.getElementById('shifts-tile-grid');
   const spinner = document.getElementById('shifts-load-more-spinner');
   if (spinner) spinner.style.display = '';
   try {
@@ -80,9 +163,7 @@ async function _loadMoreShifts() {
     const results = Array.isArray(data) ? data : (data?.results ?? data?.items ?? []);
     _hasNextPage  = !!(data?.next);
     _allResults   = _allResults.concat(results);
-    if (grid && results.length) {
-      grid.insertAdjacentHTML('beforeend', results.map(shiftTileHTML).join(''));
-    }
+    renderFilteredShifts();
   } catch (_) {
     _hasNextPage = false;
   } finally {
@@ -119,26 +200,8 @@ async function fetchAndRenderShifts(dateStr) {
     _totalShifts  = data?.total ?? results.length;
     _allResults   = results;
 
-    if (infoEl) {
-      infoEl.textContent = _totalShifts
-        ? `${_totalShifts} shift${_totalShifts === 1 ? '' : 's'} on this day`
-        : 'No shifts on this day';
-    }
-
-    if (!results.length) {
-      grid.innerHTML = `
-        <div class="tile-empty">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
-               stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;opacity:.5">
-            <rect x="3" y="4" width="18" height="18" rx="2"/>
-            <path d="M8 2v4M16 2v4M3 10h18"/>
-          </svg>
-          <div>No shifts scheduled for this day</div>
-        </div>`;
-    } else {
-      grid.innerHTML = results.map(shiftTileHTML).join('');
-      if (_hasNextPage) _setupInfiniteScroll();
-    }
+    renderFilteredShifts();
+    if (_hasNextPage) _setupInfiniteScroll();
   } catch (e) {
     grid.innerHTML = `<div class="tile-error">Failed to load shifts — ${escHtml(e.message)}</div>`;
     if (infoEl) infoEl.textContent = '';

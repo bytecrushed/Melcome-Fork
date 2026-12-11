@@ -19,15 +19,46 @@ export const STAFF_TABS = [
 ];
 
 export const STAFF_PAGE_SIZE = 10;
-let currentStaffTab  = 'active';
-let currentStaffPage = 1;
-let staffSearchQ     = '';
-let searchPage       = 1;
-let _searchTimer     = null;
-let _allPage         = 1;
-let _allTotal        = 0;
-let _allPageSize     = 10;
-let _allStaffData    = null;   /* cached full profiles for All Records tab + export */
+let currentStaffTab    = 'active';
+let currentStaffPage   = 1;
+let staffSearchQ       = '';
+let staffLicenseFilter = 'all';
+let searchPage         = 1;
+let _searchTimer       = null;
+let _allPage           = 1;
+let _allTotal          = 0;
+let _allPageSize       = 10;
+let _allStaffData      = null;   /* cached full profiles for All Records tab + export */
+const _knownLicenses   = new Set();
+
+function escAttr(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function populateLicenseFilter(items = []) {
+  for (const s of items) {
+    const lic = (s?.license_type || '').trim();
+    if (lic) _knownLicenses.add(lic);
+  }
+  const sel = document.getElementById('staff-license-filter');
+  if (!sel) return;
+  const sorted = Array.from(_knownLicenses).sort((a, b) => a.localeCompare(b));
+  const cur = staffLicenseFilter;
+  sel.innerHTML = [
+    '<option value="all">All licence types</option>',
+    ...sorted.map(l => `<option value="${escAttr(l)}">${escAttr(l)}</option>`),
+    '<option value="none">No licence</option>',
+  ].join('');
+  sel.value = (cur === 'all' || cur === 'none' || sorted.includes(cur)) ? cur : 'all';
+  staffLicenseFilter = sel.value;
+}
+
+function matchesLicenseFilter(s) {
+  if (staffLicenseFilter === 'all') return true;
+  const lic = (s?.license_type || '').trim();
+  if (staffLicenseFilter === 'none') return !lic;
+  return lic.toLowerCase() === staffLicenseFilter.toLowerCase();
+}
 
 /* ── Tab count ───────────────────────────────────────────────── */
 function tabCount(key) {
@@ -134,7 +165,9 @@ async function renderSearchResults() {
     return;
   }
 
-  const items = data.items || [];
+  const rawItems = data.items || [];
+  populateLicenseFilter(rawItems);
+  const items = rawItems.filter(matchesLicenseFilter);
   const total = data.total || 0;
   const start = (searchPage - 1) * STAFF_PAGE_SIZE + 1;
 
@@ -147,7 +180,10 @@ async function renderSearchResults() {
   }
 
   if (items.length === 0) {
-    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:var(--text-3);font-size:15px">No staff found for "${staffSearchQ}"</div>`;
+    const emptyMsg = staffLicenseFilter !== 'all' && rawItems.length > 0
+      ? `No staff on this page match the selected licence filter for "${staffSearchQ}"`
+      : `No staff found for "${staffSearchQ}"`;
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:var(--text-3);font-size:15px">${emptyMsg}</div>`;
   } else {
     grid.innerHTML = items.map(s => staffCardHTML(s)).join('');
     grid.querySelectorAll('.staff-card[data-id]').forEach(card => {
@@ -156,9 +192,15 @@ async function renderSearchResults() {
   }
 
   const infoEl = document.getElementById('staff-list-info');
-  if (infoEl) infoEl.textContent = total
-    ? `Showing ${Math.min(start, total)}–${Math.min(start + STAFF_PAGE_SIZE - 1, total)} of ${total}`
-    : '';
+  if (infoEl) {
+    if (staffLicenseFilter !== 'all') {
+      infoEl.textContent = `Showing ${items.length} matching on page ${searchPage} (${total} total)`;
+    } else {
+      infoEl.textContent = total
+        ? `Showing ${Math.min(start, total)}–${Math.min(start + STAFF_PAGE_SIZE - 1, total)} of ${total}`
+        : '';
+    }
+  }
 
   buildPagination('staff-list-pg', null, searchPage, total, STAFF_PAGE_SIZE,
     p => { searchPage = p; renderSearchResults(); });
@@ -223,13 +265,16 @@ export async function renderStaffList() {
   renderStaffTabs();
 
   const items = getBucket(currentStaffTab);
+  populateLicenseFilter(items);
   const meta  = getBucketMeta(currentStaffTab);
-  const total = meta.total || items.length;
+  const isServerPaged = !!meta.page_size;
+  const filtered = items.filter(matchesLicenseFilter);
+  const total = isServerPaged ? (meta.total || items.length) : filtered.length;
   const start = (currentStaffPage - 1) * STAFF_PAGE_SIZE + 1;
 
-  const slice = meta.page_size
-    ? items
-    : items.slice((currentStaffPage - 1) * STAFF_PAGE_SIZE, currentStaffPage * STAFF_PAGE_SIZE);
+  const slice = isServerPaged
+    ? filtered
+    : filtered.slice((currentStaffPage - 1) * STAFF_PAGE_SIZE, currentStaffPage * STAFF_PAGE_SIZE);
 
   try {
     if (slice.length === 0) {
@@ -246,9 +291,15 @@ export async function renderStaffList() {
   }
 
   const infoEl = document.getElementById('staff-list-info');
-  if (infoEl) infoEl.textContent = total
-    ? `Showing ${Math.min(start, total)}–${Math.min(start + STAFF_PAGE_SIZE - 1, total)} of ${total}`
-    : '';
+  if (infoEl) {
+    if (isServerPaged && staffLicenseFilter !== 'all') {
+      infoEl.textContent = `Showing ${slice.length} matching on page ${currentStaffPage} (${total} total)`;
+    } else {
+      infoEl.textContent = total
+        ? `Showing ${Math.min(start, total)}–${Math.min(start + STAFF_PAGE_SIZE - 1, total)} of ${total}`
+        : '';
+    }
+  }
 
   buildPagination('staff-list-pg', null, currentStaffPage, total, STAFF_PAGE_SIZE,
     p => { currentStaffPage = p; renderStaffList(); });
@@ -365,9 +416,16 @@ async function loadAllProfileData(onProgress) {
 
 /* ── Render the All Records table from a profiles array ──────── */
 function renderAllStaffTableFromData(profiles, grid, infoEl) {
-  if (infoEl) infoEl.textContent = `${profiles.length} staff records`;
+  populateLicenseFilter(profiles);
+  const filtered = profiles.filter(matchesLicenseFilter);
 
-  if (!profiles.length) {
+  if (infoEl) {
+    infoEl.textContent = staffLicenseFilter !== 'all'
+      ? `${filtered.length} of ${profiles.length} staff records`
+      : `${profiles.length} staff records`;
+  }
+
+  if (!filtered.length) {
     grid.innerHTML = `<div style="text-align:center;padding:40px 0;color:var(--text-3);font-size:15px">No staff records found</div>`;
     return;
   }
@@ -377,7 +435,7 @@ function renderAllStaffTableFromData(profiles, grid, infoEl) {
     `<td style="font-size:13px;color:var(--text-2);white-space:nowrap;min-width:${minW}px${mono ? ';font-family:monospace' : ''};padding:10px 14px">${esc(v) || '<span style="color:var(--text-3)">—</span>'}</td>`;
 
   /* Sort alphabetically by full_name */
-  const sorted = [...profiles].sort((a, b) =>
+  const sorted = [...filtered].sort((a, b) =>
     (a.full_name || '').trim().localeCompare((b.full_name || '').trim()));
 
   /* Find which letters are present */
@@ -574,12 +632,13 @@ async function prefetchAllTabs() {
         total: d.total ?? d.count ?? items.length, page: d.page ?? 1,
         page_size: d.page_size ?? items.length, has_next: d.has_next ?? false
       });
+      populateLicenseFilter(items);
     }).catch(() => {}),
-    fetchPendingStaff()             .then(d => setBucket('pending',   extractItems(d))).catch(() => {}),
-    fetchInvitedStaff()             .then(d => setBucket('invited',   extractItems(d))).catch(() => {}),
-    fetchStaffByStatus('suspended') .then(d => setBucket('suspended', extractItems(d))).catch(() => {}),
-    fetchStaffByStatus('rejected')  .then(d => setBucket('rejected',  extractItems(d))).catch(() => {}),
-    fetchStaffByStatus('closed')    .then(d => setBucket('closed',    extractItems(d))).catch(() => {}),
+    fetchPendingStaff()             .then(d => { const it = extractItems(d); setBucket('pending',   it); populateLicenseFilter(it); }).catch(() => {}),
+    fetchInvitedStaff()             .then(d => { const it = extractItems(d); setBucket('invited',   it); populateLicenseFilter(it); }).catch(() => {}),
+    fetchStaffByStatus('suspended') .then(d => { const it = extractItems(d); setBucket('suspended', it); populateLicenseFilter(it); }).catch(() => {}),
+    fetchStaffByStatus('rejected')  .then(d => { const it = extractItems(d); setBucket('rejected',  it); populateLicenseFilter(it); }).catch(() => {}),
+    fetchStaffByStatus('closed')    .then(d => { const it = extractItems(d); setBucket('closed',    it); populateLicenseFilter(it); }).catch(() => {}),
   ];
 
   /* update tab counts as each one resolves */
@@ -591,10 +650,12 @@ async function prefetchAllTabs() {
 /* ── Init ────────────────────────────────────────────────────── */
 export async function initStaffPage() {
   /* Reset to defaults so stale state from a previous visit doesn't persist */
-  currentStaffTab  = 'active';
-  currentStaffPage = 1;
-  staffSearchQ     = '';
+  currentStaffTab    = 'active';
+  currentStaffPage   = 1;
+  staffSearchQ       = '';
+  staffLicenseFilter = 'all';
 
+  populateLicenseFilter();
   renderStaffTabs(); // render immediately with empty counts
   renderStaffList(); // starts fetching active tab + rendering cards
 
@@ -622,6 +683,17 @@ export async function initStaffPage() {
         searchPage   = 1;
         renderSearchResults();
       }, 350);
+    });
+  }
+
+  const licSel = document.getElementById('staff-license-filter');
+  if (licSel) {
+    licSel.value = 'all';
+    licSel.addEventListener('change', () => {
+      staffLicenseFilter = licSel.value;
+      currentStaffPage   = 1;
+      searchPage         = 1;
+      renderStaffList();
     });
   }
 }

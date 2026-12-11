@@ -4,10 +4,34 @@ import { buildPagination }                   from '../utils.js';
 import { showSuccess }                       from '../ui.js';
 
 let _page = 1;
+let _searchQ = '';
+let _statusFilter = 'all';
+let _lastRenderedData = null;
 const _notificationCache = new Map();
 const _notificationRequests = new Map();
 const _liveNotifications = new Map();
 let _dataGeneration = 0;
+
+function wireNotifFilters() {
+  const searchEl = document.getElementById('notif-search');
+  if (searchEl && !searchEl.dataset.wired) {
+    searchEl.dataset.wired = '1';
+    searchEl.value = _searchQ;
+    searchEl.addEventListener('input', () => {
+      _searchQ = searchEl.value.trim();
+      if (_lastRenderedData) renderList(_lastRenderedData);
+    });
+  }
+  const statusEl = document.getElementById('notif-status-filter');
+  if (statusEl && !statusEl.dataset.wired) {
+    statusEl.dataset.wired = '1';
+    statusEl.value = _statusFilter;
+    statusEl.addEventListener('change', () => {
+      _statusFilter = statusEl.value;
+      if (_lastRenderedData) renderList(_lastRenderedData);
+    });
+  }
+}
 
 /* ── Update topbar notification badge ─────────────────────────── */
 export function updateNotifBadge(count) {
@@ -22,6 +46,7 @@ export function updateNotifBadge(count) {
 export async function renderNotifications() {
   const list = document.getElementById('notif-list');
   if (!list) return;
+  wireNotifFilters();
 
   const page = _page;
   const generation = _dataGeneration;
@@ -112,9 +137,21 @@ function showLoadError(list, hasCachedData) {
 
 function renderList(data, list = document.getElementById('notif-list')) {
   if (!list) return;
+  _lastRenderedData = data;
   list.setAttribute('aria-busy', 'false');
   list.querySelector('.notif-load-error')?.remove();
-  const items   = data.notifications || [];
+  const allItems = data.notifications || [];
+  const q = _searchQ.toLowerCase();
+  const items = allItems.filter(n => {
+    if (_statusFilter === 'unread' && n.is_read) return false;
+    if (_statusFilter === 'read' && !n.is_read) return false;
+    if (q) {
+      const hit = (n.title || '').toLowerCase().includes(q)
+        || (n.body || '').toLowerCase().includes(q);
+      if (!hit) return false;
+    }
+    return true;
+  });
   const unread  = data.unread_count  ?? 0;
 
   /* update sub-label */
@@ -129,10 +166,11 @@ function renderList(data, list = document.getElementById('notif-list')) {
   if (btn) { btn.disabled = unread === 0; btn.style.opacity = unread === 0 ? '.4' : '1'; }
 
   if (items.length === 0) {
+    const hasFilters = !!_searchQ || _statusFilter !== 'all';
     list.innerHTML = `
       <div class="notif-empty-state" style="padding:60px 0;text-align:center;color:var(--text-3)">
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" style="margin-bottom:12px;opacity:.4"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        <div style="font-size:15px;font-weight:500">No notifications</div>
+        <div style="font-size:15px;font-weight:500">${hasFilters ? 'No notifications match these filters' : 'No notifications'}</div>
       </div>`;
     buildPagination('notif-pg-btns', null, 1, 0, 20, () => {});
     return;

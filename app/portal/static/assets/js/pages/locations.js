@@ -3,14 +3,19 @@ import { fetchLocations, fetchLocationById,
 import { buildPagination }                   from '../utils.js';
 import { showConfirm, showSuccess }          from '../ui.js';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 12;
 let _allLocations = [];
+let _searchResults = null;
 let _filtered     = [];
+let _companyFilter = 'all';
 let _page         = 1;
-let _searchMode   = false;
 let _searchTimer  = null;
 let _currentLocation = null;
 let _detailRequestId = 0;
+
+function escHtml(str) {
+  return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
 
 /* ── Detail dialog helpers ───────────────────────────────────── */
 function showListView() {
@@ -23,71 +28,98 @@ function showDetailView() {
   });
 }
 
+function populateCompanyFilter() {
+  const sel = document.getElementById('loc-company-filter');
+  if (!sel) return;
+  const companies = [...new Set(_allLocations.map(l => (l.company || '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  sel.innerHTML = `<option value="all">All companies</option>`
+    + companies.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+  sel.value = companies.includes(_companyFilter) ? _companyFilter : 'all';
+  _companyFilter = sel.value;
+}
+
+function applyLocationFilters() {
+  const source = _searchResults !== null ? _searchResults : _allLocations;
+  _filtered = _companyFilter === 'all'
+    ? [...source]
+    : source.filter(l => (l.company || '').trim() === _companyFilter);
+  _page = 1;
+  renderGrid();
+}
+
 /* ── Initial fetch + render ──────────────────────────────────── */
 export async function renderLocations() {
   showListView();
   const grid = document.getElementById('loc-grid');
   if (!grid) return;
 
-  grid.innerHTML = `
-    <div style="grid-column:1/-1;text-align:center;padding:60px 0;color:var(--text-3);font-size:14px">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-           style="animation:spin .8s linear infinite;margin-right:8px;vertical-align:middle">
-        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-      </svg>Loading locations…
-    </div>`;
+  grid.innerHTML = Array(6).fill(`
+    <div class="sk-card" style="margin-bottom:0;padding:16px 18px">
+      <div class="sk sk-title" style="width:65%;margin-bottom:10px"></div>
+      <div class="sk sk-text" style="width:45%;margin-bottom:14px"></div>
+      <div class="sk sk-text" style="width:80%;margin-bottom:8px"></div>
+      <div class="sk sk-text-sm" style="width:55%"></div>
+    </div>`).join('');
 
   try {
     _allLocations = await fetchLocations();
   } catch (e) {
-    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 0;color:var(--red);font-size:14px">Failed to load — ${e.message}</div>`;
+    grid.innerHTML = `<div class="tile-error">Failed to load — ${escHtml(e.message)}</div>`;
     return;
   }
 
-  _filtered   = [..._allLocations];
-  _searchMode = false;
-  _page       = 1;
-  renderGrid();
-  wireSearch();
+  _searchResults = null;
+  _companyFilter = 'all';
+  populateCompanyFilter();
+  applyLocationFilters();
+  wireControls();
 }
 
-/* ── Server search ───────────────────────────────────────────── */
-function wireSearch() {
+/* ── Search + company filter ─────────────────────────────────── */
+function wireControls() {
   const inp = document.getElementById('loc-search');
-  if (!inp) return;
+  if (inp) {
+    inp.value = '';
+    inp.oninput = () => {
+      clearTimeout(_searchTimer);
+      const q = inp.value.trim();
 
-  inp.addEventListener('input', () => {
-    clearTimeout(_searchTimer);
-    const q = inp.value.trim();
-
-    if (q.length === 0) {
-      _searchMode = false;
-      _filtered   = [..._allLocations];
-      _page       = 1;
-      renderGrid();
-      return;
-    }
-
-    if (q.length < 2) return;
-
-    _searchTimer = setTimeout(async () => {
-      _searchMode = true;
-      const grid  = document.getElementById('loc-grid');
-      if (grid) grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:var(--text-3);font-size:14px">Searching…</div>`;
-      try {
-        _filtered = await searchLocations(q);
-      } catch {
-        /* fall back to client-side filter on error */
-        _filtered = _allLocations.filter(l =>
-          l.place_name.toLowerCase().includes(q.toLowerCase()) ||
-          l.postcode.toLowerCase().includes(q.toLowerCase())   ||
-          l.company.toLowerCase().includes(q.toLowerCase())
-        );
+      if (q.length === 0) {
+        _searchResults = null;
+        applyLocationFilters();
+        return;
       }
-      _page = 1;
-      renderGrid();
-    }, 350);
-  });
+
+      /* Instant client-side filter for 1-char or while debounce waits */
+      const qLow = q.toLowerCase();
+      _searchResults = _allLocations.filter(l =>
+        (l.place_name || '').toLowerCase().includes(qLow) ||
+        (l.postcode || '').toLowerCase().includes(qLow)   ||
+        (l.address || '').toLowerCase().includes(qLow)    ||
+        (l.company || '').toLowerCase().includes(qLow)
+      );
+      applyLocationFilters();
+
+      if (q.length < 2) return;
+
+      _searchTimer = setTimeout(async () => {
+        if ((inp.value || '').trim() !== q) return;
+        try {
+          _searchResults = await searchLocations(q);
+          applyLocationFilters();
+        } catch { /* keep client-side filter results */ }
+      }, 350);
+    };
+  }
+
+  const companySel = document.getElementById('loc-company-filter');
+  if (companySel) {
+    companySel.onchange = () => {
+      _companyFilter = companySel.value;
+      applyLocationFilters();
+    };
+  }
 }
 
 /* ── Render grid from current _filtered set ──────────────────── */
@@ -103,43 +135,53 @@ function renderGrid() {
   if (countEl) countEl.textContent = `${total} location${total !== 1 ? 's' : ''}`;
 
   if (slice.length === 0) {
-    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 0;color:var(--text-3);font-size:14px">No locations found</div>`;
+    grid.innerHTML = `<div class="tile-empty">No locations found</div>`;
     buildPagination('loc-pg-btns', null, 1, 0, PAGE_SIZE, () => {});
     return;
   }
 
-  grid.innerHTML = slice.map((l, i) => locationCardHTML(l, start + i)).join('');
+  grid.innerHTML = slice.map((l, i) => locationTileHTML(l, start + i)).join('');
 
   buildPagination('loc-pg-btns', null, _page, total, PAGE_SIZE,
     p => { _page = p; renderGrid(); });
 }
 
-/* ── Location card ───────────────────────────────────────────── */
-function locationCardHTML(l, index) {
+/* ── Location tile ───────────────────────────────────────────── */
+function locationTileHTML(l) {
   const imageEl = l.picture
-    ? `<img src="${l.picture}" alt="${l.place_name}"
-            style="width:52px;height:52px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid var(--border)"
+    ? `<img src="${escHtml(l.picture)}" alt="${escHtml(l.place_name)}"
+            style="width:38px;height:38px;border-radius:8px;object-fit:cover;flex-shrink:0;border:1px solid var(--border)"
             onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
     : '';
-  const iconEl = `<div class="loc-icon" style="${l.picture ? 'display:none' : ''}">
-    <svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="#038992" stroke-width="1.5">
+  const iconEl = `<div class="loc-icon" style="width:38px;height:38px;border-radius:8px;${l.picture ? 'display:none' : ''}">
+    <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#038992" stroke-width="1.5">
       <path d="M8 1.5C5.5 1.5 3.5 3.5 3.5 6c0 3.5 4.5 8.5 4.5 8.5S12.5 9.5 12.5 6c0-2.5-2-4.5-4.5-4.5z"/>
       <circle cx="8" cy="6" r="1.5"/>
     </svg>
   </div>`;
 
   return `
-    <div class="loc-card" style="cursor:pointer" onclick="window.openLocationDetail(${l.id})"
-         title="Click to view details">
-      ${imageEl}${iconEl}
-      <div style="flex:1;min-width:0">
-        <div class="loc-name">${l.place_name}</div>
-        <div class="loc-addr">${[l.address, l.postcode].filter(Boolean).join(', ')}</div>
-        <div class="loc-meta">
-          ${l.company ? `<span style="font-weight:500;color:var(--text-2)">${l.company}</span>` : ''}
+    <div class="record-tile" onclick="window.openLocationDetail(${l.id})" role="button" tabindex="0" title="Click to view details">
+      <div class="record-tile-head">
+        <div class="record-tile-identity">
+          ${imageEl}${iconEl}
+          <div style="min-width:0">
+            <div class="record-tile-title">${escHtml(l.place_name)}</div>
+            <div class="record-tile-sub">${escHtml(l.company || 'Venue')}</div>
+          </div>
+        </div>
+        ${l.postcode ? `<span class="pill pill-gray">${escHtml(l.postcode)}</span>` : ''}
+      </div>
+      <div class="record-tile-meta">
+        <div class="record-tile-row">
+          <span class="record-tile-label">Address</span>
+          <span class="record-tile-val">${escHtml(l.address || '—')}</span>
         </div>
       </div>
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="var(--text-3)" stroke-width="1.8" style="flex-shrink:0;align-self:center"><path d="M6 3l5 5-5 5"/></svg>
+      <div class="record-tile-footer">
+        <span class="record-tile-label">${l.latitude != null && l.longitude != null ? 'GPS set' : ''}</span>
+        <span class="record-tile-hint">Details →</span>
+      </div>
     </div>`;
 }
 
@@ -294,9 +336,10 @@ window.confirmDeleteLocation = function (id) {
       try {
         await deleteLocation(id);
         _allLocations = _allLocations.filter(x => x.id !== id);
-        _filtered     = _filtered.filter(x => x.id !== id);
+        if (_searchResults) _searchResults = _searchResults.filter(x => x.id !== id);
         showLocationList();
-        renderGrid();
+        populateCompanyFilter();
+        applyLocationFilters();
         showSuccess('Location deleted', `${l.place_name} has been removed from the directory.`, 'warning');
       } catch (e) {
         showSuccess('Error', e.message || 'Failed to delete location.', 'warning');
@@ -308,18 +351,21 @@ window.confirmDeleteLocation = function (id) {
 /* ── Prepend newly created location ──────────────────────────── */
 export function prependLocation(location) {
   _allLocations.unshift(location);
-  _filtered = [..._allLocations];
-  _page     = 1;
-  renderGrid();
+  populateCompanyFilter();
+  applyLocationFilters();
 }
 
 /* ── Update location in-memory after edit ────────────────────── */
 export function updateLocationInList(updated) {
   const idx = _allLocations.findIndex(l => l.id === updated.id);
   if (idx > -1) _allLocations[idx] = updated;
-  const fidx = _filtered.findIndex(l => l.id === updated.id);
-  if (fidx > -1) _filtered[fidx] = updated;
+  if (_searchResults) {
+    const sidx = _searchResults.findIndex(l => l.id === updated.id);
+    if (sidx > -1) _searchResults[sidx] = updated;
+  }
   _currentLocation = updated;
+  populateCompanyFilter();
+  applyLocationFilters();
   renderDetail(updated, false);
 }
 

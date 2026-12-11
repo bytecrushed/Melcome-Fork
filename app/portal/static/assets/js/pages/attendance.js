@@ -327,12 +327,12 @@ function renderPageShell() {
           Export Excel
         </button>
       </div>
-      <div class="search-wrap" style="margin-bottom:16px">
+      <div class="filter-bar">
         <div class="search-box">
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M11 11l3 3"/></svg>
           <input type="text" id="attendance-search" placeholder="Search staff or venue…">
         </div>
-        <select id="attendance-status-filter" title="Filter by status" style="width:200px"
+        <select id="attendance-status-filter" title="Filter by status"
                 onchange="window.filterAttendanceStatus(this.value)">
           <option value="all">All statuses</option>
           <option value="completed">Completed</option>

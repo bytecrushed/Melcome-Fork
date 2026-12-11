@@ -59,6 +59,57 @@ function renderDateSelector() {
 }
 
 let _records = [];
+let _filtered = [];
+let _searchQ = '';
+let _dirFilter = 'all';
+
+function normDirection(dir) {
+  const d = String(dir || '').toLowerCase();
+  if (d === 'in' || d === 'clock_in' || d === 'clock-in') return 'in';
+  if (d === 'out' || d === 'clock_out' || d === 'clock-out') return 'out';
+  return 'other';
+}
+
+function applyFailureFilters() {
+  const grid   = document.getElementById('cl-tile-grid');
+  const infoEl = document.getElementById('cl-pg-info');
+  if (!grid) return;
+
+  const q = _searchQ.toLowerCase();
+  _filtered = _records.filter(rec => {
+    if (_dirFilter !== 'all' && normDirection(rec.direction ?? rec.clock_direction ?? rec.type) !== _dirFilter) return false;
+    if (q) {
+      const hit = (rec.full_name || rec.staff_name || '').toLowerCase().includes(q)
+        || (rec.staff_id || '').toLowerCase().includes(q)
+        || (rec.place_name || rec.location_name || '').toLowerCase().includes(q);
+      if (!hit) return false;
+    }
+    return true;
+  });
+
+  const hasFilters = !!_searchQ || _dirFilter !== 'all';
+  if (infoEl) {
+    infoEl.textContent = _records.length
+      ? `${_records.length} failure${_records.length !== 1 ? 's' : ''} on this day${hasFilters ? ` · ${_filtered.length} matching` : ''}`
+      : 'No location failures on this day';
+  }
+
+  if (!_filtered.length) {
+    grid.innerHTML = `
+      <div class="tile-empty">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+             stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;opacity:.5">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+          <circle cx="12" cy="9" r="2.5"/>
+        </svg>
+        <div>${hasFilters ? 'No location failures match these filters' : 'No location failures logged for this day'}</div>
+        ${hasFilters ? `<button class="btn btn-sm" style="margin-top:12px" onclick="window._clClearFilters()">Clear filters</button>` : ''}
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = _filtered.map((rec, idx) => tileHTML(rec, idx)).join('');
+}
 
 /* ── Tile HTML ────────────────────────────────────────────────── */
 function tileHTML(rec, idx) {
@@ -102,7 +153,7 @@ function tileHTML(rec, idx) {
 }
 
 window.openLocationFailureDetail = function(idx) {
-  const rec = _records[idx];
+  const rec = _filtered[idx];
   if (!rec) return;
   const panel = document.getElementById('record-detail-content');
   if (!panel || !window.openRecordDetail) return;
@@ -182,28 +233,10 @@ async function fetchAndRender(dateStr) {
                   : Array.isArray(data?.items)   ? data.items
                   : [];
     _records = records;
-
-    if (infoEl) {
-      infoEl.textContent = records.length
-        ? `${records.length} failure${records.length !== 1 ? 's' : ''} on this day`
-        : 'No location failures on this day';
-    }
-
-    if (!records.length) {
-      grid.innerHTML = `
-        <div class="tile-empty">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
-               stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;opacity:.5">
-            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
-            <circle cx="12" cy="9" r="2.5"/>
-          </svg>
-          <div>No location failures logged for this day</div>
-        </div>`;
-    } else {
-      grid.innerHTML = records.map((rec, idx) => tileHTML(rec, idx)).join('');
-    }
+    applyFailureFilters();
   } catch (e) {
     _records = [];
+    _filtered = [];
     grid.innerHTML = `<div class="tile-error">Failed to load logs — ${escHtml(e.message)}</div>`;
     if (infoEl) infoEl.textContent = '';
   } finally {
@@ -224,13 +257,48 @@ function renderPageShell() {
           <div class="card-sub" id="cl-pg-info">Loading…</div>
         </div>
       </div>
+      <div class="filter-bar">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M11 11l3 3"/></svg>
+          <input type="text" id="cl-search" placeholder="Search staff or location…" aria-label="Search location exceptions">
+        </div>
+        <select id="cl-direction-filter" aria-label="Filter by direction">
+          <option value="all">All directions</option>
+          <option value="in">Clock In</option>
+          <option value="out">Clock Out</option>
+        </select>
+      </div>
       <div id="cl-tile-grid" class="tile-grid"></div>
     </div>`;
+
+  const searchEl = document.getElementById('cl-search');
+  if (searchEl) {
+    searchEl.oninput = () => {
+      _searchQ = searchEl.value.trim();
+      applyFailureFilters();
+    };
+  }
+  const dirEl = document.getElementById('cl-direction-filter');
+  if (dirEl) {
+    dirEl.onchange = () => {
+      _dirFilter = dirEl.value;
+      applyFailureFilters();
+    };
+  }
+  window._clClearFilters = () => {
+    _searchQ = '';
+    _dirFilter = 'all';
+    if (searchEl) searchEl.value = '';
+    if (dirEl) dirEl.value = 'all';
+    applyFailureFilters();
+  };
 }
 
 /* ── Public entry point ───────────────────────────────────────── */
 export function initLocationFailures() {
   _loading    = false;
+  _searchQ    = '';
+  _dirFilter  = 'all';
   const today = new Date();
   _activeDate = toDateStr(today);
 

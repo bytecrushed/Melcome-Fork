@@ -74,7 +74,10 @@
 
 /* ── FORMS ─────────────────────────────────────────────────────── */
 
-.search-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.search-wrap,
+.filter-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.filter-bar .search-box { flex: 1; min-width: 220px; max-width: 360px; }
+.filter-bar select { width: auto; min-width: 170px; padding: 8px 32px 8px 12px; font-size: 13px; }
 .search-box { position: relative; flex: 1; min-width: 180px; }
 .search-box svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
 .search-box input[type="text"] { width: 100%; padding: 8px 12px 8px 34px; }

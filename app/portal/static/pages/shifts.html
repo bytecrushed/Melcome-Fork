@@ -17,6 +17,19 @@
       </div>
       <button class="btn btn-primary btn-sm" onclick="window.openShiftCreate()">+ Create shift</button>
     </div>
+    <div class="filter-bar">
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M11 11l3 3"/></svg>
+        <input type="text" id="shifts-search" placeholder="Search venue, company, postcode…" aria-label="Search shifts">
+      </div>
+      <select id="shifts-status-filter" aria-label="Filter shifts by status">
+        <option value="all">All statuses</option>
+        <option value="upcoming">Upcoming</option>
+        <option value="ongoing">Ongoing</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
     <div id="shifts-tile-grid" class="tile-grid"></div>
 
     <div id="shifts-load-more-spinner" class="shifts-load-more-spinner">
