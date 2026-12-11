@@ -94,3 +94,9 @@
 
 .portal { opacity: 0; transition: opacity 0.25s ease; }
 .portal.visible { opacity: 1; }
+
+@media (max-width: 480px) {
+  #login-screen { padding: 16px; }
+  .login-brand  { padding: 22px 20px 16px; }
+  .login-body   { padding: 20px; }
+}

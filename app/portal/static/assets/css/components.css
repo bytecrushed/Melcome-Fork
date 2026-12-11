@@ -627,3 +627,123 @@ tr:hover td { background: var(--surface-2); }
 .toast-message { color: var(--text-3); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .toast-close { margin-left: auto; padding: 0 3px; border: none; background: none; color: var(--text-3); font-size: 18px; line-height: 1; cursor: pointer; }
 .toast-close:hover { color: var(--text); }
+
+/* ── RESPONSIVE STAFF DETAIL GRIDS & MOBILE OPTIMISATIONS ──────── */
+
+.staff-profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.staff-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 32px;
+}
+
+.pg-btns {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+@media (max-width: 760px) {
+  .staff-profile-grid,
+  .staff-two-col,
+  .two-col,
+  .three-col {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .card {
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .card-header {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .card-title { font-size: 16px; }
+}
+
+@media (max-width: 600px) {
+  .tile-grid,
+  .tile-grid--compact {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .record-tile {
+    padding: 14px;
+    gap: 8px;
+  }
+
+  .filter-bar {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .filter-bar .search-box {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .filter-bar select {
+    flex: 1 1 100%;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  /* 16px prevents iOS Safari auto-zoom when focusing inputs */
+  input[type=text],
+  input[type=email],
+  input[type=date],
+  input[type=time],
+  input[type=datetime-local],
+  input[type=password],
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .modal-backdrop {
+    padding: 8px;
+    align-items: flex-end;
+  }
+
+  .modal,
+  .modal--compact,
+  .modal--wide,
+  .modal--record-detail {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: var(--radius-lg) var(--radius-lg) 10px 10px;
+  }
+
+  .modal-header { padding: 14px 16px; }
+  .modal-body   { padding: 14px 16px; }
+  .modal-footer {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .tile-detail-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+
+  .btn { min-height: 36px; }
+  .pg-btn { min-width: 36px; min-height: 36px; padding: 6px 10px; }
+}

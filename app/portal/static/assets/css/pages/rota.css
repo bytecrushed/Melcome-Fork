@@ -900,10 +900,133 @@
 }
 
 @media (max-width: 1100px) {
-  .rb-week-columns { min-width: 980px; }
-  .rb-company-section { overflow-x: auto; }
+  .rb-week-columns {
+    min-width: 980px;
+    scroll-snap-type: x proximity;
+  }
+  .rb-company-section {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
-@media (max-width: 640px) {
-  .sd-columns { flex-direction: column; }
+@media (max-width: 768px) {
+  .rb-app-header {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .rb-header-left,
+  .rb-header-right,
+  .rb-header-pickers {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .rb-header-select,
+  .rb-rota-select {
+    flex: 1 1 140px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .rb-week-label { font-size: 11.5px; }
+
+  .rb-header-right .rb-btn {
+    flex: 1 1 auto;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+
+  .rb-toolbar {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .rb-toolbar-filters {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .rb-toolbar-search {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .rb-toolbar-search input {
+    width: 100%;
+  }
+
+  .rb-toolbar-select,
+  .rb-status-select {
+    flex: 1 1 140px;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .rb-summary-pills {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  #rb-rota-grid {
+    padding: 10px 12px max(48px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+
+  .rb-company-header {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .rb-company-title { font-size: 14px; }
+
+  /* Swipeable snap columns on phones so Mon–Sun stays column-based without squishing */
+  .rb-week-columns {
+    min-width: 0;
+    grid-template-columns: repeat(7, minmax(225px, 74vw));
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .rb-day-col {
+    scroll-snap-align: start;
+    min-height: 170px;
+  }
+
+  .sd-columns {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .sd-modal {
+    width: 100%;
+    max-height: 92dvh;
+  }
+}
+
+@media (max-width: 560px) {
+  .rb-assign-panel {
+    width: 100vw;
+    right: -100vw;
+    border-left: none;
+  }
+
+  .rb-panel-head {
+    padding: max(14px, env(safe-area-inset-top)) 16px 12px;
+  }
+
+  .rb-panel-meta,
+  .rb-panel-assigned,
+  .rb-panel-search-wrap,
+  .rb-staff-list-scroll {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .rb-panel-footer {
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  }
 }

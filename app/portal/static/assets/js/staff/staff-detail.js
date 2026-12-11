@@ -484,7 +484,7 @@ export function renderStaffProfile(s) {
     </div>
   </div>
 
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+  <div class="staff-profile-grid">
     ${infoCard('Personal details', [
       ['Full name',      s.full_name],
       ['Preferred name', s.prefered_name],
@@ -623,7 +623,7 @@ function documentsCard(s, editOnclick) {
       <div class="card-title">Documents</div>
       ${editBtn}
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 32px">
+    <div class="staff-two-col">
       <div>${renderRows(docs.slice(0, half))}</div>
       <div>${renderRows(docs.slice(half))}</div>
     </div>
@@ -666,7 +666,7 @@ export function policiesCard(s) {
 
   return `<div class="card" style="grid-column:1/-1">
     <div class="card-header" style="margin-bottom:8px"><div class="card-title">Policies & consents</div></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 32px">
+    <div class="staff-two-col">
       <div>
         <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.6px;padding:4px 0 8px">Consents</div>
         ${consentRows}
@@ -756,7 +756,7 @@ export function verificationCard(s) {
       <div class="card-title">Verification checks</div>
       <span style="font-size:13px;color:${approvedCount === total ? '#038992' : '#b45309'};font-weight:600">${approvedCount} / ${total} approved</span>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 32px">
+    <div class="staff-two-col">
       <div>${renderCol(cols[0])}</div>
       <div>${renderCol(cols[1])}</div>
     </div>
