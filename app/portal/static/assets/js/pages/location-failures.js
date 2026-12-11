@@ -84,9 +84,7 @@ function renderDateTabs() {
       <div style="flex:1"></div>
       <label style="font-size:13px;color:var(--text-3);font-weight:500;white-space:nowrap">Jump to date</label>
       <input type="date" id="cl-date-picker" value="${_activeDate}"
-             onclick="this.showPicker()"
-             style="padding:6px 10px;border-radius:8px;border:1.5px solid var(--border);
-                    font-size:13px;color:var(--text);background:#fff;cursor:pointer">
+             onclick="this.showPicker()">
     </div>
     <div style="display:flex;align-items:center;gap:4px">
       <button class="tab-scroll-arrow" onclick="document.getElementById('cl-tabs-scroll').scrollBy({left:-240,behavior:'smooth'})">

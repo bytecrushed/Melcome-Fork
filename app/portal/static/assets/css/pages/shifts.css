@@ -34,9 +34,6 @@
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  background: #fff;
-  border: 1.5px solid var(--border);
-  border-radius: 12px;
   margin-bottom: 10px;
 }
 
@@ -65,28 +62,10 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  min-width: 82px;
-  padding: 10px 12px 11px;
-  border-radius: 12px;
-  border: 1.5px solid var(--border);
-  background: #fff;
   cursor: pointer;
   font-family: var(--font-sans);
-  transition: background .15s, border-color .15s, box-shadow .15s;
   user-select: none;
   flex-shrink: 0;
-}
-.shift-date-tab:hover {
-  background: var(--g3);
-  border-color: #a5d6a7;
-}
-.shift-date-tab.active {
-  background: var(--g);
-  border-color: var(--g);
-  box-shadow: 0 2px 8px rgba(3,137,146,.25);
-}
-.shift-date-tab.today:not(.active) {
-  border-color: var(--g-mid);
 }
 
 .sdt-day {

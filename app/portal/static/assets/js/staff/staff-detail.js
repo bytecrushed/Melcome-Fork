@@ -8,20 +8,16 @@ import { renderPendingReview }  from './staff-review.js';
 import { openModal, closeModal } from '../utils.js';
 import { showSuccess, showConfirm } from '../ui.js';
 
-/* ── Panel visibility helpers ────────────────────────────────── */
+let detailRequestId = 0;
+
+/* ── Detail dialog helpers ───────────────────────────────────── */
 export function showPanel(panelId) {
-  const s = id => document.getElementById(id);
-  if (s('staff-list-view'))      s('staff-list-view').style.display      = 'none';
-  if (s('staff-detail'))         s('staff-detail').style.display         = 'none';
-  if (s('staff-pending-review')) s('staff-pending-review').style.display = 'none';
-  if (s(panelId))                s(panelId).style.display                = 'block';
+  const title = panelId === 'staff-pending-review' ? 'Staff approval' : 'Staff profile';
+  window.openRecordDetail(title, () => { detailRequestId += 1; });
 }
 
 export function showStaffList() {
-  const s = id => document.getElementById(id);
-  if (s('staff-list-view'))      s('staff-list-view').style.display      = 'block';
-  if (s('staff-detail'))         s('staff-detail').style.display         = 'none';
-  if (s('staff-pending-review')) s('staff-pending-review').style.display = 'none';
+  window.closeRecordDetail();
 }
 
 /* ── Normalise full API profile response ─────────────────────── */
@@ -155,9 +151,10 @@ export function normaliseFullProfile(data) {
 
 /* ── Rota: fetch full profile then decide which panel ──────── */
 export async function openStaffDetail(id) {
-  /* show detail panel with loading state immediately */
+  const requestId = ++detailRequestId;
   showPanel('staff-detail');
-  document.getElementById('staff-detail').innerHTML = `
+  const panel = document.getElementById('record-detail-content');
+  panel.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:center;gap:12px;padding:80px 0;color:var(--text-3)">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
            style="animation:spin .8s linear infinite">
@@ -171,6 +168,7 @@ export async function openStaffDetail(id) {
     const s      = normaliseFullProfile(raw);
     const picUrl = await fetchProfilePicUrl(id);
     if (picUrl) s.photo = picUrl;
+    if (requestId !== detailRequestId) return;
 
     /* fetch status history to get closure / rejection reason.
        Always fetch — the API profile_status value can differ from what we expect
@@ -190,6 +188,7 @@ export async function openStaffDetail(id) {
         }
       }
     } catch { /* status history not critical — continue */ }
+    if (requestId !== detailRequestId) return;
 
     _fullProfile = s;   // store for Edit modal prefill
 
@@ -202,7 +201,8 @@ export async function openStaffDetail(id) {
       loadStaffScheduleSection(id);
     }
   } catch (e) {
-    document.getElementById('staff-detail').innerHTML = `
+    if (requestId !== detailRequestId) return;
+    panel.innerHTML = `
       <div style="padding:60px;text-align:center;color:var(--red);font-size:14px">
         Failed to load profile — ${e.message}
       </div>`;
@@ -353,7 +353,7 @@ async function loadStaffScheduleSection(staffId) {
 
 /* ── Full staff profile (non-pending) ────────────────────────── */
 export function renderStaffProfile(s) {
-  const el   = document.getElementById('staff-detail');
+  const el   = document.getElementById('record-detail-content');
   const name = s.full_name || s.email || 'Unknown';
   /* edit buttons are disabled for suspended/closed accounts */
   const editAllowed = !['suspended', 'closed'].includes(s.profile_status);
@@ -368,14 +368,6 @@ export function renderStaffProfile(s) {
   };
 
   el.innerHTML = `
-  <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
-    <button class="btn btn-sm btn-ghost" onclick="window.showStaffList()" style="display:flex;align-items:center;gap:6px">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3L5 8l5 5"/></svg>
-      Back to staff
-    </button>
-    <span style="color:var(--text-3);font-size:13px">/ ${name}</span>
-  </div>
-
   <div class="card" style="margin-bottom:16px">
     <div style="display:flex;align-items:flex-start;gap:22px;flex-wrap:wrap">
       ${avatarEl}

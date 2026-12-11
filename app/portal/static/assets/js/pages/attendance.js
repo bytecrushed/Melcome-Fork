@@ -126,9 +126,7 @@ function renderDateTabs() {
       <div style="flex:1"></div>
       <label style="font-size:13px;color:var(--text-3);font-weight:500;white-space:nowrap">Jump to date</label>
       <input type="date" id="att-date-picker" value="${_activeDate}"
-             onclick="this.showPicker()"
-             style="padding:6px 10px;border-radius:8px;border:1.5px solid var(--border);
-                    font-size:13px;color:var(--text);background:#fff;cursor:pointer">
+             onclick="this.showPicker()">
     </div>
     <div style="display:flex;align-items:center;gap:4px">
       <button class="tab-scroll-arrow" onclick="document.getElementById('att-tabs-scroll').scrollBy({left:-240,behavior:'smooth'})">
@@ -380,32 +378,21 @@ function renderPageShell() {
           <option value="declined">Declined</option>
         </select>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-        <button class="tab-scroll-arrow"
-          onclick="document.getElementById('att-table-scroll').scrollBy({left:-300,behavior:'smooth'})">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>
-        </button>
-        <div id="att-table-scroll"
-             style="flex:1;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent">
-          <table style="min-width:760px;width:100%;table-layout:auto">
-            <thead>
-              <tr>
-                <th style="min-width:240px;white-space:nowrap">Staff</th>
-                <th style="min-width:170px;white-space:nowrap">Venue</th>
-                <th style="min-width:120px;white-space:nowrap">Shift time</th>
-                <th style="min-width:90px;white-space:nowrap">Clock in</th>
-                <th style="min-width:90px;white-space:nowrap">Clock out</th>
-                <th style="min-width:80px;white-space:nowrap">Duration</th>
-                <th style="min-width:130px;white-space:nowrap">Status</th>
-              </tr>
-            </thead>
-            <tbody id="attendance-table-body"></tbody>
-          </table>
-        </div>
-        <button class="tab-scroll-arrow"
-          onclick="document.getElementById('att-table-scroll').scrollBy({left:300,behavior:'smooth'})">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg>
-        </button>
+      <div class="table-wrap">
+        <table style="min-width:920px">
+          <thead>
+            <tr>
+              <th style="min-width:240px;white-space:nowrap">Staff</th>
+              <th style="min-width:170px;white-space:nowrap">Venue</th>
+              <th style="min-width:120px;white-space:nowrap">Shift time</th>
+              <th style="min-width:90px;white-space:nowrap">Clock in</th>
+              <th style="min-width:90px;white-space:nowrap">Clock out</th>
+              <th style="min-width:80px;white-space:nowrap">Duration</th>
+              <th style="min-width:130px;white-space:nowrap">Status</th>
+            </tr>
+          </thead>
+          <tbody id="attendance-table-body"></tbody>
+        </table>
       </div>
     </div>`;
 

@@ -9,12 +9,12 @@ import { openStaffDetail,
          normaliseFullProfile }              from './staff-detail.js';
 
 export const STAFF_TABS = [
-  { key: 'active',    label: 'Active',    color: '#038992' },
-  { key: 'pending',   label: 'Pending',   color: '#b45309' },
-  { key: 'invited',   label: 'Invited',   color: '#185FA5' },
-  { key: 'rejected',  label: 'Rejected',  color: '#b91c1c' },
-  { key: 'suspended', label: 'Suspended', color: '#d97706' },
-  { key: 'closed',    label: 'Closed',    color: '#555'    }
+  { key: 'active',    label: 'Active' },
+  { key: 'pending',   label: 'Pending' },
+  { key: 'invited',   label: 'Invited' },
+  { key: 'rejected',  label: 'Rejected' },
+  { key: 'suspended', label: 'Suspended' },
+  { key: 'closed',    label: 'Closed' }
 ];
 
 export const STAFF_PAGE_SIZE = 10;
@@ -38,17 +38,16 @@ export function renderStaffTabs() {
   const bar = document.getElementById('staff-tab-bar');
   if (!bar) return;
 
-  const allTabEntry = { key: 'all', label: 'All Records', color: '#038992' };
+  const allTabEntry = { key: 'all', label: 'All Records' };
   const tabs = [...STAFF_TABS, allTabEntry];
 
   bar.innerHTML = tabs.map(t => {
     const count    = t.key === 'all' ? (_allTotal || '') : (tabCount(t.key) || '');
     const isActive = t.key === currentStaffTab;
-    return `<button class="staff-tab${isActive ? ' active' : ''}"
-               data-tab="${t.key}"
-               style="${isActive ? `border-bottom-color:${t.color};color:${t.color}` : ''}">
+    return `<button class="staff-tab ops-workflow-tab${isActive ? ' active' : ''}"
+               data-tab="${t.key}">
       ${t.label}
-      <span class="tab-count" style="${isActive ? `background:${t.color}` : ''}">
+      <span class="tab-count">
         ${count}
       </span>
     </button>`;

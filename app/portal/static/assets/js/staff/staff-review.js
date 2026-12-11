@@ -150,7 +150,7 @@ export function renderPendingReview(s) {
   _currentStaff   = s;
   initState(s.id, s.verification);
 
-  const el   = document.getElementById('staff-pending-review');
+  const el   = document.getElementById('record-detail-content');
   const name = s.full_name || s.email || 'Unknown';
 
   const avatarEl = s.photo
@@ -158,14 +158,6 @@ export function renderPendingReview(s) {
     : `<div style="width:80px;height:80px;border-radius:50%;background:${s.color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700">${s.initials}</div>`;
 
   el.innerHTML = `
-  <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
-    <button class="btn btn-sm btn-ghost" onclick="window.showStaffList()" style="display:flex;align-items:center;gap:6px">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3L5 8l5 5"/></svg>
-      Back to staff
-    </button>
-    <span style="color:var(--text-3);font-size:13px">/ Pending review: ${name}</span>
-  </div>
-
   <div class="card" style="margin-bottom:20px">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
       <div style="display:flex;align-items:center;gap:18px">

@@ -14,7 +14,7 @@ import { initAssignmentsPage, openAssignmentDetail, closeAssignmentDetail,
          quickClockIn, quickClockOut }       from './pages/assignments.js';
 import { renderLocations, prependLocation, updateLocationInList } from './pages/locations.js';
 import { createLocation, editLocation, lookupPostcode,
-         fetchLocations, searchLocations }                              from './api/locations-api.js';
+         searchLocations }                              from './api/locations-api.js';
 import { createShift, assignStaff,
          fetchShiftDetail,
          editShift }                                  from './api/shifts-api.js';
@@ -70,6 +70,23 @@ window.showToast               = showToast;
 window.openModal = function (id) {
   openModal(id);
   if (id === 'modal-add-shift') window.onShiftLocationOpen?.();
+};
+let recordDetailCloseHandler = null;
+window.openRecordDetail = function (title, onClose = null) {
+  const titleEl = document.getElementById('record-detail-title');
+  if (!document.getElementById('modal-record-detail') || !titleEl) {
+    throw new Error('The detail dialog is not available.');
+  }
+  titleEl.textContent = title;
+  recordDetailCloseHandler = onClose;
+  openModal('modal-record-detail');
+};
+window.closeRecordDetail = function () {
+  document.getElementById('modal-record-detail')?.classList.remove('open');
+  document.getElementById('record-detail-content')?.replaceChildren();
+  const onClose = recordDetailCloseHandler;
+  recordDetailCloseHandler = null;
+  onClose?.();
 };
 window.showStaffList    = showStaffList;
 window.approveStaff     = approveStaff;
@@ -211,32 +228,35 @@ window.closeInviteModal = function () {
 
 /* Called automatically when the modal opens */
 window.onShiftLocationOpen = function () {
-  const hiddenInput = document.getElementById('shift-location-select');
   const errEl  = document.getElementById('create-shift-error');
-  if (!hiddenInput) return;
-
   const dateInput = document.getElementById('shift-start-date');
-  if (dateInput && !dateInput.value) {
+  if (dateInput) {
     const today = new Date();
     dateInput.value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
   }
-  document.getElementById('shift-description')?.value !== undefined &&
-    (document.getElementById('shift-description').value = '');
+  ['shift-start-time', 'shift-end-date', 'shift-end-time', 'shift-description'].forEach(id => {
+    const input = document.getElementById(id);
+    if (input) input.value = '';
+  });
   if (errEl) errEl.style.display = 'none';
   const preview = document.getElementById('shift-location-preview');
   if (preview) preview.style.display = 'none';
 
+  _shiftLocations = [];
   window.clearModalShiftLocation();
 };
 
 let _modalLocSearchTimer = null;
+let _modalLocSearchGeneration = 0;
 
 window.onModalLocationSearchInput = function (val) {
   const query = (val || '').trim();
+  const generation = ++_modalLocSearchGeneration;
   const resultsEl = document.getElementById('modal-shift-loc-results');
   if (!resultsEl) return;
 
   if (_modalLocSearchTimer) clearTimeout(_modalLocSearchTimer);
+  _shiftLocations = [];
 
   if (query.length < 3) {
     resultsEl.style.display = 'block';
@@ -250,10 +270,12 @@ window.onModalLocationSearchInput = function (val) {
   _modalLocSearchTimer = setTimeout(async () => {
     try {
       const items = await searchLocations(query);
+      if (generation !== _modalLocSearchGeneration) return;
       if (!items || items.length === 0) {
         resultsEl.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:var(--text-3)">No venues found matching "${query}"</div>`;
         return;
       }
+      _shiftLocations = items;
       resultsEl.innerHTML = items.map(loc => {
         const name = loc.place_name || `Location ${loc.id}`;
         const sub = [loc.company, loc.address, loc.postcode].filter(Boolean).join(' · ');
@@ -265,7 +287,9 @@ window.onModalLocationSearchInput = function (val) {
         `;
       }).join('');
     } catch {
-      resultsEl.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:var(--red)">Error searching venues</div>`;
+      if (generation === _modalLocSearchGeneration) {
+        resultsEl.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:var(--red)">Error searching venues</div>`;
+      }
     }
   }, 250);
 };
@@ -285,6 +309,8 @@ window.selectModalShiftLocation = function (id, name) {
 };
 
 window.clearModalShiftLocation = function () {
+  _modalLocSearchGeneration++;
+  if (_modalLocSearchTimer) clearTimeout(_modalLocSearchTimer);
   const hiddenInput = document.getElementById('shift-location-select');
   const selectedBox = document.getElementById('modal-shift-loc-selected');
   const searchWrap = document.getElementById('modal-shift-loc-search-wrap');
@@ -325,7 +351,7 @@ window.handleCreateShift = async function () {
   if (!endDate)    { showErr('Please select an end date.'); return; }
   if (!endTime)    { showErr('Please enter an end time.'); return; }
 
-  const loc = _shiftLocations.find(l => l.id === locationId);
+  const loc = _shiftLocations.find(l => Number(l.id) === locationId);
   if (!loc) { showErr('Selected venue not found — please reopen the modal and try again.'); return; }
 
   const start = convertLocalToUKISO(startDate, startTime);
@@ -367,160 +393,8 @@ window.handleCreateShift = async function () {
   }
 };
 
-/* ════════════════════════════════════════════════════════════════
-   CREATE-SHIFT — in-page view (mirrors modal-add-shift)
-   Shares _shiftLocations and the createShift API with the modal.
-═══════════════════════════════════════════════════════════════════ */
-function showShiftCreateView() {
-  const list   = document.getElementById('shifts-list-view');
-  const detail = document.getElementById('shift-detail-view');
-  const create = document.getElementById('shift-create-view');
-  if (list)   list.style.display   = 'none';
-  if (detail) detail.style.display = 'none';
-  if (create) create.style.display = 'block';
-}
-
-function showShiftListView() {
-  const list   = document.getElementById('shifts-list-view');
-  const detail = document.getElementById('shift-detail-view');
-  const create = document.getElementById('shift-create-view');
-  if (create) create.style.display = 'none';
-  if (detail) detail.style.display = 'none';
-  if (list)   list.style.display   = '';
-}
-
-/* Open the create view + load venues into the select */
-window.openShiftCreate = async function () {
-  showShiftCreateView();
-  document.getElementById('content')?.scrollTo({ top: 0 });
-
-  const select  = document.getElementById('sc-location-select');
-  const errEl   = document.getElementById('sc-create-error');
-  const preview = document.getElementById('sc-location-preview');
-
-  /* reset form fields — default start date to today */
-  const startDate = document.getElementById('sc-start-date');
-  if (startDate) {
-    const today = new Date();
-    startDate.value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-  }
-  ['sc-start-time','sc-end-date','sc-end-time','sc-description'].forEach(id => {
-    const el = document.getElementById(id); if (el) el.value = '';
-  });
-  if (errEl)   errEl.style.display   = 'none';
-  if (preview) preview.style.display = 'none';
-  if (!select) return;
-
-  select.innerHTML = '<option value="">Loading venues…</option>';
-  select.disabled  = true;
-
-  try {
-    _shiftLocations = await fetchLocations();
-    select.disabled = false;
-
-    if (!_shiftLocations.length) {
-      select.innerHTML = '<option value="">No venues found — add one in Locations first</option>';
-      return;
-    }
-
-    select.innerHTML =
-      '<option value="">Select a venue…</option>' +
-      _shiftLocations.map(l =>
-        `<option value="${l.id}">${l.place_name}${l.company ? ' · ' + l.company : ''}</option>`
-      ).join('');
-  } catch {
-    select.innerHTML = '<option value="">Failed to load venues</option>';
-    select.disabled  = false;
-  }
-};
-
-window.closeShiftCreate = function () {
-  showShiftListView();
-};
-
-/* Venue dropdown change — render the preview box */
-window.onShiftCreateLocationChange = function () {
-  const select  = document.getElementById('sc-location-select');
-  const preview = document.getElementById('sc-location-preview');
-  const detail  = document.getElementById('sc-loc-detail');
-  if (!select || !preview || !detail) return;
-
-  const id = parseInt(select.value);
-  if (!id) { preview.style.display = 'none'; return; }
-
-  const loc = _shiftLocations.find(l => l.id === id);
-  if (!loc) { preview.style.display = 'none'; return; }
-
-  detail.innerHTML = `
-    <div style="font-weight:600;color:var(--text);margin-bottom:6px">${loc.place_name}</div>
-    <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;line-height:1.6;color:var(--text-2)">
-      <span style="color:var(--text-3);font-weight:500">Company</span><span>${loc.company || '—'}</span>
-      <span style="color:var(--text-3);font-weight:500">Address</span><span>${loc.address || '—'}</span>
-      <span style="color:var(--text-3);font-weight:500">Postcode</span><span>${loc.postcode || '—'}</span>
-    </div>`;
-  preview.style.display = 'block';
-};
-
-/* Create shift from the page form — real API */
-window.handleCreateShiftPage = async function () {
-  const btn   = document.getElementById('sc-create-btn');
-  const errEl = document.getElementById('sc-create-error');
-
-  const locationId  = parseInt(document.getElementById('sc-location-select')?.value || '0');
-  const startDate   = document.getElementById('sc-start-date')?.value?.trim()  || '';
-  const startTime   = document.getElementById('sc-start-time')?.value?.trim()  || '';
-  const endDate     = document.getElementById('sc-end-date')?.value?.trim()    || '';
-  const endTime     = document.getElementById('sc-end-time')?.value?.trim()    || '';
-  const description = document.getElementById('sc-description')?.value?.trim() || '';
-
-  const showErr = msg => { if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; } };
-
-  if (!locationId) { showErr('Please select a venue.'); return; }
-  if (!startDate)  { showErr('Please select a start date.'); return; }
-  if (!startTime)  { showErr('Please enter a start time.'); return; }
-  if (!endDate)    { showErr('Please select an end date.'); return; }
-  if (!endTime)    { showErr('Please enter an end time.'); return; }
-
-  const loc = _shiftLocations.find(l => l.id === locationId);
-  if (!loc) { showErr('Selected venue not found — please reopen the form and try again.'); return; }
-
-  const start = convertLocalToUKISO(startDate, startTime);
-  const end   = convertLocalToUKISO(endDate, endTime);
-
-  const session = getSession();
-
-  /* loc.picture is normalised to a full display URL — strip the API_BASE
-     prefix so the API receives the raw "uploads/…" path it expects */
-  const picture = loc.picture ? loc.picture.replace(`${API_BASE}/`, '') : null;
-
-  const payload = {
-    place_name:      loc.place_name,
-    address:         loc.address    || '',
-    postcode:        loc.postcode   || '',
-    company:         loc.company    || '',
-    latitude:        String(loc.latitude  ?? ''),
-    longitude:       String(loc.longitude ?? ''),
-    date:            startDate,
-    start,
-    end,
-    created_by:      session?.user_id,
-    description,
-    ...(picture ? { picture } : {}),
-  };
-
-  if (errEl) errEl.style.display = 'none';
-  if (btn)   { btn.textContent = 'Creating…'; btn.disabled = true; }
-
-  try {
-    await createShift(payload);
-    showShiftListView();
-    showSuccess('Shift created', `${loc.place_name} on ${startDate} has been created.`, 'success');
-    refreshCurrentShifts();
-  } catch (e) {
-    showErr(e.message || 'Failed to create shift. Please try again.');
-  } finally {
-    if (btn) { btn.textContent = 'Create shift'; btn.disabled = false; }
-  }
+window.openShiftCreate = function () {
+  window.openModal('modal-add-shift');
 };
 
 /* ── Shift detail panel ───────────────────────────────────────── */
@@ -989,7 +863,6 @@ window.handleSaveLocation = async function () {
   try {
     const saved = await createLocation({ place_name, address, postcode, company, latitude, longitude, picture });
     prependLocation(saved);
-    closeModal('modal-add-location');
     window.closeAddLocationModal();
     showSuccess('Location added', `${place_name} has been added to the directory.`, 'success');
   } catch (e) {
@@ -1002,140 +875,26 @@ window.handleSaveLocation = async function () {
   }
 };
 
-/* ════════════════════════════════════════════════════════════════
-   ADD-LOCATION — in-page view (mirrors modal-add-location)
-   Shares the createLocation API + prependLocation with the modal.
-═══════════════════════════════════════════════════════════════════ */
-function showLocCreateView() {
-  const list    = document.getElementById('loc-list-view');
-  const detail  = document.getElementById('loc-detail');
-  const create  = document.getElementById('loc-create-view');
-  if (list)   list.style.display   = 'none';
-  if (detail) detail.style.display = 'none';
-  if (create) create.style.display = 'block';
-}
-
-function showLocListView() {
-  const list    = document.getElementById('loc-list-view');
-  const detail  = document.getElementById('loc-detail');
-  const create  = document.getElementById('loc-create-view');
-  if (create) create.style.display = 'none';
-  if (detail) detail.style.display = 'none';
-  if (list)   list.style.display   = 'block';
-}
-
 window.openLocationCreate = function () {
-  showLocCreateView();
-  document.getElementById('lc-form-body')?.scrollTo({ top: 0 });
-
-  /* reset form fields */
-  ['lc-place-name','lc-address','lc-postcode','lc-company',
-   'lc-latitude','lc-longitude'].forEach(id => {
+  ['loc-place-name', 'loc-address', 'loc-postcode', 'loc-company',
+   'loc-latitude', 'loc-longitude'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
-  const status = document.getElementById('lc-postcode-status');
+  const status = document.getElementById('loc-postcode-status');
   if (status) { status.textContent = ''; status.style.display = 'none'; }
-  const errEl = document.getElementById('lc-save-error');
+  const errEl = document.getElementById('loc-save-error');
   if (errEl) errEl.style.display = 'none';
-  const preview = document.getElementById('lc-photo-preview');
+  const preview = document.getElementById('loc-photo-preview');
   if (preview) preview.style.display = 'none';
-  const photoName = document.getElementById('lc-photo-name');
+  const photoName = document.getElementById('loc-photo-name');
   if (photoName) photoName.style.display = 'none';
-  const picInput = document.getElementById('lc-picture-input');
+  const picInput = document.getElementById('loc-picture-input');
   if (picInput) picInput.value = '';
+  const image = document.getElementById('loc-photo-img');
+  if (image) image.removeAttribute('src');
+  window.openModal('modal-add-location');
 };
-
-window.closeLocationCreate = function () {
-  showLocListView();
-};
-
-window.handleSaveLocationPage = async function () {
-  const get   = id => document.getElementById(id)?.value.trim() || '';
-  const errEl = document.getElementById('lc-save-error');
-  const btn   = document.getElementById('lc-save-btn');
-
-  if (errEl) errEl.style.display = 'none';
-
-  const place_name = get('lc-place-name');
-  const postcode   = get('lc-postcode');
-  const company    = get('lc-company');
-  const address    = get('lc-address');
-
-  if (!place_name || !postcode || !company) {
-    if (errEl) {
-      errEl.textContent   = 'Place name, postcode and company are required.';
-      errEl.style.display = 'block';
-    }
-    return;
-  }
-
-  let latitude  = parseFloat(get('lc-latitude'));
-  let longitude = parseFloat(get('lc-longitude'));
-
-  const picture = document.getElementById('lc-picture-input')?.files[0] || null;
-
-  if (!picture) {
-    if (errEl) {
-      errEl.textContent   = 'A venue photo is required.';
-      errEl.style.display = 'block';
-    }
-    return;
-  }
-
-  if (btn) { btn.textContent = 'Saving…'; btn.disabled = true; }
-
-  if (!latitude || !longitude) {
-    if (errEl) {
-      errEl.textContent   = 'Please select a postcode from the dropdown to fill the coordinates.';
-      errEl.style.display = 'block';
-    }
-    if (btn) { btn.textContent = 'Save location'; btn.disabled = false; }
-    return;
-  }
-
-  try {
-    const saved = await createLocation({ place_name, address, postcode, company, latitude, longitude, picture });
-    prependLocation(saved);
-    showLocListView();
-    showSuccess('Location added', `${place_name} has been added to the directory.`, 'success');
-  } catch (e) {
-    if (errEl) {
-      errEl.textContent   = e.message || 'Failed to save location. Please try again.';
-      errEl.style.display = 'block';
-    }
-  } finally {
-    if (btn) { btn.textContent = 'Save location'; btn.disabled = false; }
-  }
-};
-
-/* Wire the location create form (postcode autocomplete + photo preview).
-   Called once per navigate to the locations page — elements are fresh each visit. */
-function wireLocationCreateForm() {
-  wirePostcodeAutocomplete(
-    'lc-postcode', 'lc-postcode-spinner',
-    'lc-postcode-status', 'lc-latitude', 'lc-longitude'
-  );
-
-  const picInput = document.getElementById('lc-picture-input');
-  if (picInput && !picInput.dataset.wired) {
-    picInput.dataset.wired = '1';
-    picInput.addEventListener('change', function () {
-      const file = this.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        const img  = document.getElementById('lc-photo-img');
-        const prev = document.getElementById('lc-photo-preview');
-        const name = document.getElementById('lc-photo-name');
-        if (img)  img.src = e.target.result;
-        if (prev) prev.style.display = 'block';
-        if (name) { name.textContent = file.name; name.style.display = 'block'; }
-      };
-      reader.readAsDataURL(file);
-    });
-  }
-}
 
 /* ── Revoke assignment ────────────────────────────────────────── */
 window.revokeAssignment = function (btn, staffName, shiftName) {
@@ -1400,6 +1159,7 @@ async function navigate(page) {
   if (legacyClockinLogs) page = 'attendance';
   if (page === 'dashboard') page = 'shifts';
 
+  window.closeRecordDetail?.();
   const gen = ++_navGen;
   /* persist current page in the URL hash so reload restores it */
   if (window.location.hash !== `#${page}`) {
@@ -1469,7 +1229,6 @@ async function navigate(page) {
       break;
     case 'locations':
       renderLocations();
-      wireLocationCreateForm();
       break;
     case 'notifications':
       renderNotifications();
@@ -1623,7 +1382,8 @@ async function loadModals() {
     'modal-confirm-close',
     'modal-confirm-generic',
     'modal-edit-location',
-    'modal-send-notification'
+    'modal-send-notification',
+    'modal-record-detail'
   ];
   for (const name of names) {
     try {

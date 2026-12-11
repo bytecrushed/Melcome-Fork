@@ -9,15 +9,18 @@ let _filtered     = [];
 let _page         = 1;
 let _searchMode   = false;
 let _searchTimer  = null;
+let _currentLocation = null;
+let _detailRequestId = 0;
 
-/* ── View helpers ────────────────────────────────────────────── */
+/* ── Detail dialog helpers ───────────────────────────────────── */
 function showListView() {
-  document.getElementById('loc-list-view').style.display = 'block';
-  document.getElementById('loc-detail').style.display   = 'none';
+  window.closeRecordDetail();
 }
 function showDetailView() {
-  document.getElementById('loc-list-view').style.display = 'none';
-  document.getElementById('loc-detail').style.display   = 'block';
+  window.openRecordDetail('Location details', () => {
+    _detailRequestId += 1;
+    _currentLocation = null;
+  });
 }
 
 /* ── Initial fetch + render ──────────────────────────────────── */
@@ -140,12 +143,11 @@ function locationCardHTML(l, index) {
     </div>`;
 }
 
-/* ── Detail panel ────────────────────────────────────────────── */
-let _currentLocation = null;
-
+/* ── Detail dialog ───────────────────────────────────────────── */
 window.openLocationDetail = async function (id) {
+  const requestId = ++_detailRequestId;
   showDetailView();
-  const panel = document.getElementById('loc-detail');
+  const panel = document.getElementById('record-detail-content');
 
   /* show with cached data immediately */
   const cached = _allLocations.find(l => l.id === id) || _filtered.find(l => l.id === id);
@@ -155,16 +157,19 @@ window.openLocationDetail = async function (id) {
   /* fetch fresh data from API */
   try {
     const fresh = await fetchLocationById(id);
+    if (requestId !== _detailRequestId) return;
     _currentLocation = fresh;
     renderDetail(fresh, false);
   } catch (e) {
-    if (!cached) panel.innerHTML = `<div style="text-align:center;padding:80px 0;color:var(--red);font-size:14px">Failed to load — ${e.message}</div>`;
+    if (requestId === _detailRequestId && !cached) {
+      panel.innerHTML = `<div style="text-align:center;padding:80px 0;color:var(--red);font-size:14px">Failed to load — ${e.message}</div>`;
+    }
   }
 };
 
 function renderDetail(l, isLoading) {
   _currentLocation = l;
-  const panel = document.getElementById('loc-detail');
+  const panel = document.getElementById('record-detail-content');
 
   const mapsUrl = l.latitude && l.longitude
     ? `https://www.google.com/maps?q=${l.latitude},${l.longitude}`
@@ -177,15 +182,6 @@ function renderDetail(l, isLoading) {
     : '';
 
   panel.innerHTML = `
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
-      <button class="btn btn-sm btn-ghost" onclick="window.showLocationList()"
-              style="display:flex;align-items:center;gap:6px">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3L5 8l5 5"/></svg>
-        Back to locations
-      </button>
-      <span style="color:var(--text-3);font-size:13px">/ ${l.place_name}</span>
-    </div>
-
     <div class="card" style="padding:0;overflow:hidden">
       ${heroImg}
       <div style="padding:24px 28px">
@@ -246,7 +242,6 @@ function detailRow(label, value) {
 /* ── Back to list ─────────────────────────────────────────────── */
 window.showLocationList = function () {
   showListView();
-  _currentLocation = null;
 };
 
 /* ── Edit modal ──────────────────────────────────────────────── */

@@ -18,6 +18,7 @@ let _totalAssignments = 0;
 let _activeDate     = '';
 let _dateRange      = [];
 let _currentDetail  = null;
+let _detailRequestId = 0;
 let _currentPage    = 1;
 let _hasNextPage    = false;
 let _loadingMore    = false;
@@ -190,19 +191,16 @@ function scrollActiveTabIntoView() {
   row.scrollLeft = offset;
 }
 
-/* ── List / Detail toggle ─────────────────────────────────────── */
+/* ── Detail dialog ────────────────────────────────────────────── */
 function showListView() {
-  const lv = document.getElementById('assign-list-view');
-  const dv = document.getElementById('assign-detail-view');
-  if (lv) lv.style.display = '';
-  if (dv) dv.style.display = 'none';
+  window.closeRecordDetail();
 }
 
 function showDetailView() {
-  const lv = document.getElementById('assign-list-view');
-  const dv = document.getElementById('assign-detail-view');
-  if (lv) lv.style.display = 'none';
-  if (dv) dv.style.display = 'block';
+  window.openRecordDetail('Assignment details', () => {
+    _detailRequestId += 1;
+    _currentDetail = null;
+  });
 }
 
 /* ── Date tabs ────────────────────────────────────────────────── */
@@ -221,9 +219,7 @@ function renderDateTabs() {
       <div style="flex:1"></div>
       <label style="font-size:13px;color:var(--text-3);font-weight:500;white-space:nowrap">Jump to date</label>
       <input type="date" id="assign-date-picker" value="${_activeDate}"
-             onclick="this.showPicker()"
-             style="padding:6px 10px;border-radius:8px;border:1.5px solid var(--border);
-                    font-size:13px;color:var(--text);background:#fff;cursor:pointer">
+             onclick="this.showPicker()">
     </div>
     <div style="display:flex;align-items:center;gap:4px">
       <button class="tab-scroll-arrow" onclick="document.getElementById('assign-tabs-scroll').scrollBy({left:-240,behavior:'smooth'})">
@@ -627,17 +623,6 @@ function buildDetailHTML(data, rowData, userProfile) {
   ];
 
   return `
-    <!-- Back button -->
-    <div style="margin-bottom:20px">
-      <button class="btn btn-sm" onclick="window.closeAssignmentDetail()">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" style="vertical-align:-2px;margin-right:4px">
-          <path d="M10 3L5 8l5 5"/>
-        </svg>
-        Back to assignments
-      </button>
-    </div>
-
     <!-- Staff card -->
     <div class="card" style="margin-bottom:20px">
       <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
@@ -716,7 +701,8 @@ function buildDetailHTML(data, rowData, userProfile) {
 
 /* ── Open detail ──────────────────────────────────────────────── */
 export async function openAssignmentDetail(assignId, shiftId) {
-  const panel = document.getElementById('assign-detail-view');
+  const requestId = ++_detailRequestId;
+  const panel = document.getElementById('record-detail-content');
   if (!panel) return;
 
   const rowData = _allAssignments.find(a => a.id === assignId) || null;
@@ -732,6 +718,7 @@ export async function openAssignmentDetail(assignId, shiftId) {
 
   try {
     const data = await fetchAssignmentDetail(shiftId, assignId);
+    if (requestId !== _detailRequestId) return;
     _currentDetail.data = data;
 
     /* Get userId then fetch full user profile for name / email */
@@ -741,20 +728,15 @@ export async function openAssignmentDetail(assignId, shiftId) {
       userProfile = await fetchUserById(userId).catch(() => null);
     }
 
+    if (requestId !== _detailRequestId) return;
     panel.innerHTML = buildDetailHTML(data, rowData, userProfile);
   } catch (e) {
+    if (requestId !== _detailRequestId) return;
     /* Graceful fallback — render from list row data only */
     if (rowData) {
       panel.innerHTML = buildDetailHTML({}, rowData, null);
     } else {
       panel.innerHTML = `
-        <div style="margin-bottom:16px">
-          <button class="btn btn-sm" onclick="window.closeAssignmentDetail()">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" style="vertical-align:-2px;margin-right:4px"><path d="M10 3L5 8l5 5"/></svg>
-            Back to assignments
-          </button>
-        </div>
         <div class="card" style="padding:40px;text-align:center;color:var(--red)">
           Failed to load assignment — ${escHtml(e.message)}
         </div>`;
@@ -764,8 +746,7 @@ export async function openAssignmentDetail(assignId, shiftId) {
 
 /* ── Close detail ─────────────────────────────────────────────── */
 export function closeAssignmentDetail() {
-  showListView();
-  _currentDetail = null;
+  window.closeRecordDetail();
 }
 
 /* ── Clock in (from detail page) ──────────────────────────────── */

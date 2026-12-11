@@ -425,35 +425,49 @@ select option { background: var(--bg-elevated); color: var(--white); }
 .pg-btn.active { color: var(--white); }
 
 .shift-date-picker-row,
-.shift-date-tab,
-.rota-month-tab {
+.rota-month-tabs-outer {
   border: 0;
+  border-radius: var(--radius-row);
   background: var(--container-bg);
-  box-shadow: var(--container-pill-shadow);
+  box-shadow: var(--container-shadow);
 }
 
 .shift-date-tab,
 .rota-month-tab { border-radius: var(--radius-pill); }
+.shift-date-tab,
+.rota-month-tab {
+  min-width: 82px;
+  padding: 10px 12px 11px;
+  border: 0;
+  background: var(--container-bg);
+  box-shadow: var(--container-pill-shadow);
+  transition: background .18s ease, box-shadow .18s ease;
+}
+.rota-month-tabs-outer { padding: 10px 16px; margin-bottom: 16px; }
 .shift-date-tab:hover,
 .rota-month-tab:hover { background: var(--accent-soft); }
+.shift-date-tab.today:not(.active) { box-shadow: var(--container-shadow-accent); }
 .shift-date-tab.active,
-.rota-month-tab.active { background: linear-gradient(180deg, #049ca6, var(--accent)); }
+.rota-month-tab.active {
+  background: linear-gradient(180deg, #049ca6, var(--accent));
+  box-shadow: var(--container-shadow-accent);
+}
+.shift-date-picker-row input[type="date"] {
+  width: auto;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-row);
+  background: var(--container-bg-strong);
+  color: var(--titanium);
+  font-size: 13px;
+  cursor: pointer;
+}
 .sdt-day,
 .sdt-num,
 .sdt-month,
 .rmt-month,
 .rmt-year { color: var(--titanium); }
 
-.staff-tab-bar {
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--container-pill-bg);
-  box-shadow: var(--container-pill-shadow);
-}
-.staff-tab { color: var(--muted); }
-.staff-tab { border: 0; border-radius: var(--radius-pill); }
-.staff-tab:hover { background: var(--accent-soft); color: var(--white); }
-.staff-tab.active { background: var(--accent-soft); color: var(--white); }
 .tab-count { background: var(--accent-soft); color: var(--titanium); }
 
 .ops-workflow-tabs {
@@ -498,6 +512,11 @@ select option { background: var(--bg-elevated); color: var(--white); }
 
 .modal--wide { width: min(760px, calc(100vw - 32px)); }
 .modal--compact { width: min(440px, calc(100vw - 32px)); }
+.record-detail-backdrop { z-index: 199; }
+.modal--record-detail {
+  width: min(980px, calc(100vw - 32px));
+  max-height: min(92vh, 840px);
+}
 .modal-header {
   border: 0;
   border-radius: var(--radius-card) var(--radius-card) 0 0;
