@@ -2,48 +2,12 @@
      ROTA PAGE  (injected into #content by app.js)
      ══════════════════════════════════════════════ -->
 
-<!-- ── LIST VIEW ─────────────────────────────── -->
-<div id="rota-list-view" class="rota-list-page">
-
-  <div class="ops-workflow-tabs" role="group" aria-label="Schedule views">
-    <button class="ops-workflow-tab" onclick="window.navigate('shifts')">One-off shifts</button>
-    <button class="ops-workflow-tab active" aria-current="page" onclick="window.navigate('rota')">Weekly rota</button>
-  </div>
-
-  <div class="rota-page-header">
-    <div>
-      <div class="rota-page-title">Weekly rota</div>
-      <div class="rota-page-sub">Plan recurring coverage, then publish the rota for staff</div>
-    </div>
-    <button class="btn btn-primary" onclick="window.openCreateRotaModal()">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      Create rota
-    </button>
-  </div>
-
-  <div class="date-selector-wrap">
-    <div class="shift-date-picker-row">
-      <div style="flex:1"></div>
-      <label for="rota-month-picker" style="font-size:13px;color:var(--text-3);font-weight:500;white-space:nowrap">Jump to month</label>
-      <select id="rota-month-picker" aria-label="Select rota month"></select>
-    </div>
-  </div>
-
-  <div id="rota-list-grid" class="rota-list-grid"></div>
-</div>
-
-
 <!-- ── BUILDER VIEW ───────────────────────────── -->
-<div id="rota-builder-view" style="display:none; position:absolute; inset:0; flex-direction:column; overflow:hidden; font-size:14px;">
+<div id="rota-builder-view" style="display:flex; position:absolute; inset:0; flex-direction:column; overflow:hidden; font-size:14px;">
 
   <!-- Builder header -->
   <header class="rb-app-header">
     <div class="rb-header-left">
-      <button class="rb-back-btn" onclick="window.rbClose()">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>
-        Back
-      </button>
-      <div class="rb-divider"></div>
       <div class="rb-brand">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span id="rb-title-text">Weekly Rota</span>
@@ -56,6 +20,10 @@
     </div>
 
     <div class="rb-header-right">
+      <button class="rb-btn" onclick="window.openCreateRotaModal()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Create rota
+      </button>
       <button class="rb-btn rb-btn-ghost rb-btn-sm" onclick="window.rbToggleSidebar()" id="rb-toggle-btn">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
         <span id="rb-sidebar-lbl">Hide sidebar</span>
@@ -67,7 +35,7 @@
         New template
       </button>
       -->
-      <button class="rb-btn" onclick="window.rbOpenAddShift()" id="rb-header-add-shift-btn">
+      <button class="rb-btn" onclick="window.rbOpenAddShift()" id="rb-header-add-shift-btn" style="display:none">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         Add shift
       </button>
@@ -79,7 +47,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
         Delete
       </button>
-      <button class="rb-btn rb-btn-primary" onclick="window.rbPublish()" id="rb-header-publish-btn">
+      <button class="rb-btn rb-btn-primary" onclick="window.rbPublish()" id="rb-header-publish-btn" style="display:none">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
         Publish
       </button>
@@ -91,6 +59,12 @@
 
     <!-- Left sidebar -->
     <aside class="rb-sidebar" id="rb-sidebar">
+      <section class="rb-sidebar-section rb-rota-library">
+        <div class="rb-sidebar-label">Rotas</div>
+        <label class="rb-rota-month-label" for="rota-month-picker">Month</label>
+        <select id="rota-month-picker" class="rb-rota-month-picker" aria-label="Select rota month"></select>
+        <div id="rota-list-grid" class="rota-list-grid"></div>
+      </section>
       <!-- Shift templates are no longer used — see rota.js
       <div class="rb-sidebar-section">
         <div class="rb-sidebar-label">Shift templates</div>
@@ -101,7 +75,7 @@
         </button>
       </div>
       -->
-      <div class="rb-sidebar-section rb-sidebar-grow">
+      <div class="rb-sidebar-section rb-sidebar-locations">
         <div class="rb-sidebar-label">Locations</div>
         <div id="rb-sidebar-locations"></div>
       </div>

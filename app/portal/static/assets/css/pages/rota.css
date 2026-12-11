@@ -2,52 +2,13 @@
    ROTA PAGE CSS  —  faithful port of rota_builder.html
    ══════════════════════════════════════════════════════════ */
 
-/* ── LIST VIEW ─────────────────────────────────────────── */
-
-.rota-list-page {
-  padding: 0;
-}
-
-.rota-page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 24px;
-  gap: 16px;
-}
-
-.rota-page-title {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text);
-  letter-spacing: -0.02em;
-}
-
-.rota-page-sub {
-  font-size: 13px;
-  color: var(--text-3);
-  margin-top: 3px;
-}
-
-.rota-readonly-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  color: var(--text-3);
-  background: #f7f7f5;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 9px 14px;
-  margin-bottom: 16px;
-}
-
-.rota-readonly-note svg { flex-shrink: 0; color: #a0a099; }
+/* ── ROTA LIBRARY ───────────────────────────────────────── */
 
 .rota-list-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .rota-card {
@@ -101,7 +62,7 @@
 
 .rota-card-body {
   flex: 1;
-  padding: 14px 16px;
+  padding: 10px 12px;
   min-width: 0;
 }
 
@@ -120,8 +81,8 @@
 .rota-card-footer {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  margin-top: 12px;
+  justify-content: flex-start;
+  margin-top: 7px;
 }
 
 .rota-status-badge {
@@ -134,11 +95,18 @@
 .rota-card-arrow {
   display: flex;
   align-items: center;
-  padding: 0 14px;
+  padding: 0 10px;
   color: var(--border);
 }
 
 .rota-card:hover .rota-card-arrow { color: #a0a099; }
+
+.rb-rota-card-active {
+  border-color: var(--g);
+  box-shadow: inset 3px 0 var(--g);
+}
+
+.rb-rota-library .rota-card-del { opacity: 1; }
 
 .rota-empty-state {
   display: flex;
@@ -147,21 +115,9 @@
   justify-content: center;
   text-align: center;
   padding: 64px 24px;
-  grid-column: 1 / -1;
 }
 
-.rota-empty-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: #f0efeb;
-  border: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 14px;
-  color: #a0a099;
-}
+.rb-rota-empty-state { padding: 16px 8px; }
 
 .rota-empty-title {
   font-size: 15px;
@@ -175,6 +131,17 @@
   color: var(--text-3);
   margin-bottom: 20px;
 }
+
+.rb-rota-empty-state .rota-empty-sub { margin-bottom: 0; }
+
+.rb-rota-list-message {
+  padding: 16px 8px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.rb-rota-list-error { color: var(--red); }
 
 /* ── BUILDER LAYOUT ────────────────────────────────────── */
 
@@ -197,32 +164,6 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-}
-
-.rb-back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #6b6b65;
-  background: transparent;
-  border: 0.5px solid transparent;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.1s, color 0.1s;
-  white-space: nowrap;
-  font-family: inherit;
-}
-
-.rb-back-btn:hover { background: #f7f7f5; color: #1a1a18; }
-
-.rb-divider {
-  width: 1px;
-  height: 20px;
-  background: rgba(0,0,0,0.14);
-  flex-shrink: 0;
 }
 
 .rb-brand {
@@ -333,10 +274,35 @@
   flex-shrink: 0;
 }
 
-.rb-sidebar-grow {
+.rb-rota-library {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  flex-shrink: 1;
+}
+
+.rb-sidebar-locations {
+  flex: 0 1 36%;
+  min-height: 110px;
+  overflow-y: auto;
+}
+
+.rb-rota-month-label {
+  display: block;
+  margin-bottom: 5px;
+  color: #6b6b65;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.rb-rota-month-picker {
+  width: 100%;
+  padding: 7px 9px;
+  border: 0.5px solid rgba(0,0,0,0.14);
+  border-radius: 8px;
+  background: #fff;
+  color: #1a1a18;
+  font: inherit;
+  font-size: 12px;
 }
 
 .rb-sidebar-label {
@@ -1097,13 +1063,16 @@
 /* Scrollbar */
 .rb-main-content::-webkit-scrollbar,
 .rb-staff-list-scroll::-webkit-scrollbar,
-.rb-sidebar-grow::-webkit-scrollbar { width: 5px; }
+.rb-rota-library::-webkit-scrollbar,
+.rb-sidebar-locations::-webkit-scrollbar { width: 5px; }
 .rb-main-content::-webkit-scrollbar-track,
 .rb-staff-list-scroll::-webkit-scrollbar-track,
-.rb-sidebar-grow::-webkit-scrollbar-track { background: transparent; }
+.rb-rota-library::-webkit-scrollbar-track,
+.rb-sidebar-locations::-webkit-scrollbar-track { background: transparent; }
 .rb-main-content::-webkit-scrollbar-thumb,
 .rb-staff-list-scroll::-webkit-scrollbar-thumb,
-.rb-sidebar-grow::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.14); border-radius: 4px; }
+.rb-rota-library::-webkit-scrollbar-thumb,
+.rb-sidebar-locations::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.14); border-radius: 4px; }
 
 /* ── Template-builder form (assign panel form mode) ─────────────── */
 .rb-field { margin-bottom: 1rem; }

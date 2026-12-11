@@ -90,6 +90,7 @@ function _loadStaff() {
 // ── STATE ─────────────────────────────────────────────────────────
 let _monthOffset  = 0;
 let _activeCell   = null;
+let _builderRequestGen = 0;
 let _rotas        = {};      // id → rota record   (persisted)
 let _templates    = [];      // shift templates    (persisted)
 let _currentRota  = null;    // rota open in the builder
@@ -248,10 +249,12 @@ function _isPublished() {
 // Updates the Publish button to match the open rota's status. Called after
 // every fetch of rota detail.
 function _applyReadOnlyState() {
+  const hasRota = !!_currentRota;
   const pub = _isPublished();
 
   const pubBtn = document.getElementById('rb-header-publish-btn');
   if (pubBtn) {
+    pubBtn.style.display = hasRota ? '' : 'none';
     pubBtn.disabled = pub;
     pubBtn.style.opacity = pub ? '0.5' : '';
     pubBtn.style.cursor = pub ? 'not-allowed' : '';
@@ -264,10 +267,12 @@ function _applyReadOnlyState() {
   const exportBtn = document.getElementById('rb-header-export-btn');
   if (exportBtn) exportBtn.style.display = pub ? '' : 'none';
 
-  // DELETE /rota/rotas/{id} is confirmed draft-only server-side — hide the
-  // option entirely the moment a rota is published, same pattern as Export.
+  const addShiftBtn = document.getElementById('rb-header-add-shift-btn');
+  if (addShiftBtn) addShiftBtn.style.display = hasRota ? '' : 'none';
+
+  // DELETE /rota/rotas/{id} is confirmed draft-only server-side.
   const deleteBtn = document.getElementById('rb-header-delete-btn');
-  if (deleteBtn) deleteBtn.style.display = pub ? 'none' : '';
+  if (deleteBtn) deleteBtn.style.display = hasRota && !pub ? '' : 'none';
 }
 
 // Offset (in months) of a given date's month from the current calendar month.
@@ -287,15 +292,19 @@ export async function renderRotaPage() {
   _monthOffset = _monthOffsetForDate(_mondayOf(new Date()));
   _activeCell  = null;
   _currentRota = null;
+  _rota        = {};
+  _apiRotas    = [];
   _sidebarOn   = true;
 
-  _showList();
+  _builderRequestGen += 1;
+  _showBuilder();
   _renderMonthPicker();
+  _resetBuilderToCurrentWeek();
 
-  const listEl = document.getElementById('rota-list-grid');
-  if (listEl) {
-    listEl.innerHTML = `
-      <div style="grid-column:1/-1;text-align:center;padding:60px 0;color:var(--text-3);font-size:14px">
+  const locationList = document.getElementById('rb-sidebar-locations');
+  if (locationList) {
+    locationList.innerHTML = `
+      <div style="padding:12px 10px;text-align:center;color:var(--text-3);font-size:13px">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              style="animation:spin .8s linear infinite;margin-right:8px;vertical-align:middle">
           <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
@@ -303,48 +312,37 @@ export async function renderRotaPage() {
       </div>`;
   }
 
+  let locationsError = null;
   try {
     await _loadLocations();
   } catch (e) {
-    if (listEl) {
-      listEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 0;color:var(--red);font-size:14px">Failed to load locations — ${e.message}</div>`;
-    }
-    return;
+    locationsError = e;
   }
 
+  _renderBuilderSidebar();
+  if (locationsError && locationList) {
+    locationList.innerHTML = `<div style="padding:12px 10px;text-align:center;color:var(--red);font-size:13px">Failed to load locations — ${locationsError.message}</div>`;
+  }
+  _renderSummary();
+  _renderRotaGrid();
+
   // Non-fatal: only needed once the builder's Assign panel is opened, so a
-  // failure here shouldn't block the rota list itself from rendering.
+  // failure here shouldn't block the rota editor from rendering.
   _loadStaff().catch(e => console.error('Failed to load staff list', e));
 
-  await _loadAndRenderMonth();
+  const rotas = await _loadAndRenderMonth();
+  const currentWeekStart = _isoDate(_mondayOf(new Date()));
+  const currentWeekRota = rotas.find(rota => rota.week_start === currentWeekStart);
+  if (currentWeekRota) await window.rotaOpenBuilder(currentWeekRota.id);
 }
 
 // ── VIEW SWITCHING ────────────────────────────────────────────────
-function _showList() {
-  const listEl    = document.getElementById('rota-list-view');
-  const builderEl = document.getElementById('rota-builder-view');
-  const contentEl = document.getElementById('content');
-
-  if (!listEl || !builderEl) return;
-
-  listEl.style.display    = '';
-  builderEl.style.display = 'none';
-
-  if (contentEl) {
-    contentEl.style.padding  = '';
-    contentEl.style.overflow = '';
-    contentEl.style.position = '';
-  }
-}
-
 function _showBuilder() {
-  const listEl    = document.getElementById('rota-list-view');
   const builderEl = document.getElementById('rota-builder-view');
   const contentEl = document.getElementById('content');
 
-  if (!listEl || !builderEl) return;
+  if (!builderEl) return;
 
-  listEl.style.display    = 'none';
   builderEl.style.display = 'flex';  // flex so flex children work
 
   if (contentEl) {
@@ -352,6 +350,30 @@ function _showBuilder() {
     contentEl.style.overflow = 'hidden';
     contentEl.style.position = 'relative';
   }
+}
+
+function _resetBuilderToCurrentWeek() {
+  _builderRequestGen += 1;
+  window.rbClosePanel();
+  _currentRota = null;
+  _rota = {};
+  _activeCell = null;
+  _sidebarOn = true;
+
+  const titleEl = document.getElementById('rb-title-text');
+  if (titleEl) titleEl.textContent = 'Weekly Rota';
+  const badgeEl = document.getElementById('rb-title-badge');
+  if (badgeEl) badgeEl.style.display = 'none';
+  const sidebar = document.getElementById('rb-sidebar');
+  sidebar?.classList.remove('rb-sidebar-hidden');
+  const sidebarLabel = document.getElementById('rb-sidebar-lbl');
+  if (sidebarLabel) sidebarLabel.textContent = 'Hide sidebar';
+
+  _renderBuilderSidebar();
+  _renderSummary();
+  _renderRotaGrid();
+  _applyReadOnlyState();
+  _renderRotaList();
 }
 
 // ── MONTH PICKER ──────────────────────────────────────────────────
@@ -374,7 +396,7 @@ function _renderMonthPicker() {
 window.rotaSetMonth = function(offset) {
   _monthOffset = offset;
   _renderMonthPicker();
-  _loadAndRenderMonth();
+  return _loadAndRenderMonth();
 };
 
 // ── ROTA LIST (real data — GET /rota/rotas?month=&year=) ──────────
@@ -393,7 +415,7 @@ async function _loadAndRenderMonth() {
   const grid = document.getElementById('rota-list-grid');
   if (grid) {
     grid.innerHTML = `
-      <div style="grid-column:1/-1;text-align:center;padding:60px 0;color:var(--text-3);font-size:14px">
+      <div class="rb-rota-list-message">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              style="animation:spin .8s linear infinite;margin-right:8px;vertical-align:middle">
           <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
@@ -406,16 +428,17 @@ async function _loadAndRenderMonth() {
   try {
     rotas = await fetchRotasByMonth(month, year);
   } catch (e) {
-    if (gen !== _listReqGen) return; // a newer month was requested meanwhile
+    if (gen !== _listReqGen) return []; // a newer month was requested meanwhile
     if (grid) {
-      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 0;color:var(--red);font-size:14px">Failed to load rotas — ${e.message}</div>`;
+      grid.innerHTML = `<div class="rb-rota-list-message rb-rota-list-error">Failed to load rotas — ${e.message}</div>`;
     }
-    return;
+    return [];
   }
-  if (gen !== _listReqGen) return; // stale response, a later month already requested
+  if (gen !== _listReqGen) return []; // stale response, a later month already requested
 
   _apiRotas = (Array.isArray(rotas) ? rotas : []).sort((a, b) => a.week_start.localeCompare(b.week_start));
   _renderRotaList();
+  return _apiRotas;
 }
 
 // Rotas can now have any end date (not always start+6), so this must use
@@ -435,15 +458,9 @@ function _renderRotaList() {
     const d       = new Date(today.getFullYear(), today.getMonth() + _monthOffset, 1);
     const mStr    = MONTHS_FUL[d.getMonth()] + ' ' + d.getFullYear();
     grid.innerHTML = `
-      <div class="rota-empty-state">
-        <div class="rota-empty-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-          </svg>
-        </div>
+      <div class="rota-empty-state rb-rota-empty-state">
         <div class="rota-empty-title">No rotas for ${mStr}</div>
-        <div class="rota-empty-sub">Create a new rota to get started for this month.</div>
-        <button class="btn btn-primary btn-sm" onclick="window.openCreateRotaModal()">+ Create rota</button>
+        <div class="rota-empty-sub">Use Create rota to add one.</div>
       </div>`;
     return;
   }
@@ -451,6 +468,7 @@ function _renderRotaList() {
   grid.innerHTML = _apiRotas.map(r => {
     const { color, bg, label } = _statusStyle(r.status);
     const accent = r.status === 'published' ? '#038992' : '#BA7517';
+    const isSelected = String(r.id) === String(_currentRota?.id);
     // DELETE /rota/rotas/{id} is confirmed draft-only server-side — no
     // delete affordance at all once a rota is published.
     const delBtn = r.status === 'published' ? '' : `
@@ -458,7 +476,7 @@ function _renderRotaList() {
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
         </button>`;
     return `
-      <div class="rota-card" onclick="window.rotaOpenBuilder('${r.id}')" role="button" tabindex="0">
+      <div class="rota-card${isSelected ? ' rb-rota-card-active' : ''}" onclick="window.rotaOpenBuilder('${r.id}')" role="button" tabindex="0" aria-pressed="${isSelected}">
         <div class="rota-card-accent" style="background:${accent}"></div>
         ${delBtn}
         <div class="rota-card-body">
@@ -486,6 +504,9 @@ window.rotaDeleteDraft = function(rotaId, rotaName) {
       try {
         await deleteRota(rotaId);
         if (window.showToast) window.showToast('Rota deleted');
+        _apiRotas = _apiRotas.filter(rota => String(rota.id) !== String(rotaId));
+        if (String(_currentRota?.id) === String(rotaId)) _resetBuilderToCurrentWeek();
+        else _renderRotaList();
         await _loadAndRenderMonth();
       } catch (e) {
         if (window.showToast) window.showToast('Failed to delete rota — ' + (e.message || ''));
@@ -494,9 +515,7 @@ window.rotaDeleteDraft = function(rotaId, rotaName) {
   });
 };
 
-// Same delete, triggered from inside the builder itself (draft rotas only,
-// gated in _applyReadOnlyState) — closes the builder and returns to the
-// (refreshed) list on success, since there's nothing left to show.
+// Same delete, triggered from the editor itself (draft rotas only).
 window.rbDeleteOpenRota = function() {
   if (!_currentRota || _isPublished()) return;
   const { id, name } = _currentRota;
@@ -509,7 +528,8 @@ window.rbDeleteOpenRota = function() {
       try {
         await deleteRota(id);
         if (window.showToast) window.showToast('Rota deleted');
-        window.rbClose();
+        _apiRotas = _apiRotas.filter(rota => String(rota.id) !== String(id));
+        _resetBuilderToCurrentWeek();
         await _loadAndRenderMonth();
       } catch (e) {
         if (window.showToast) window.showToast('Failed to delete rota — ' + (e.message || ''));
@@ -531,9 +551,10 @@ window.openCreateRotaModal = function() {
   const d2 = document.getElementById('cr-end-date');
   const e  = document.getElementById('cr-error');
   if (t)  t.value  = '';
-  if (d)  d.value  = '';
+  if (d)  d.value  = _currentRota?.weekStart || _isoDate(_mondayOf(new Date()));
   if (d2) d2.value = '';
   if (e) { e.style.display = 'none'; e.textContent = ''; }
+  window.rotaFillEndDate();
   openModal('modal-create-rota');
 };
 
@@ -580,9 +601,8 @@ window.submitCreateRota = async function() {
     const rota = await createRota({ name, week_start: startVal, week_end: endVal });
     closeModal('modal-create-rota');
     if (window.showToast) window.showToast(`"${rota.name || name}" created ✓`);
-    // Jump to (and refresh) the month the new rota's week falls in, so it's
-    // immediately visible. Opening its builder isn't wired up yet (§ note above).
-    window.rotaSetMonth(_monthOffsetForDate(start));
+    await window.rotaSetMonth(_monthOffsetForDate(start));
+    await window.rotaOpenBuilder(rota.id);
   } catch (e) {
     showErr(e.message || 'Failed to create rota. Please try again.');
   } finally {
@@ -592,6 +612,8 @@ window.submitCreateRota = async function() {
 
 // ── OPEN / CLOSE BUILDER (real — GET /rota/rotas/{id}) ─────────────
 window.rotaOpenBuilder = async function(rotaId) {
+  const requestGen = ++_builderRequestGen;
+  window.rbClosePanel();
   _sidebarOn   = true;
   _currentRota = null;
   _rota        = {};
@@ -625,16 +647,20 @@ window.rotaOpenBuilder = async function(rotaId) {
   }
   const summaryEl = document.getElementById('rb-summary-pills');
   if (summaryEl) summaryEl.innerHTML = '';
+  _applyReadOnlyState();
+  _renderRotaList();
 
   let detail;
   try {
     detail = await fetchRotaDetail(rotaId);
   } catch (e) {
+    if (requestGen !== _builderRequestGen) return;
     if (tEl) tEl.textContent = 'Failed to load rota';
     if (gridEl) gridEl.innerHTML = `<div style="text-align:center;padding:60px 0;color:#c0392b;font-size:14px">Failed to load rota — ${e.message}</div>`;
     return;
   }
 
+  if (requestGen !== _builderRequestGen) return;
   _applyRotaDetail(detail);
 };
 
@@ -661,6 +687,7 @@ function _applyRotaDetail(detail) {
   _renderSummary();
   _renderRotaGrid();
   _applyReadOnlyState();
+  _renderRotaList();
 }
 
 // Refetch the open rota and re-apply it without resetting the tab/scaffold
@@ -687,13 +714,6 @@ async function _refreshBuilderKeepPanel() {
     window.rbClosePanel();
   }
 }
-
-window.rbClose = function() {
-  window.rbClosePanel();
-  _currentRota = null;
-  _showList();
-  _renderRotaList();
-};
 
 window.rbToggleSidebar = function() {
   _sidebarOn = !_sidebarOn;
@@ -1054,7 +1074,10 @@ function _renderRotaGrid() {
   }).join('')}</div>`;
 
   if (!activeLocs.length) {
-    grid.innerHTML = weekRow + `<div style="padding:2.5rem;text-align:center;color:#6b6b65;font-size:13px">No shifts on this rota yet.</div>`;
+    const emptyMessage = _currentRota
+      ? 'No shifts on this rota yet.'
+      : 'Select a rota or create one to start planning this week.';
+    grid.innerHTML = weekRow + `<div style="padding:2.5rem;text-align:center;color:#6b6b65;font-size:13px">${emptyMessage}</div>`;
     return;
   }
 

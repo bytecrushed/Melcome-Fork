@@ -293,7 +293,6 @@ textarea { font-family: var(--font-sans); }
 .stat-value,
 .staff-name,
 .loc-name,
-.rota-page-title,
 .rota-card-title,
 .notif-text { color: var(--white); }
 
@@ -303,7 +302,6 @@ textarea { font-family: var(--font-sans); }
 .staff-role,
 .loc-addr,
 .loc-meta,
-.rota-page-sub,
 .rota-card-date,
 .notif-time { color: var(--muted); }
 
@@ -813,7 +811,6 @@ select option { background: var(--bg-elevated); color: var(--white); }
 #rota-builder-view .rb-loc-block-name { color: var(--titanium) !important; }
 
 #rota-builder-view .rb-btn,
-#rota-builder-view .rb-back-btn,
 #rota-builder-view .rb-tab {
   border: var(--container-border) !important;
   border-radius: var(--radius-pill) !important;
@@ -831,7 +828,6 @@ select option { background: var(--bg-elevated); color: var(--white); }
 #rota-builder-view .rb-loc-item:hover,
 #rota-builder-view .rb-shift-tmpl:hover,
 #rota-builder-view .rb-btn:hover,
-#rota-builder-view .rb-back-btn:hover,
 #rota-builder-view .rb-tab:hover { background: var(--container-bg-strong) !important; }
 
 #rota-builder-view .rb-loc-block-count,

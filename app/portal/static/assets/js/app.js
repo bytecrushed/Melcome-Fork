@@ -1134,7 +1134,7 @@ window.downloadDoc = async function (field, userId) {
 const PAGE_TITLES = {
   staff:         'Staff directory',
   shifts:        'Schedule',
-  assignments:   'Assignments',
+  assignments:   'Schedule',
   attendance:    'Attendance',
   rota:          'Weekly rota',
   locations:     'Locations',
@@ -1143,6 +1143,23 @@ const PAGE_TITLES = {
 
 const pageCache = {};
 let _navGen = 0; // increments on every navigate; lets setTimeout callbacks check they're still current
+
+function renderScheduleViewTabs(activePage) {
+  const container = document.getElementById('schedule-view-tabs');
+  if (!container) return;
+
+  const views = [
+    ['shifts', 'One-off shifts'],
+    ['assignments', 'Assignments'],
+  ];
+  container.innerHTML = `
+    <div class="ops-workflow-tabs" role="group" aria-label="Schedule views">
+      ${views.map(([page, label]) => `
+        <button class="ops-workflow-tab${page === activePage ? ' active' : ''}"
+                ${page === activePage ? 'aria-current="page"' : ''}
+                onclick="window.navigate('${page}')">${label}</button>`).join('')}
+    </div>`;
+}
 
 async function navigate(page) {
   const legacyClockinLogs = page === 'clockin-logs';
@@ -1161,7 +1178,8 @@ async function navigate(page) {
     el.classList.remove('active');
     el.removeAttribute('aria-current');
   });
-  const activeNavItem = document.querySelector(`[data-page="${page === 'rota' ? 'shifts' : page}"]`);
+  const activeNavPage = page === 'assignments' ? 'shifts' : page;
+  const activeNavItem = document.querySelector(`[data-page="${activeNavPage}"]`);
   activeNavItem?.classList.add('active');
   activeNavItem?.setAttribute('aria-current', 'page');
   document.getElementById('page-title').textContent = PAGE_TITLES[page] || page;
@@ -1220,6 +1238,10 @@ async function navigate(page) {
     case 'notifications':
       renderNotifications();
       break;
+  }
+
+  if (page === 'shifts' || page === 'assignments') {
+    renderScheduleViewTabs(page);
   }
 
   animateWorkflowTabSliders(content);
