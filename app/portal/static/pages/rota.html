@@ -5,10 +5,15 @@
 <!-- ── LIST VIEW ─────────────────────────────── -->
 <div id="rota-list-view" class="rota-list-page">
 
+  <div class="ops-workflow-tabs" role="group" aria-label="Schedule views">
+    <button class="ops-workflow-tab" onclick="window.navigate('shifts')">One-off shifts</button>
+    <button class="ops-workflow-tab active" aria-current="page" onclick="window.navigate('rota')">Weekly rota</button>
+  </div>
+
   <div class="rota-page-header">
     <div>
-      <div class="rota-page-title">Rota Management</div>
-      <div class="rota-page-sub">Build and manage weekly rotas for all locations</div>
+      <div class="rota-page-title">Weekly rota</div>
+      <div class="rota-page-sub">Plan recurring coverage, then publish the rota for staff</div>
     </div>
     <button class="btn btn-primary" onclick="window.openCreateRotaModal()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>

@@ -13,6 +13,8 @@ const RANGE_AFTER  = 60;
 
 let _allAssignments = [];
 let _searchQ        = '';
+let _statusFilter   = 'all';
+let _totalAssignments = 0;
 let _activeDate     = '';
 let _dateRange      = [];
 let _currentDetail  = null;
@@ -375,23 +377,32 @@ function rowHTML(a) {
 }
 
 /* ── Render filtered list ─────────────────────────────────────── */
+function matchesAssignmentFilters(a) {
+  const q = _searchQ.toLowerCase();
+  const matchesSearch = !q
+    || (staffName(a) || '').toLowerCase().includes(q)
+    || (a.place_name || '').toLowerCase().includes(q);
+  if (!matchesSearch || _statusFilter === 'all') return matchesSearch;
+
+  const status = getDerivedStatus(a).toLowerCase();
+  const terminalStatuses = ['ongoing', 'completed', 'missed clock out', 'no show', 'cancelled', 'declined'];
+  return _statusFilter === 'scheduled'
+    ? !terminalStatuses.includes(status)
+    : status === _statusFilter;
+}
+
 function renderFiltered() {
   const tbody  = document.getElementById('assignments-tbody');
   const infoEl = document.getElementById('assignments-info');
   if (!tbody) return;
 
-  const q = _searchQ.toLowerCase();
-  const filtered = q
-    ? _allAssignments.filter(a => {
-        const name = staffName(a) || '';
-        return name.toLowerCase().includes(q) || (a.place_name || '').toLowerCase().includes(q);
-      })
-    : _allAssignments;
+  const filtered = _allAssignments.filter(matchesAssignmentFilters);
+  const hasFilters = !!_searchQ || _statusFilter !== 'all';
 
   if (infoEl) {
-    infoEl.textContent = filtered.length
-      ? `${filtered.length} assignment${filtered.length !== 1 ? 's' : ''} on this day`
-      : 'No assignments on this day';
+    const total = _totalAssignments;
+    infoEl.textContent = `${total} assignment${total !== 1 ? 's' : ''} on this day`;
+    if (hasFilters) infoEl.textContent += ` · ${filtered.length} matching loaded`;
   }
 
   if (!filtered.length) {
@@ -402,7 +413,10 @@ function renderFiltered() {
                stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 14px">
             <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
           </svg>
-          <div style="color:var(--text-3);font-size:15px">No assignments on this day</div>
+          <div style="color:var(--text-3);font-size:15px">${hasFilters ? 'No assignments match these filters' : 'No assignments scheduled for this day'}</div>
+          ${hasFilters
+            ? `<button class="btn btn-sm" style="margin-top:14px" onclick="window._assignClearFilters()">Clear filters</button>`
+            : `<button class="btn btn-sm" style="margin-top:14px" onclick="window.navigate('shifts')">Go to schedule</button>`}
         </td>
       </tr>`;
     return;
@@ -429,8 +443,6 @@ function _setupInfiniteScroll() {
 async function _loadMoreAssignments() {
   if (_loadingMore || !_hasNextPage) return;
   _loadingMore = true;
-  const tbody   = document.getElementById('assignments-tbody');
-  const infoEl  = document.getElementById('assignments-info');
   const spinner = document.getElementById('assignments-load-more-spinner');
   if (spinner) spinner.style.display = '';
   try {
@@ -440,18 +452,8 @@ async function _loadMoreAssignments() {
     _hasNextPage = !!(data?.next_page);
     const newItems = raw.map(normalise);
     _allAssignments = _allAssignments.concat(newItems);
-    if (tbody && newItems.length) {
-      const q = _searchQ.toLowerCase();
-      const toRender = q
-        ? newItems.filter(a => {
-            const name = staffName(a) || '';
-            return name.toLowerCase().includes(q) || (a.place_name || '').toLowerCase().includes(q);
-          })
-        : newItems;
-      if (toRender.length) tbody.insertAdjacentHTML('beforeend', toRender.map(rowHTML).join(''));
-    }
-    const total = data?.total ?? _allAssignments.length;
-    if (infoEl) infoEl.textContent = `${total} assignment${total !== 1 ? 's' : ''} on this day`;
+    _totalAssignments = data?.total ?? _allAssignments.length;
+    renderFiltered();
   } catch (_) {
     _hasNextPage = false;
   } finally {
@@ -467,6 +469,7 @@ async function fetchAndRenderAssignments(dateStr) {
   _hasNextPage  = false;
   _loadingMore  = false;
   _allAssignments = [];
+  _totalAssignments = 0;
   if (_scrollObserver) { _scrollObserver.disconnect(); _scrollObserver = null; }
 
   const tbody  = document.getElementById('assignments-tbody');
@@ -488,12 +491,12 @@ async function fetchAndRenderAssignments(dateStr) {
     const raw  = Array.isArray(data) ? data : (data?.items ?? data?.results ?? data?.data ?? []);
     _hasNextPage = !!(data?.next_page);
     _allAssignments = raw.map(normalise);
+    _totalAssignments = data?.total ?? _allAssignments.length;
     renderFiltered();
-    const total = data?.total ?? _allAssignments.length;
-    if (infoEl) infoEl.textContent = `${total} assignment${total !== 1 ? 's' : ''} on this day`;
     if (_hasNextPage) _setupInfiniteScroll();
   } catch (e) {
     _allAssignments = [];
+    _totalAssignments = 0;
     tbody.innerHTML = `
       <tr>
         <td colspan="5" style="text-align:center;padding:32px;color:var(--red);font-size:14px">
@@ -845,6 +848,7 @@ export function initAssignmentsPage() {
   _activeDate = toDateStr(today);
   _dateRange  = buildDateRange(today);
   _searchQ    = '';
+  _statusFilter = 'all';
 
   showListView();
   renderDateTabs();
@@ -868,6 +872,23 @@ export function initAssignmentsPage() {
       renderFiltered();
     });
   }
+
+  const statusFilterEl = document.getElementById('assignments-status-filter');
+  if (statusFilterEl) {
+    statusFilterEl.value = 'all';
+    statusFilterEl.addEventListener('change', () => {
+      _statusFilter = statusFilterEl.value;
+      renderFiltered();
+    });
+  }
+
+  window._assignClearFilters = function () {
+    _searchQ = '';
+    _statusFilter = 'all';
+    if (searchEl) searchEl.value = '';
+    if (statusFilterEl) statusFilterEl.value = 'all';
+    renderFiltered();
+  };
 
   window._revokeAssignment = function (shiftId, assignId, name) {
     showConfirm({

@@ -7,24 +7,36 @@
   </div>
 
   <div class="card">
-    <div class="card-header">
+    <div class="card-header assignments-header">
       <div>
-        <div class="card-title">Assignments</div>
+        <div class="card-title">Assignment register</div>
+        <div class="card-sub">Manage existing assignments here. Create assignments from Schedule or the weekly rota.</div>
         <div class="card-sub" id="assignments-info">Loading…</div>
       </div>
-      <div style="position:relative;display:flex;align-items:center">
+      <div class="assignments-controls">
+        <select id="assignments-status-filter" class="assignments-status-filter" aria-label="Filter assignments by status">
+          <option value="all">All statuses</option>
+          <option value="scheduled">Scheduled</option>
+          <option value="ongoing">In progress</option>
+          <option value="completed">Completed</option>
+          <option value="missed clock out">Missed clock out</option>
+          <option value="no show">No show</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="declined">Declined</option>
+        </select>
+        <div class="assignments-search">
         <svg style="position:absolute;left:10px;pointer-events:none;color:#aaa" width="14" height="14"
              viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="6.5" cy="6.5" r="4.5"/><path d="M11 11l3 3"/>
         </svg>
         <input type="text" id="assignments-search" placeholder="Search staff or venue…"
-               style="padding:7px 12px 7px 30px;border-radius:22px;border:1px solid #d0ddd3;
-                      font-size:13px;width:210px;background:#f9fcf9">
+               aria-label="Search assignments by staff or venue">
+        </div>
       </div>
     </div>
 
     <div class="table-wrap">
-      <table>
+      <table class="assignment-sheet">
         <thead>
           <tr>
             <th style="width:22%">Staff</th>

@@ -1,0 +1,113 @@
+.ops-workflow-tabs {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 18px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #f4f8f4;
+  scrollbar-width: none;
+}
+
+.ops-workflow-tabs::-webkit-scrollbar { display: none; }
+
+.ops-workflow-tab {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ops-workflow-tab:hover { color: var(--g); }
+
+.ops-workflow-tab.active {
+  background: #fff;
+  color: var(--g);
+  box-shadow: 0 1px 4px rgba(0, 40, 40, .12);
+}
+
+.assignments-header {
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.assignments-header .card-sub { margin-top: 4px; }
+
+.assignments-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.assignments-status-filter {
+  width: auto;
+  min-width: 136px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #d0ddd3;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+}
+
+.assignments-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.assignments-search input {
+  width: 210px;
+  padding: 7px 12px 7px 30px;
+  border: 1px solid #d0ddd3;
+  border-radius: 22px;
+  background: #f9fcf9;
+  font-size: 13px;
+}
+
+.assignment-sheet {
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.assignment-sheet thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f7faf7;
+  white-space: nowrap;
+}
+
+.assignment-sheet tbody tr:nth-child(even) { background: #fbfdfb; }
+.assignment-sheet tbody tr:hover { background: #f0f7f2; }
+
+@media (max-width: 760px) {
+  .assignments-header {
+    flex-direction: column;
+  }
+
+  .assignments-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .assignments-search,
+  .assignments-search input {
+    width: 100%;
+  }
+}

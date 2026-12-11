@@ -1,3 +1,15 @@
-<div id="attendance-date-tabs" style="margin-bottom:16px"></div>
-<div id="att-stats-wrap"></div>
-<div id="att-card-wrap"></div>
+<div class="ops-workflow-tabs" role="tablist" aria-label="Attendance views">
+  <button id="attendance-view-tab" class="ops-workflow-tab active" role="tab" aria-selected="true" aria-controls="attendance-view" data-attendance-view="attendance" onclick="window.showAttendanceView('attendance')">Attendance</button>
+  <button id="location-exceptions-view-tab" class="ops-workflow-tab" role="tab" aria-selected="false" aria-controls="location-exceptions-view" data-attendance-view="location-exceptions" onclick="window.showAttendanceView('location-exceptions')">Location exceptions</button>
+</div>
+
+<section id="attendance-view" role="tabpanel" aria-labelledby="attendance-view-tab">
+  <div id="attendance-date-tabs" style="margin-bottom:16px"></div>
+  <div id="att-stats-wrap"></div>
+  <div id="att-card-wrap"></div>
+</section>
+
+<section id="location-exceptions-view" role="tabpanel" aria-labelledby="location-exceptions-view-tab" style="display:none">
+  <div id="cl-date-tabs" style="margin-bottom:20px"></div>
+  <div id="cl-card-wrap"></div>
+</section>

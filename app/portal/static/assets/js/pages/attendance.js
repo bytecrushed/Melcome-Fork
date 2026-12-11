@@ -1,6 +1,7 @@
 import { fetchAttendanceByDate } from '../api/attendance-api.js';
 import { API_BASE } from '../config.js';
 import { parseUKDate } from '../utils.js';
+import { initLocationFailures } from './location-failures.js';
 
 const DAY_NAMES   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -15,6 +16,7 @@ let _filtered     = [];
 let _searchQ      = '';
 let _statusFilter = 'all';
 let _loading      = false;
+let _locationFailuresInitialized = false;
 
 /* ── Helpers ──────────────────────────────────────────────────── */
 function escHtml(str) {
@@ -487,15 +489,43 @@ function renderPageShell() {
 }
 
 /* ── Public entry point ───────────────────────────────────────── */
-export function renderAttendance() {
+export function renderAttendance(initialView = 'attendance') {
   _loading    = false;
+  _locationFailuresInitialized = false;
   const today = new Date();
   _activeDate = toDateStr(today);
   _dateRange  = buildDateRange(today);
   renderDateTabs();
   renderPageShell();
-  fetchAndRender(_activeDate);
+  showAttendanceView(initialView);
 }
+
+export function showAttendanceView(view) {
+  const showExceptions = view === 'location-exceptions';
+  const attendanceView = document.getElementById('attendance-view');
+  const exceptionsView = document.getElementById('location-exceptions-view');
+  if (!attendanceView || !exceptionsView) return;
+
+  attendanceView.style.display = showExceptions ? 'none' : '';
+  exceptionsView.style.display = showExceptions ? '' : 'none';
+  document.querySelectorAll('[data-attendance-view]').forEach(button => {
+    const active = button.dataset.attendanceView === view;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+
+  if (showExceptions) {
+    if (!_locationFailuresInitialized) {
+      initLocationFailures();
+      _locationFailuresInitialized = true;
+    }
+    return;
+  }
+
+  if (_activeDate) fetchAndRender(_activeDate);
+}
+
+window.showAttendanceView = showAttendanceView;
 
 export function filterAttendance() {
   _searchQ = (document.getElementById('attendance-search')?.value || '').trim();

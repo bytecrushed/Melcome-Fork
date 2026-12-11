@@ -244,7 +244,7 @@ function renderPageShell() {
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">Location failure log</div>
+          <div class="card-title">Location exceptions</div>
           <div class="card-sub" id="cl-pg-info">Loading…</div>
         </div>
       </div>
@@ -279,7 +279,7 @@ function renderPageShell() {
 }
 
 /* ── Public entry point ───────────────────────────────────────── */
-export function initClockinLogs() {
+export function initLocationFailures() {
   _loading    = false;
   const today = new Date();
   _activeDate = toDateStr(today);

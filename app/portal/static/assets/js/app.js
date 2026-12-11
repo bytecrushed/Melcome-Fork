@@ -11,7 +11,6 @@ import { openShiftDetail, closeShiftDetail,
          cancelEntireShift }                   from './staff/shift-detail.js';
 import { renderAttendance, filterAttendance,
          filterAttendanceStatus }             from './pages/attendance.js';
-import { initClockinLogs }                   from './pages/clockin-logs.js';
 import { initAssignmentsPage, openAssignmentDetail, closeAssignmentDetail,
          doClockIn, doClockOut,
          quickClockIn, quickClockOut }       from './pages/assignments.js';
@@ -1380,12 +1379,11 @@ window.downloadDoc = async function (field, userId) {
 const PAGE_TITLES = {
   dashboard:     'Dashboard',
   staff:         'Staff directory',
-  shifts:        'Shifts',
+  shifts:        'Schedule',
   assignments:   'Assignments',
   attendance:    'Attendance',
-  'clockin-logs': 'Clock-in/out Logs',
   performance:   'Performance',
-  rota:        'Rota',
+  rota:          'Weekly rota',
   locations:     'Locations',
   notifications: 'Notifications'
 };
@@ -1393,12 +1391,11 @@ const PAGE_TITLES = {
 const PAGE_SECTIONS = {
   dashboard:     'Overview',
   staff:         'People',
-  shifts:        'Operations',
-  assignments:   'Operations',
-  attendance:    'Operations',
-  'clockin-logs': 'Operations',
-  performance:   'Operations',
-  rota:        'Operations',
+  shifts:        'Operations · Schedule',
+  assignments:   'Operations · Staffing',
+  attendance:    'Operations · Monitoring',
+  performance:   'Operations · Insights',
+  rota:          'Operations · Schedule',
   locations:     'Settings',
   notifications: 'Settings'
 };
@@ -1407,6 +1404,9 @@ const pageCache = {};
 let _navGen = 0; // increments on every navigate; lets setTimeout callbacks check they're still current
 
 async function navigate(page) {
+  const legacyClockinLogs = page === 'clockin-logs';
+  if (legacyClockinLogs) page = 'attendance';
+
   const gen = ++_navGen;
   /* persist current page in the URL hash so reload restores it */
   if (window.location.hash !== `#${page}`) {
@@ -1415,7 +1415,7 @@ async function navigate(page) {
 
   /* update sidebar + topbar immediately */
   document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-  document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+  document.querySelector(`[data-page="${page === 'rota' ? 'shifts' : page}"]`)?.classList.add('active');
   document.getElementById('page-title').textContent = PAGE_TITLES[page] || page;
   document.getElementById('breadcrumb').textContent  = PAGE_SECTIONS[page] || '';
 
@@ -1468,10 +1468,7 @@ async function navigate(page) {
       initAssignmentsPage();
       break;
     case 'attendance':
-      renderAttendance();
-      break;
-    case 'clockin-logs':
-      initClockinLogs();
+      renderAttendance(legacyClockinLogs ? 'location-exceptions' : 'attendance');
       break;
     case 'performance':
       renderPerformance();
@@ -1997,7 +1994,7 @@ async function initPortal() {
   /* restore page from URL hash, fall back to dashboard */
   const VALID_PAGES = new Set(Object.keys(PAGE_TITLES));
   const hashPage = window.location.hash.slice(1);
-  await navigate(VALID_PAGES.has(hashPage) ? hashPage : 'dashboard');
+  await navigate(VALID_PAGES.has(hashPage) || hashPage === 'clockin-logs' ? hashPage : 'dashboard');
 
   /* ── Global topbar search ───────────────────────────────────── */
   wireGlobalSearch();
