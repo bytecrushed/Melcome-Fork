@@ -1,5 +1,6 @@
 <!-- ══════════════════════════════════════════════
-     ROTA PAGE  (injected into #content by app.js)
+     UNIFIED ROTA & SCHEDULE PAGE
+     (injected into #content by app.js)
      ══════════════════════════════════════════════ -->
 
 <div id="rota-builder-view">
@@ -14,6 +15,15 @@
       </div>
 
       <div class="rb-header-pickers">
+        <div class="rb-week-stepper" role="group" aria-label="Step week">
+          <button type="button" class="rb-step-btn" onclick="window.rbStepWeek(-1)" title="Previous week" aria-label="Previous week">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button type="button" class="rb-step-btn rb-step-today" onclick="window.rbJumpToday()" title="Jump to current week">Today</button>
+          <button type="button" class="rb-step-btn" onclick="window.rbStepWeek(1)" title="Next week" aria-label="Next week">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
         <select id="rota-month-picker" class="rb-header-select" aria-label="Select rota month"></select>
         <select id="rota-picker" class="rb-header-select rb-rota-select" aria-label="Select weekly rota"></select>
         <span class="rb-week-label" id="rb-week-label">—</span>
@@ -25,7 +35,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         Create rota
       </button>
-      <button class="rb-btn" onclick="window.rbOpenAddShift()" id="rb-header-add-shift-btn" style="display:none">
+      <button class="rb-btn" onclick="window.rbOpenAddShift()" id="rb-header-add-shift-btn">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         Add shift
       </button>
@@ -44,10 +54,10 @@
     </div>
   </header>
 
-  <!-- Full-width main area (no sidebar, no staff view tab) -->
+  <!-- Full-width main area -->
   <div class="rb-app-body">
     <main class="rb-main">
-      <!-- Search, location filter & summary -->
+      <!-- Search, location filter, status filter & summary -->
       <div class="rb-toolbar">
         <div class="rb-toolbar-filters" style="margin-left:0">
           <div class="rb-toolbar-search">
@@ -57,11 +67,22 @@
           <select id="rb-location-filter" class="rb-toolbar-select" onchange="window.rbSetLocationFilter(this.value)" aria-label="Filter by location">
             <option value="ALL">All locations</option>
           </select>
+          <select id="rb-status-filter" class="rb-toolbar-select rb-status-select" onchange="window.rbSetStatusFilter(this.value)" aria-label="Filter by live shift or assignment status">
+            <option value="ALL">All statuses</option>
+            <option value="unassigned">Unassigned</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="ongoing">Ongoing / In progress</option>
+            <option value="completed">Completed</option>
+            <option value="missed_out">Missed clock out</option>
+            <option value="no_show">No show</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="oneoff">One-off shifts only</option>
+          </select>
         </div>
         <div class="rb-summary-pills" id="rb-summary-pills" style="margin-left:auto"></div>
       </div>
 
-      <!-- 7-day column board -->
+      <!-- 7-day column board (collapsible dropdown per sub-company) -->
       <div class="rb-main-content">
         <div id="rb-view-rota" class="rb-view rb-view-active">
           <div class="rb-rota-grid" id="rb-rota-grid"></div>
@@ -128,11 +149,15 @@
 </div>
 
 
-<!-- ── SHIFT DETAIL / EDIT MODAL ──────────────── -->
+<!-- ── UNIFIED SHIFT DETAIL / EDIT / CLOCK-IN MODAL ── -->
 <div class="modal-backdrop" id="modal-shift-detail" role="dialog" aria-modal="true" aria-labelledby="modal-shift-detail-title">
   <div class="modal sd-modal">
     <div class="modal-header">
-      <span class="modal-title" id="modal-shift-detail-title">Shift details</span>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="modal-title" id="modal-shift-detail-title">Shift details</span>
+        <span id="sd-source-badge" class="pill pill-gray" style="display:none;font-size:11px"></span>
+        <span id="sd-status-badge" class="pill" style="display:none;font-size:11px"></span>
+      </div>
       <button class="close-btn" onclick="window.closeModal('modal-shift-detail')" aria-label="Close">
         <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
       </button>
@@ -164,7 +189,7 @@
           </div>
 
           <div class="form-group" style="margin-top:14px">
-            <label for="sd-desc">Description</label>
+            <label for="sd-desc">Description / Shift notes</label>
             <textarea id="sd-desc" class="rb-shift-desc-area" rows="5" maxlength="2000"></textarea>
             <div id="sd-desc-view" class="sd-readonly-desc" style="display:none"></div>
           </div>
@@ -173,8 +198,8 @@
         </div>
 
         <div class="sd-col-staff">
-          <div class="sd-section-label">Assigned staff</div>
-          <div id="sd-assigned-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
+          <div class="sd-section-label">Assigned staff &amp; attendance</div>
+          <div id="sd-assigned-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
 
           <div id="sd-staff-manage">
             <input type="text" id="sd-staff-search" placeholder="Search staff to add…" autocomplete="off" oninput="window.rbDetailFilterStaff()">
@@ -185,7 +210,8 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn" onclick="window.closeModal('modal-shift-detail')">Cancel</button>
+      <button class="btn btn-danger" id="sd-cancel-shift-btn" onclick="window.rbDetailCancelShift()" style="margin-right:auto;display:none">Cancel shift</button>
+      <button class="btn" onclick="window.closeModal('modal-shift-detail')">Close</button>
       <button class="btn btn-primary" id="sd-save-btn" onclick="window.rbSaveShiftDetail()">Save changes</button>
     </div>
   </div>
