@@ -87,13 +87,13 @@ export function hideNavLoader() {
   _hide();
 }
 
-/* ── API calls ─ 300 ms delay, overlay on long requests ──────── */
+/* ── API calls ─ show a non-blocking progress bar on slow requests ─ */
 export function apiLoadStart() {
   _count++;
   if (_count === 1 && !_timer) {
     _timer = setTimeout(() => {
       _timer = null;
-      if (_count > 0) _show(true);
+      if (_count > 0) _show(false);
     }, 300);
   }
 }

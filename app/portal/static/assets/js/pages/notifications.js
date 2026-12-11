@@ -4,6 +4,10 @@ import { buildPagination }                   from '../utils.js';
 import { showSuccess }                       from '../ui.js';
 
 let _page = 1;
+const _notificationCache = new Map();
+const _notificationRequests = new Map();
+const _liveNotifications = new Map();
+let _dataGeneration = 0;
 
 /* ── Update topbar notification badge ─────────────────────────── */
 export function updateNotifBadge(count) {
@@ -19,21 +23,99 @@ export async function renderNotifications() {
   const list = document.getElementById('notif-list');
   if (!list) return;
 
-  list.innerHTML = `<div style="padding:40px;text-align:center;color:var(--text-3);font-size:14px">Loading…</div>`;
+  const page = _page;
+  const generation = _dataGeneration;
+  const cached = _notificationCache.get(page);
+  if (cached) {
+    renderList(cached, list);
+  } else {
+    list.setAttribute('aria-busy', 'true');
+    list.innerHTML = Array.from({ length: 4 }, () => `
+      <div class="notif-item notif-loading-item" aria-hidden="true">
+        <div class="sk sk-icon" style="width:38px;height:38px;border-radius:12px"></div>
+        <div class="notif-loading-lines">
+          <div class="sk sk-text" style="width:82%;height:16px"></div>
+          <div class="sk sk-text" style="width:64%;height:16px"></div>
+          <div class="sk sk-text-sm" style="width:28%;height:12px"></div>
+        </div>
+      </div>`).join('');
+  }
 
+  let request = _notificationRequests.get(page);
+  if (!request) {
+    request = fetchNotifications(page);
+    _notificationRequests.set(page, request);
+  }
   try {
-    const data = await fetchNotifications(_page);
-    renderList(data);
-  } catch (e) {
-    list.innerHTML = `<div style="padding:40px;text-align:center;color:var(--red);font-size:14px">Failed to load — ${e.message}</div>`;
+    const response = await request;
+    if (document.getElementById('notif-list') !== list || _page !== page
+      || _dataGeneration !== generation) return;
+
+    const data = mergeLiveNotifications(response);
+    const previous = _notificationCache.get(page);
+    _notificationCache.set(page, data);
+    if (!previous || JSON.stringify(previous) !== JSON.stringify(data)) {
+      renderList(data, list);
+    }
+  } catch {
+    if (document.getElementById('notif-list') !== list || _page !== page
+      || _dataGeneration !== generation) return;
+    const hasCachedData = _notificationCache.has(page);
+    if (!hasCachedData && _liveNotifications.size === 0) list.replaceChildren();
+    showLoadError(list, hasCachedData || _liveNotifications.size > 0);
+    list.setAttribute('aria-busy', 'false');
+  } finally {
+    if (_notificationRequests.get(page) === request) {
+      _notificationRequests.delete(page);
+    }
   }
 }
 
-function renderList(data) {
-  const list    = document.getElementById('notif-list');
+function mergeLiveNotifications(data) {
+  const notifications = data.notifications || [];
+  const receivedIds = new Set(notifications.map(n => String(n.id)));
+  receivedIds.forEach(id => _liveNotifications.delete(id));
+
+  if (Number(data.page ?? _page) !== 1) return data;
+
+  const unseen = [..._liveNotifications.entries()]
+    .filter(([id]) => !receivedIds.has(id))
+    .map(([, notification]) => notification);
+  if (unseen.length === 0) return data;
+
+  const limit = data.limit || 20;
+  return {
+    ...data,
+    notifications: [...unseen, ...notifications].slice(0, limit),
+    unread_count: (data.unread_count || 0) + unseen.length
+  };
+}
+
+function showLoadError(list, hasCachedData) {
+  let error = list.querySelector('.notif-load-error');
+  if (!error) {
+    error = document.createElement('div');
+    error.className = 'notif-load-error';
+    error.setAttribute('role', 'status');
+    const message = document.createElement('span');
+    const retry = document.createElement('button');
+    retry.className = 'btn btn-sm';
+    retry.textContent = 'Try again';
+    retry.addEventListener('click', () => renderNotifications());
+    error.append(message, retry);
+    list.prepend(error);
+  }
+  error.querySelector('span').textContent = hasCachedData
+    ? 'Could not refresh notifications. Showing saved results.'
+    : 'Could not load notifications.';
+}
+
+function renderList(data, list = document.getElementById('notif-list')) {
+  if (!list) return;
+  list.setAttribute('aria-busy', 'false');
+  list.querySelector('.notif-load-error')?.remove();
   const items   = data.notifications || [];
   const unread  = data.unread_count  ?? 0;
-  const hasMore = data.has_more;
 
   /* update sub-label */
   const label = document.getElementById('notif-unread-label');
@@ -48,7 +130,7 @@ function renderList(data) {
 
   if (items.length === 0) {
     list.innerHTML = `
-      <div style="padding:60px 0;text-align:center;color:var(--text-3)">
+      <div class="notif-empty-state" style="padding:60px 0;text-align:center;color:var(--text-3)">
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" style="margin-bottom:12px;opacity:.4"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <div style="font-size:15px;font-weight:500">No notifications</div>
       </div>`;
@@ -63,14 +145,21 @@ function renderList(data) {
     el.addEventListener('click', () => handleMarkRead(parseInt(el.dataset.id), el));
   });
 
-  buildPagination('notif-pg-btns', null, _page, data.page * data.limit, data.limit,
+  const totalItems = (data.page || _page) * data.limit + (data.has_more ? 1 : 0);
+  buildPagination('notif-pg-btns', null, _page, totalItems, data.limit,
     p => { _page = p; renderNotifications(); });
 }
 
 /* ── Notification item HTML ──────────────────────────────────── */
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
 function notifItemHTML(n) {
   return `
-    <div class="notif-item${n.is_read ? '' : ' notif-unread'}" data-id="${n.id}"
+    <div class="notif-item${n.is_read ? '' : ' notif-unread'}" data-id="${escapeHTML(n.id)}"
          style="cursor:${n.is_read ? 'default' : 'pointer'}">
       <div class="notif-icon">
         <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#038992" stroke-width="1.5">
@@ -79,11 +168,10 @@ function notifItemHTML(n) {
         </svg>
       </div>
       <div style="flex:1;min-width:0">
-        <div class="notif-text" style="font-weight:${n.is_read ? '400' : '600'}">${n.title}</div>
-        <div style="font-size:13px;color:var(--text-2);margin-top:2px">${n.body}</div>
-        <div class="notif-time">${n.created_at_human || n.created_at}</div>
+        <div class="notif-text" style="font-weight:${n.is_read ? '400' : '600'}">${escapeHTML(n.title)}</div>
+        <div class="notif-body">${escapeHTML(n.body)}</div>
+        <div class="notif-time">${escapeHTML(n.created_at_human || n.created_at)}</div>
       </div>
-      ${!n.is_read ? '<div class="unread-dot"></div>' : ''}
     </div>`;
 }
 
@@ -92,20 +180,34 @@ async function handleMarkRead(id, el) {
   if (el.dataset.read === 'true') return;
   try {
     await markNotificationRead(id);
+    _dataGeneration++;
+    _notificationRequests.clear();
+    _liveNotifications.delete(String(id));
     el.dataset.read = 'true';
     el.classList.remove('notif-unread');
     el.style.cursor = 'default';
-    el.querySelector('.unread-dot')?.remove();
     el.querySelector('.notif-text').style.fontWeight = '400';
-    /* decrement badge */
-    const cur = parseInt(document.querySelector('.notif-badge')?.textContent || '0');
-    if (cur > 0) updateNotifBadge(cur - 1);
-    const label = document.getElementById('notif-unread-label');
-    if (label) {
-      const newCount = Math.max(0, cur - 1);
-      label.textContent = newCount > 0 ? `${newCount} unread` : 'All caught up';
+    const currentCount = _notificationCache.get(_page)?.unread_count
+      ?? parseInt(document.querySelector('.notif-badge')?.textContent || '0');
+    const newCount = Math.max(0, currentCount - 1);
+    for (const [page, data] of _notificationCache) {
+      const notifications = data.notifications.map(notification =>
+        String(notification.id) === String(id)
+          ? { ...notification, is_read: true }
+          : notification
+      );
+      _notificationCache.set(page, {
+        ...data,
+        notifications,
+        unread_count: newCount
+      });
     }
-  } catch { /* silent fail */ }
+    updateNotifBadge(newCount);
+    const label = document.getElementById('notif-unread-label');
+    if (label) label.textContent = newCount > 0 ? `${newCount} unread` : 'All caught up';
+  } catch (e) {
+    showSuccess('Could not mark notification read', e.message || 'Please try again.', 'warning');
+  }
 }
 
 /* ── Prepend a live WS notification to the open page ─────────── */
@@ -113,17 +215,38 @@ export function prependNotification(notif) {
   const list = document.getElementById('notif-list');
   if (!list) return; /* notifications page not currently open */
 
-  /* Remove empty-state placeholder if present */
-  if (list.querySelector('svg')) list.innerHTML = '';
+  const notification = { ...notif, is_read: false };
+  const id = notification.id;
+  if (id != null) {
+    const key = String(id);
+    _liveNotifications.set(key, notification);
+    if (_liveNotifications.size > 100) {
+      _liveNotifications.delete(_liveNotifications.keys().next().value);
+    }
+  }
 
-  /* Build and inject the new item at the top */
-  const html = notifItemHTML({ ...notif, is_read: false });
+  if (list.querySelector('.notif-empty-state')) list.replaceChildren();
+  const html = notifItemHTML(notification);
   list.insertAdjacentHTML('afterbegin', html);
 
   /* Wire the mark-as-read click handler on the new item */
   const newEl = list.firstElementChild;
   if (newEl?.dataset?.id) {
     newEl.addEventListener('click', () => handleMarkRead(parseInt(newEl.dataset.id), newEl));
+  }
+
+  if (_page === 1 && id != null) {
+    const cached = _notificationCache.get(1);
+    if (cached) {
+      _notificationCache.set(1, {
+        ...cached,
+        notifications: [
+          notification,
+          ...cached.notifications.filter(item => String(item.id) !== String(id))
+        ].slice(0, cached.limit || 20),
+        unread_count: (cached.unread_count || 0) + 1
+      });
+    }
   }
 
   /* Sync the unread label with the badge (already bumped by WS handler) */
@@ -142,8 +265,18 @@ window.markAllRead = async function () {
   if (btn) { btn.textContent = 'Marking…'; btn.disabled = true; }
   try {
     await markAllNotificationsRead();
+    _dataGeneration++;
+    _notificationRequests.clear();
     updateNotifBadge(0);
     _page = 1;
+    _liveNotifications.clear();
+    for (const [page, data] of _notificationCache) {
+      _notificationCache.set(page, {
+        ...data,
+        unread_count: 0,
+        notifications: data.notifications.map(notification => ({ ...notification, is_read: true }))
+      });
+    }
     await renderNotifications(); // await so renderList finishes before resetting text
     /* renderList handles disabled/opacity based on unread count — just reset the label */
     const b = document.getElementById('mark-all-read-btn');

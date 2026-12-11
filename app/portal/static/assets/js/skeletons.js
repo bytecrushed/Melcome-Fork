@@ -132,7 +132,7 @@ function skNotifications() {
       </div>
       <div class="sk sk-btn" style="width:120px"></div>
     </div>
-    ${Array.from({ length: 6 }, () => skNotifItem()).join('')}
+    ${Array.from({ length: 4 }, () => skNotifItem()).join('')}
   </div>`;
 }
 

@@ -92,11 +92,11 @@
    SKELETON NOTIFICATION ITEM
 ═══════════════════════════════════════════ */
 .sk-notif-item {
-  display: flex; gap: 14px; padding: 16px 0;
-  border-bottom: 1px solid #f0f4f1;
+  display: flex; gap: 16px; padding: 18px 20px;
+  border: 0; border-radius: var(--radius-row);
   align-items: flex-start;
 }
-.sk-notif-item:last-child { border-bottom: none; }
+.sk-notif-item + .sk-notif-item { margin-top: 12px; }
 
 /* ═══════════════════════════════════════════
    SKELETON LOCATION CARD
