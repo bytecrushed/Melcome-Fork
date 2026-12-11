@@ -500,7 +500,7 @@ select option { background: var(--bg-elevated); color: var(--white); }
 .modal-backdrop { background: rgba(0, 0, 0, .74); backdrop-filter: blur(12px); }
 
 .modal {
-  width: min(520px, calc(100vw - 32px));
+  width: min(760px, calc(100vw - 32px));
   max-width: 100%;
   max-height: min(90vh, 760px);
   border: 0;
@@ -512,8 +512,6 @@ select option { background: var(--bg-elevated); color: var(--white); }
   -webkit-backdrop-filter: blur(var(--container-blur));
 }
 
-.modal--wide { width: min(760px, calc(100vw - 32px)); }
-.modal--compact { width: min(440px, calc(100vw - 32px)); }
 .record-detail-backdrop { z-index: 199; }
 .modal--record-detail {
   width: min(980px, calc(100vw - 32px));
@@ -525,7 +523,11 @@ select option { background: var(--bg-elevated); color: var(--white); }
   background: rgba(255, 255, 255, .035);
 }
 
-.modal-footer { border: 0; }
+.modal-footer {
+  border: 0;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: transparent;
+}
 .modal-title { color: var(--white); font-size: 17px; font-weight: 700; }
 .modal-body { color: var(--titanium); }
 .modal-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .2); }
