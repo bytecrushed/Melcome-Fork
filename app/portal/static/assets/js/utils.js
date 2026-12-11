@@ -138,14 +138,6 @@ export function staffByStatus(status) {
   return getBucket(status);
 }
 
-export function legendHTML(items) {
-  return `<div class="chart-legend">${items.map(item =>
-    `<span class="legend-item">
-       <span class="legend-swatch" style="background:${item.color}"></span>${item.label}
-     </span>`
-  ).join('')}</div>`;
-}
-
 export function parseUKDate(dateStr) {
   if (!dateStr) return null;
   

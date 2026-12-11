@@ -595,7 +595,7 @@ export async function exportAllStaff() {
     const date = new Date().toISOString().slice(0, 10);
     window.XLSX.writeFile(wb, `melcombe-staff-records-${date}.xlsx`);
   } catch (e) {
-    alert('Export failed: ' + e.message);
+    window.showToast?.('Export failed', e.message || 'Could not export staff records.', 'error');
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = origHTML; }
   }

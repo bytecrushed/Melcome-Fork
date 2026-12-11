@@ -15,23 +15,15 @@
 /* 5. Reusable UI components */
 @import './components.css';
 
-/* 6. Charts — shared between dashboard and performance */
-@import './charts.css';
-
-/* 7. Animations and skeleton loading */
+/* 6. Animations and skeleton loading */
 @import './animations.css';
 @import './skeletons.css';
 
-/* 8. Login screen */
+/* 7. Login screen */
 @import './login.css';
 
-/* 9. Success modal */
-@import './success-modal.css';
-
-/* 10. Page-specific styles */
-@import './pages/dashboard.css';
+/* 8. Page-specific styles */
 @import './pages/staff.css';
-@import './pages/performance.css';
 @import './pages/locations.css';
 @import './pages/notifications.css';
 @import './pages/shifts.css';

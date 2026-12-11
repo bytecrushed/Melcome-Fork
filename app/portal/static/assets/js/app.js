@@ -1,6 +1,4 @@
 import { API_BASE, API }                                        from './config.js';
-import { initCharts }                                          from './charts.js';
-import { renderDashboard }                                      from './pages/dashboard.js';
 import { showNavLoader, hideNavLoader }                        from './loader.js';
 import { createUser, createUserManual, downloadDocument,
          fetchStaffPage }                      from './api/staff-api.js';
@@ -25,21 +23,19 @@ import { renderNotifications, updateNotifBadge,
 import { fetchNotifications, sendNotification,
          getWsUrl }                           from './api/notifications-api.js';
 import { fetchUsersByName }                   from './api/staff-api.js';
-import { renderPerformance,
-         loadPerformanceYear }               from './pages/performance.js';
 import { initStaffPage, clearSearch,
          exportAllStaff }                      from './staff/staff-list.js';
 import { showStaffList, openStaffDetail }      from './staff/staff-detail.js';
 import { approveStaff, rejectStaff, approveField, rejectField } from './staff/staff-review.js';
 import { openSuspendModal, confirmSuspend,
          openCloseModal,   confirmClose,
-         openReinstateModal, confirmReinstate,
+         openReinstateModal,
          openActivateModal, confirmActivate,
          openEditStaffModal, saveEditStaff }                   from './staff/staff-detail.js';
 import { isLoggedIn, loginAsync, logout, getSession } from './auth.js';
 import { setForceLogoutHandler,
          getAccessToken, getRefreshToken, setTokens } from './api/client.js';
-import { closeSuccessModal, showConfirm, showSuccess } from './ui.js';
+import { showConfirm, showSuccess } from './ui.js';
 import { getSkeleton }                        from './skeletons.js';
 import { animateEntrance, animateCounters,
          lazyLoadImages, triggerPageTransition,
@@ -64,12 +60,10 @@ let _assignFiltered     = [];          // subset after client-side search
 
 /* ── Expose to inline onclick handlers in fetched HTML ────────── */
 window.navigate                = navigate;
-window.refreshDashboard        = renderDashboard;
 window.clearSearch             = clearSearch;
 window.closeModal              = closeModal;
 window.exportAllStaff          = exportAllStaff;
 window.filterAttendanceStatus  = filterAttendanceStatus;
-window.loadPerformanceYear     = loadPerformanceYear;
 window.showToast               = showToast;
 
 /* Wrap openModal so the create-shift modal auto-loads locations */
@@ -87,7 +81,6 @@ window.confirmSuspend     = confirmSuspend;
 window.openCloseModal     = openCloseModal;
 window.confirmClose       = confirmClose;
 window.openReinstateModal  = openReinstateModal;
-window.confirmReinstate    = confirmReinstate;
 window.openActivateModal   = openActivateModal;
 window.confirmActivate     = confirmActivate;
 window.openEditStaffModal  = openEditStaffModal;
@@ -1164,45 +1157,58 @@ window.revokeAssignment = function (btn, staffName, shiftName) {
 /* ════════════════════════════════════════════
    TOAST NOTIFICATION SYSTEM
 ════════════════════════════════════════════ */
-function showToast(title, body) {
+let toastDismissTimer;
+
+function showToast(title, body = '', variant = 'info') {
   let container = document.getElementById('toast-container');
   if (!container) {
     container = document.createElement('div');
     container.id = 'toast-container';
-    container.style.cssText = 'position:fixed;top:20px;right:20px;z-index:99999;display:flex;flex-direction:column;gap:10px;pointer-events:none';
+    container.className = 'toast-container';
+    container.setAttribute('aria-label', 'Notifications');
     document.body.appendChild(container);
   }
 
+  clearTimeout(toastDismissTimer);
+  container.replaceChildren();
+
   const toast = document.createElement('div');
-  toast.style.cssText = [
-    'background:#fff;border:1px solid var(--border);border-radius:12px',
-    'box-shadow:0 4px 20px rgba(0,0,0,.14);padding:14px 16px',
-    'min-width:300px;max-width:360px;pointer-events:auto',
-    'display:flex;gap:12px;align-items:flex-start',
-    'animation:toastIn .3s cubic-bezier(.34,1.56,.64,1) forwards',
-    'border-left:4px solid var(--g)'
-  ].join(';');
+  const toastVariant = ['success', 'warning', 'error'].includes(variant) ? variant : 'info';
+  toast.className = `toast-item toast-${toastVariant}`;
+  toast.setAttribute('role', toastVariant === 'error' ? 'alert' : 'status');
+  toast.setAttribute('aria-live', toastVariant === 'error' ? 'assertive' : 'polite');
 
-  toast.innerHTML = `
-    <div style="width:36px;height:36px;border-radius:50%;background:var(--g3);display:flex;align-items:center;justify-content:center;flex-shrink:0">
-      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#038992" stroke-width="1.5"><path d="M8 1.5a5 5 0 0 1 5 5v3l1 2H2l1-2V6.5a5 5 0 0 1 5-5z"/><path d="M6.5 13.5a1.5 1.5 0 0 0 3 0"/></svg>
-    </div>
-    <div style="flex:1;min-width:0">
-      <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px">${title}</div>
-      ${body ? `<div style="font-size:13px;color:var(--text-3);line-height:1.4">${body}</div>` : ''}
-    </div>
-    <button style="background:none;border:none;cursor:pointer;color:var(--text-3);padding:2px;flex-shrink:0"
-            onclick="this.closest('.toast-item').remove()">
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
-    </button>`;
-  toast.className = 'toast-item';
+  const icon = document.createElement('span');
+  icon.className = 'toast-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = toastVariant === 'success' ? '✓' : toastVariant === 'info' ? 'i' : '!';
+
+  const content = document.createElement('div');
+  content.className = 'toast-content';
+  const heading = document.createElement('strong');
+  heading.className = 'toast-title';
+  heading.textContent = title;
+  content.appendChild(heading);
+  if (body) {
+    const message = document.createElement('span');
+    message.className = 'toast-message';
+    message.textContent = body;
+    content.appendChild(message);
+  }
+
+  const close = document.createElement('button');
+  close.className = 'toast-close';
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Dismiss notification');
+  close.textContent = '×';
+  close.addEventListener('click', () => {
+    clearTimeout(toastDismissTimer);
+    toast.remove();
+  });
+
+  toast.append(icon, content, close);
   container.appendChild(toast);
-
-  /* auto-dismiss after 5s */
-  setTimeout(() => {
-    toast.style.animation = 'toastOut .25s ease forwards';
-    setTimeout(() => toast.remove(), 250);
-  }, 5000);
+  toastDismissTimer = setTimeout(() => toast.remove(), 4500);
 }
 
 /* ── Notification sound via Web Audio API ────────────────────── */
@@ -1286,7 +1292,7 @@ function connectNotifWebSocket(userId) {
         showToast(title, body);
 
         /* bump badge first so prependNotification reads the updated count */
-        const cur = parseInt(document.querySelector('.notif-badge')?.textContent || '0') || 0;
+        const cur = parseInt(document.querySelector('.nav-badge')?.textContent || '0') || 0;
         updateNotifBadge(cur + 1);
 
         /* prepend to notifications page if it is open */
@@ -1377,27 +1383,13 @@ window.downloadDoc = async function (field, userId) {
 };
 
 const PAGE_TITLES = {
-  dashboard:     'Dashboard',
   staff:         'Staff directory',
   shifts:        'Schedule',
   assignments:   'Assignments',
   attendance:    'Attendance',
-  performance:   'Performance',
   rota:          'Weekly rota',
   locations:     'Locations',
   notifications: 'Notifications'
-};
-
-const PAGE_SECTIONS = {
-  dashboard:     'Overview',
-  staff:         'People',
-  shifts:        'Operations · Schedule',
-  assignments:   'Operations · Staffing',
-  attendance:    'Operations · Monitoring',
-  performance:   'Operations · Insights',
-  rota:          'Operations · Schedule',
-  locations:     'Settings',
-  notifications: 'Settings'
 };
 
 const pageCache = {};
@@ -1406,6 +1398,7 @@ let _navGen = 0; // increments on every navigate; lets setTimeout callbacks chec
 async function navigate(page) {
   const legacyClockinLogs = page === 'clockin-logs';
   if (legacyClockinLogs) page = 'attendance';
+  if (page === 'dashboard') page = 'shifts';
 
   const gen = ++_navGen;
   /* persist current page in the URL hash so reload restores it */
@@ -1422,7 +1415,6 @@ async function navigate(page) {
   activeNavItem?.classList.add('active');
   activeNavItem?.setAttribute('aria-current', 'page');
   document.getElementById('page-title').textContent = PAGE_TITLES[page] || page;
-  document.getElementById('breadcrumb').textContent  = PAGE_SECTIONS[page] || '';
 
   const content       = document.getElementById('content');
   const isFirstVisit  = !pageCache[page];
@@ -1459,9 +1451,6 @@ async function navigate(page) {
 
   /* page-specific setup */
   switch (page) {
-    case 'dashboard':
-      renderDashboard();
-      break;
     case 'staff':
       initStaffPage();
       showStaffList();
@@ -1474,10 +1463,6 @@ async function navigate(page) {
       break;
     case 'attendance':
       renderAttendance(legacyClockinLogs ? 'location-exceptions' : 'attendance');
-      break;
-    case 'performance':
-      renderPerformance();
-      setTimeout(() => { if (_navGen === gen) initCharts(); }, 120);
       break;
     case 'rota':
       renderRotaPage();
@@ -1636,9 +1621,7 @@ async function loadModals() {
     'modal-add-location',
     'modal-confirm-suspend',
     'modal-confirm-close',
-    'modal-confirm-reinstate',
     'modal-confirm-generic',
-    'modal-success',
     'modal-edit-location',
     'modal-send-notification'
   ];
@@ -1719,87 +1702,6 @@ async function loadModals() {
   addRippleEffect();
 }
 
-/* ── Populate sidebar/topbar with real user data ─────────────── */
-function populateSidebar() {
-  const session = getSession();
-  if (!session) return;
-
-  const name     = session.full_name || 'Admin';
-  const role     = session.role
-    ? session.role.charAt(0).toUpperCase() + session.role.slice(1)
-    : 'Administrator';
-  const initials = name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-
-  const nameEl         = document.querySelector('.sidebar-user-name');
-  const roleEl         = document.querySelector('.sidebar-user-role');
-  const avatarEl       = document.querySelector('.sidebar-user-avatar');
-  const topbarAvatarEl = document.querySelector('.topbar-avatar');
-
-  if (nameEl)         nameEl.textContent         = name;
-  if (roleEl)         roleEl.textContent          = role;
-  if (avatarEl)       avatarEl.textContent        = initials;
-  if (topbarAvatarEl) topbarAvatarEl.textContent  = initials;
-
-  /* ── Timezone & live-clock widget ─────────────────────────── */
-  const tz       = Intl.DateTimeFormat().resolvedOptions().timeZone; // e.g. "America/New_York"
-  const timeEl   = document.getElementById('sidebar-tz-time');
-  const zoneEl   = document.getElementById('sidebar-tz-zone');
-
-  function formatTZLabel(ianaZone) {
-    /* "America/New_York" → "New York" */
-    const city = (ianaZone.split('/').pop() || ianaZone).replace(/_/g, ' ');
-    const now   = new Date();
-    const offset = now.toLocaleString('en-US', { timeZone: ianaZone, timeZoneName: 'short' })
-                       .match(/[A-Z]{2,5}[+-]?\d*$/)?.[0] || '';
-    return { city, offset };
-  }
-
-  function tickClock() {
-    if (!timeEl) return;
-    const now = new Date();
-    timeEl.textContent = now.toLocaleTimeString('en-US', {
-      hour: '2-digit', minute: '2-digit', hour12: true, timeZone: tz
-    });
-  }
-
-  /* Show timezone name immediately */
-  if (zoneEl) {
-    const { city, offset } = formatTZLabel(tz);
-    zoneEl.textContent = `${city}${offset ? ' · ' + offset : ''}`;
-  }
-
-  tickClock();
-  /* Tick every minute, aligned to the next full minute */
-  const msUntilNextMinute = (60 - new Date().getSeconds()) * 1000 - new Date().getMilliseconds();
-  setTimeout(() => {
-    tickClock();
-    setInterval(tickClock, 60_000);
-  }, msUntilNextMinute);
-
-  /* Attempt reverse-geocode to get real city/country using browser geolocation */
-  if (navigator.geolocation && zoneEl) {
-    navigator.geolocation.getCurrentPosition(
-      async pos => {
-        try {
-          const { latitude: lat, longitude: lon } = pos.coords;
-          const r = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`,
-            { headers: { 'Accept-Language': 'en' } }
-          );
-          if (!r.ok) return;
-          const data = await r.json();
-          const city    = data.address?.city || data.address?.town || data.address?.village || data.address?.county || '';
-          const country = data.address?.country || '';
-          const { offset } = formatTZLabel(tz);
-          if (city && zoneEl) zoneEl.textContent = `${city}, ${country}${offset ? ' · ' + offset : ''}`;
-        } catch { /* silent — keep the timezone name */ }
-      },
-      () => { /* permission denied — timezone name is already shown */ },
-      { timeout: 8000 }
-    );
-  }
-}
-
 /* ── Auth ─────────────────────────────────────────────────────── */
 function showPortal() {
   const loginScreen = document.getElementById('login-screen');
@@ -1845,7 +1747,6 @@ function wireLoginForm() {
     try {
       await loginAsync(emailEl.value, passEl.value);
       showPortal();
-      populateSidebar();
       await initPortal();
     } catch (e) {
       const msg = (e instanceof TypeError)
@@ -1878,7 +1779,6 @@ function wireLoginForm() {
 
 function wireLogoutButtons() {
   document.getElementById('sidebar-logout')?.addEventListener('click', handleLogout);
-  document.getElementById('topbar-logout')?.addEventListener('click', handleLogout);
 }
 
 /* ── Global topbar search ────────────────────────────────────── */
@@ -2026,13 +1926,10 @@ async function initPortal() {
     el.addEventListener('click', () => navigate(el.dataset.page));
   });
 
-  document.getElementById('notif-bell')
-    ?.addEventListener('click', () => navigate('notifications'));
-
-  /* restore page from URL hash, fall back to dashboard */
+  /* Restore the selected page, defaulting to Schedule. */
   const VALID_PAGES = new Set(Object.keys(PAGE_TITLES));
   const hashPage = window.location.hash.slice(1);
-  await navigate(VALID_PAGES.has(hashPage) || hashPage === 'clockin-logs' ? hashPage : 'dashboard');
+  await navigate(VALID_PAGES.has(hashPage) || hashPage === 'clockin-logs' || hashPage === 'dashboard' ? hashPage : 'shifts');
 
   /* ── Global topbar search ───────────────────────────────────── */
   wireGlobalSearch();
@@ -2103,7 +2000,6 @@ async function initApp() {
 
   if (isLoggedIn()) {
     showPortal();
-    populateSidebar();
     await initPortal();
   } else {
     showLogin();

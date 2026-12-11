@@ -68,7 +68,7 @@ export function animateEntrance() {
   addRippleEffect();
 }
 
-/* ── Stat counter (dashboard) ─────────────────────────────────── */
+/* ── Stat counter ─────────────────────────────────────────────── */
 export function animateCounters() {
   document.querySelectorAll('.stat-value').forEach(el => {
     const raw    = el.textContent.trim();

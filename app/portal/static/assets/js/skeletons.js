@@ -3,17 +3,6 @@
    Shows while page partial is being fetched (first visit only)
    ============================================================ */
 
-function skStatCard() {
-  return `<div class="sk-stat-card">
-    <div class="sk sk-icon"></div>
-    <div style="flex:1">
-      <div class="sk sk-text-sm" style="width:60%;margin-bottom:10px"></div>
-      <div class="sk sk-title" style="width:40%;margin-bottom:8px"></div>
-      <div class="sk sk-text-sm" style="width:55%"></div>
-    </div>
-  </div>`;
-}
-
 function skTableRow(cols = 4) {
   const cells = Array.from({ length: cols }, (_, i) =>
     `<div class="sk sk-text" style="flex:${i === 0 ? 2 : 1}"></div>`
@@ -42,18 +31,6 @@ function skTableCard(rows = 5, cols = 4) {
   </div>`;
 }
 
-function skChartCard(tall = false) {
-  return `<div class="sk-card">
-    <div class="sk-card-header">
-      <div>
-        <div class="sk sk-title" style="width:180px;margin-bottom:8px"></div>
-        <div class="sk sk-subtitle" style="width:120px"></div>
-      </div>
-    </div>
-    <div class="sk sk-bar" style="width:100%;height:${tall ? 270 : 230}px;border-radius:10px"></div>
-  </div>`;
-}
-
 function skStaffCard() {
   return `<div class="sk-staff-card">
     <div class="sk sk-avatar sk-avatar-lg"></div>
@@ -74,6 +51,16 @@ function skNotifItem() {
   </div>`;
 }
 
+function skStatCard() {
+  return `<div class="sk-stat-card">
+    <div class="sk sk-icon"></div>
+    <div style="flex:1">
+      <div class="sk sk-text-sm" style="width:60%;margin-bottom:10px"></div>
+      <div class="sk sk-title" style="width:45%"></div>
+    </div>
+  </div>`;
+}
+
 function skLocCard() {
   return `<div class="sk-loc-card">
     <div class="sk sk-icon" style="flex-shrink:0;border-radius:12px"></div>
@@ -90,19 +77,6 @@ function skLocCard() {
 }
 
 /* ── Per-page skeleton layouts ────────────────────────────────── */
-
-function skDashboard() {
-  return `
-    <div class="stat-grid">
-      ${skStatCard()}${skStatCard()}${skStatCard()}${skStatCard()}
-    </div>
-    <div class="two-col">
-      ${skChartCard()} ${skChartCard()}
-    </div>
-    <div class="two-col">
-      ${skChartCard(true)} ${skTableCard(4, 2)}
-    </div>`;
-}
 
 function skStaff() {
   return `<div class="sk-card">
@@ -131,35 +105,6 @@ function skAttendance()  {
     ${skStatCard()}${skStatCard()}${skStatCard()}
   </div>
   ${skTableCard(5, 5)}`;
-}
-
-function skPerformance() {
-  return `<div class="two-col" style="margin-bottom:18px">
-    ${skChartCard(true)} ${skChartCard(true)}
-  </div>
-  <div class="two-col">
-    <div class="sk-card">
-      <div class="sk-card-header">
-        <div class="sk sk-title" style="width:160px"></div>
-      </div>
-      ${Array.from({ length: 5 }, () => `
-        <div class="sk-table-row">
-          <div class="sk sk-avatar sk-avatar-sm"></div>
-          <div class="sk sk-text" style="flex:1"></div>
-          <div class="sk sk-text" style="width:44px"></div>
-        </div>`).join('')}
-    </div>
-    <div class="sk-card">
-      <div class="sk-card-header">
-        <div class="sk sk-title" style="width:180px"></div>
-      </div>
-      ${Array.from({ length: 5 }, () => `
-        <div style="margin-bottom:14px">
-          <div class="sk sk-text" style="width:55%;margin-bottom:7px"></div>
-          <div class="sk sk-bar" style="width:100%"></div>
-        </div>`).join('')}
-    </div>
-  </div>`;
 }
 
 function skLocations() {
@@ -193,12 +138,10 @@ function skNotifications() {
 
 export function getSkeleton(page) {
   switch (page) {
-    case 'dashboard':     return skDashboard();
     case 'staff':         return skStaff();
     case 'shifts':        return skShifts();
     case 'assignments':   return skAssignments();
     case 'attendance':    return skAttendance();
-    case 'performance':   return skPerformance();
     case 'locations':     return skLocations();
     case 'notifications': return skNotifications();
     default:              return `<div class="sk-card"><div class="sk sk-title" style="width:200px"></div></div>`;

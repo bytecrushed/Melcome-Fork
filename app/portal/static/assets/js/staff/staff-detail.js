@@ -994,22 +994,27 @@ export async function confirmActivate(id) {
 
 /* ── Reinstate modal ──────────────────────────────────────────── */
 export function openReinstateModal(id) {
-  _actionStaffId = id;
   const s = getById(id);
   if (!s) return;
-  document.getElementById('reinstate-staff-name').textContent = s.full_name || s.email;
-  openModal('modal-confirm-reinstate');
+  const name = s.full_name || s.email || 'this staff member';
+  showConfirm({
+    title: 'Reinstate staff member?',
+    message: `Restore ${name} to active status?`,
+    detail: 'They will be eligible for new shift assignments.',
+    confirmLabel: 'Reinstate',
+    variant: 'primary',
+    onConfirm: () => confirmReinstate(id)
+  });
 }
 
-export async function confirmReinstate() {
-  const s = getById(_actionStaffId);
+export async function confirmReinstate(id) {
+  const s = getById(id);
   if (!s) return;
   try {
     await updateStaffStatus(s.id, 'active', 'reinstated');
     s.profile_status = 'active';
     s.is_active      = true;
     delete s.suspension_reason;
-    closeModal('modal-confirm-reinstate');
     showSuccess(
       'Staff member reinstated',
       `${s.full_name} has been reactivated and can be assigned to shifts again.`,

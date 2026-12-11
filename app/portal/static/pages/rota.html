@@ -38,7 +38,7 @@
 
 
 <!-- ── BUILDER VIEW ───────────────────────────── -->
-<div id="rota-builder-view" style="display:none; position:absolute; inset:0; flex-direction:column; background:#f0efeb; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif; font-size:14px; color:#1a1a18;">
+<div id="rota-builder-view" style="display:none; position:absolute; inset:0; flex-direction:column; overflow:hidden; font-size:14px;">
 
   <!-- Builder header -->
   <header class="rb-app-header">
@@ -170,7 +170,7 @@
 
 <!-- ── CREATE ROTA MODAL ─────────────────────── -->
 <div class="modal-backdrop" id="modal-create-rota" role="dialog" aria-modal="true" aria-labelledby="modal-create-rota-title">
-  <div class="modal" style="width:440px">
+  <div class="modal modal--compact">
     <div class="modal-header">
       <span class="modal-title" id="modal-create-rota-title">Create new rota</span>
       <button class="close-btn" onclick="window.closeModal('modal-create-rota')" aria-label="Close">
