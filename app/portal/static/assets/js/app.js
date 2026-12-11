@@ -1406,7 +1406,7 @@ async function navigate(page) {
     window.history.replaceState(null, '', `#${page}`);
   }
 
-  /* update sidebar + topbar immediately */
+  /* update the active topbar section immediately */
   document.querySelectorAll('.nav-item').forEach(el => {
     el.classList.remove('active');
     el.removeAttribute('aria-current');
@@ -1778,7 +1778,7 @@ function wireLoginForm() {
 }
 
 function wireLogoutButtons() {
-  document.getElementById('sidebar-logout')?.addEventListener('click', handleLogout);
+  document.getElementById('portal-logout')?.addEventListener('click', handleLogout);
 }
 
 /* ── Global topbar search ────────────────────────────────────── */
@@ -1886,41 +1886,8 @@ function wireGlobalSearch() {
   document.addEventListener('click', e => { if (!wrap.contains(e.target)) close(); });
 }
 
-function initSidebarToggle() {
-  const portal = document.querySelector('.portal');
-  const button = document.getElementById('sidebar-collapse');
-  if (!portal || !button || button.dataset.sidebarToggleBound === 'true') return;
-  button.dataset.sidebarToggleBound = 'true';
-
-  const applyState = collapsed => {
-    portal.classList.toggle('sidebar-collapsed', collapsed);
-    button.setAttribute('aria-expanded', String(!collapsed));
-    button.setAttribute('aria-label', collapsed ? 'Expand navigation' : 'Collapse navigation');
-    button.title = collapsed ? 'Expand navigation' : 'Collapse navigation';
-  };
-
-  let collapsed = false;
-  try {
-    collapsed = window.localStorage.getItem('portal-sidebar-collapsed') === 'true';
-  } catch (error) {
-    console.warn('Could not restore the sidebar preference.', error);
-  }
-  applyState(collapsed);
-
-  button.addEventListener('click', () => {
-    collapsed = !portal.classList.contains('sidebar-collapsed');
-    applyState(collapsed);
-    try {
-      window.localStorage.setItem('portal-sidebar-collapsed', String(collapsed));
-    } catch (error) {
-      console.warn('Could not save the sidebar preference.', error);
-    }
-  });
-}
-
 async function initPortal() {
   await loadModals();
-  initSidebarToggle();
 
   document.querySelectorAll('.nav-item[data-page]').forEach(el => {
     el.addEventListener('click', () => navigate(el.dataset.page));

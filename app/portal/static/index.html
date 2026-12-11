@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Melcombe Security – Staff Portal</title>
-  <link rel="icon" type="image/png" href="assets/images/logo-with-background.jpeg">
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
   <link rel="stylesheet" href="/public/brand.css">
   <link rel="stylesheet" href="assets/css/main.css">
 </head>
@@ -22,7 +22,7 @@
 ═══════════════════════════════════════ -->
 <div id="mobile-warning">
   <div class="mw-icon">
-    <img src="assets/images/logo-without-background.png" alt="Melcombe Security" style="width:40px;height:40px;object-fit:contain">
+    <img src="/public/logo.svg" alt="Melcombe Security" style="width:40px;height:40px;object-fit:contain">
   </div>
   <div class="mw-brand">Melcombe Security</div>
   <svg class="mw-laptop" width="80" height="56" viewBox="0 0 80 56" fill="none">
@@ -43,7 +43,7 @@
 
     <!-- Brand header -->
     <div class="login-brand">
-      <img src="assets/images/logo-without-background.png" alt="Melcombe Security" class="login-brand-logo">
+      <img src="/public/logo.svg" alt="Melcombe Security" class="login-brand-logo">
       <div class="login-brand-text">
         <div class="login-brand-name">Melcombe Security</div>
         <div class="login-brand-sub">Staff Management Portal</div>
@@ -95,26 +95,12 @@
 ═══════════════════════════════════════ -->
 <div class="portal">
 
-  <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <div class="sidebar-logo">
-      <div class="sidebar-logo-icon">
-        <img src="assets/images/logo-without-background.png" alt="Melcombe Security" style="width:24px;height:24px;object-fit:contain">
-      </div>
-      <div style="min-width:0;flex:1">
-        <div class="brand">Melcombe Security</div>
-        <div class="brand-sub">Staff Management Portal</div>
-      </div>
-      <button class="sidebar-collapse-btn" id="sidebar-collapse" type="button"
-              aria-controls="portal-nav" aria-expanded="true" aria-label="Collapse navigation"
-              title="Collapse navigation">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M10 3L5 8l5 5"/><path d="M14 3v10"/>
-        </svg>
-      </button>
+  <header class="topbar">
+    <div class="portal-brand">
+      <img src="/public/logo.svg" alt="" width="32" height="32">
+      <span>Melcombe Security</span>
     </div>
-
-    <nav id="portal-nav" aria-label="Portal sections">
+    <nav class="portal-nav" id="portal-nav" aria-label="Portal sections">
       <button type="button" class="nav-item" data-page="staff" title="Staff">
         <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
         <span class="nav-text">Staff</span>
@@ -141,9 +127,14 @@
         <span class="nav-badge"></span>
       </button>
     </nav>
-
-    <div class="sidebar-user">
-      <button class="logout-btn" id="sidebar-logout" title="Sign out" aria-label="Sign out">
+    <div class="topbar-right">
+      <div class="page-title" id="page-title">Schedule</div>
+      <div class="topbar-search" id="global-search-wrap">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M11 11l3 3"/></svg>
+        <input type="text" id="global-search-input" placeholder="Search staff, locations..." autocomplete="off">
+        <div id="global-search-dropdown"></div>
+      </div>
+      <button class="logout-btn" id="portal-logout" title="Sign out" aria-label="Sign out">
         <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
           <path d="M6 2H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>
           <path d="M11 11l3-3-3-3M14 8H6"/>
@@ -151,26 +142,11 @@
         <span>Sign out</span>
       </button>
     </div>
-  </aside>
+  </header>
 
-  <!-- MAIN -->
-  <div class="main">
-    <header class="topbar">
-      <div class="topbar-left">
-        <div class="page-title" id="page-title">Schedule</div>
-      </div>
-      <div class="topbar-right">
-        <div class="topbar-search" id="global-search-wrap" style="position:relative">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M11 11l3 3"/></svg>
-          <input type="text" id="global-search-input" placeholder="Search staff, locations..." autocomplete="off">
-          <div id="global-search-dropdown"></div>
-        </div>
-      </div>
-    </header>
-
-    <!-- Page content injected here by navigate() -->
-    <main class="content" id="content"></main>
-  </div>
+  <main class="main">
+    <div class="content" id="content"></div>
+  </main>
 
 </div>
 

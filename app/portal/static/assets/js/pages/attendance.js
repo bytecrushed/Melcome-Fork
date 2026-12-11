@@ -167,21 +167,6 @@ function renderDateTabs() {
   requestAnimationFrame(scrollActiveTabIntoView);
 }
 
-/* ── Stats ────────────────────────────────────────────────────── */
-function renderStats() {
-  const counts = { completed: 0, ongoing: 0, 'pending-clockin': 0, 'never-clocked-in': 0, 'never-clocked-out': 0 };
-  for (const r of _allRecords) {
-    const s = derivedStatus(r);
-    if (s in counts) counts[s]++;
-  }
-  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-  set('att-stat-completed',        counts['completed']);
-  set('att-stat-ongoing',          counts['ongoing']);
-  set('att-stat-pending',          counts['pending-clockin']);
-  set('att-stat-never-clocked-in', counts['never-clocked-in']);
-  set('att-stat-never-clocked-out',counts['never-clocked-out']);
-}
-
 /* ── Filters ──────────────────────────────────────────────────── */
 function applyFilters() {
   const q = _searchQ.toLowerCase();
@@ -345,7 +330,6 @@ async function fetchAndRender(dateStr) {
     else { console.error('[attendance] unexpected response shape:', data); _allRecords = []; }
     _searchQ      = document.getElementById('attendance-search')?.value.trim() || '';
     _statusFilter = document.getElementById('attendance-status-filter')?.value || 'all';
-    renderStats();
     applyFilters();
   } catch (e) {
     tbody.innerHTML = `
@@ -360,65 +344,10 @@ async function fetchAndRender(dateStr) {
   }
 }
 
-/* ── Inject stats + table card HTML from JS ───────────────────── */
+/* ── Inject the attendance table card ─────────────────────────── */
 function renderPageShell() {
-  const statsWrap = document.getElementById('att-stats-wrap');
   const cardWrap  = document.getElementById('att-card-wrap');
-  if (!statsWrap || !cardWrap) return;
-
-  statsWrap.innerHTML = `
-    <div class="stat-grid" style="margin-bottom:20px;grid-template-columns:repeat(5,1fr)">
-      <div class="stat-card">
-        <div class="stat-icon green">
-          <svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="#038992" stroke-width="1.5"><path d="M4 10l4 4 8-8"/></svg>
-        </div>
-        <div class="stat-body">
-          <div class="stat-label">Completed</div>
-          <div class="stat-value" id="att-stat-completed">—</div>
-          <div class="stat-sub">clocked in &amp; out</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon amber">
-          <svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="#f59f00" stroke-width="1.5"><circle cx="10" cy="10" r="7.5"/><path d="M10 5v5l3 2.5"/></svg>
-        </div>
-        <div class="stat-body">
-          <div class="stat-label">Ongoing</div>
-          <div class="stat-value" id="att-stat-ongoing">—</div>
-          <div class="stat-sub">clocked in, active</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon" style="background:var(--g3)">
-          <svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="var(--g)" stroke-width="1.5"><circle cx="10" cy="10" r="7.5"/><path d="M10 7v3l2 2"/></svg>
-        </div>
-        <div class="stat-body">
-          <div class="stat-label">Pending clock-in</div>
-          <div class="stat-value" id="att-stat-pending">—</div>
-          <div class="stat-sub">assigned, not clocked in</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon" style="background:#fff0f0">
-          <svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="#e53e3e" stroke-width="1.5"><circle cx="10" cy="10" r="7.5"/><path d="M7 10h6M10 7v6"/></svg>
-        </div>
-        <div class="stat-body">
-          <div class="stat-label">No show</div>
-          <div class="stat-value" id="att-stat-never-clocked-in">—</div>
-          <div class="stat-sub">past shift, no clock data</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon amber">
-          <svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="#f59f00" stroke-width="1.5"><circle cx="10" cy="10" r="7.5"/><path d="M10 5v5l3 2.5M7 14l6-8"/></svg>
-        </div>
-        <div class="stat-body">
-          <div class="stat-label">Missed clock out</div>
-          <div class="stat-value" id="att-stat-never-clocked-out">—</div>
-          <div class="stat-sub">past shift, no clock-out</div>
-        </div>
-      </div>
-    </div>`;
+  if (!cardWrap) return;
 
   cardWrap.innerHTML = `
     <div class="card">

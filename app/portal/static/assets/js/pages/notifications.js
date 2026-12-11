@@ -5,7 +5,7 @@ import { showSuccess }                       from '../ui.js';
 
 let _page = 1;
 
-/* ── Update bell badge count in sidebar + topbar ─────────────── */
+/* ── Update topbar notification badge ─────────────────────────── */
 export function updateNotifBadge(count) {
   const badges = document.querySelectorAll('.nav-badge, .notif-badge');
   badges.forEach(b => {
