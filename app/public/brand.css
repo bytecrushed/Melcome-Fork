@@ -1,6 +1,11 @@
+/* ==========================================================================
+   MELCOMBE SECURITY — LIGHT BRAND SYSTEM
+   Clean surfaces, restrained teal accents, and readable typography.
+   ========================================================================== */
+
 @font-face {
   font-family: "Satoshi";
-  src: url("/public/fonts/Satoshi-Light.ttf") format("truetype");
+  src: url("/fonts/Satoshi-Light.ttf") format("truetype");
   font-weight: 300;
   font-style: normal;
   font-display: swap;
@@ -8,7 +13,7 @@
 
 @font-face {
   font-family: "Satoshi";
-  src: url("/public/fonts/Satoshi-Regular.ttf") format("truetype");
+  src: url("/fonts/Satoshi-Regular.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -16,7 +21,7 @@
 
 @font-face {
   font-family: "Satoshi";
-  src: url("/public/fonts/Satoshi-Medium.ttf") format("truetype");
+  src: url("/fonts/Satoshi-Medium.ttf") format("truetype");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -24,7 +29,7 @@
 
 @font-face {
   font-family: "Satoshi";
-  src: url("/public/fonts/Satoshi-Bold.ttf") format("truetype");
+  src: url("/fonts/Satoshi-Bold.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -32,60 +37,61 @@
 
 @font-face {
   font-family: "Satoshi";
-  src: url("/public/fonts/Satoshi-Black.ttf") format("truetype");
+  src: url("/fonts/Satoshi-Black.ttf") format("truetype");
   font-weight: 900;
   font-style: normal;
   font-display: swap;
 }
 
 :root {
-  --accent: #038992;
-  --accent-bright: #05a8b3;
-  --accent-soft: rgba(3, 137, 146, 0.14);
-  --accent-rim: rgba(3, 137, 146, 0.92);
+  color-scheme: light;
 
-  --bg-deep: #060606;
-  --bg-elevated: #0d0d0d;
-  --white: #ffffff;
-  --titanium: #d4d4d4;
-  --muted: #9a9a9a;
-  --subtle: #666666;
+  --accent: #087f86;
+  --accent-bright: #0799a1;
+  --accent-soft: #e6f4f4;
+  --accent-rim: #b8dddd;
 
-  --container-bg: linear-gradient(180deg, rgba(26, 26, 26, 0.48) 0%, rgba(13, 13, 13, 0.62) 100%);
-  --container-bg-strong: linear-gradient(180deg, rgba(22, 22, 22, 0.68) 0%, rgba(10, 10, 10, 0.82) 100%);
-  --container-blur: 18px;
-  --container-border: none;
-  --container-pill-bg: var(--container-bg);
+  --bg-deep: #f7f9fa;
+  --bg-elevated: #ffffff;
+  --white: #172326;
+  --titanium: #354448;
+  --muted: #647276;
+  --subtle: #899599;
 
-  --depth-color: rgba(255, 255, 255, 0.7);
-  --container-shadow: inset 0 0 4px var(--depth-color);
-  --container-shadow-accent: var(--container-shadow);
-  --container-pill-shadow: var(--container-shadow);
+  --container-bg: #ffffff;
+  --container-bg-strong: #ffffff;
+  --container-blur: 0px;
+  --container-border: 1px solid #e5ebed;
+  --container-pill-bg: #f2f6f6;
 
-  --radius-card: 18px;
-  --radius-row: 14px;
-  --radius-hero: 28px;
+  --depth-color: transparent;
+  --container-shadow: 0 2px 8px rgba(24, 45, 49, 0.04);
+  --container-shadow-accent: 0 4px 14px rgba(8, 127, 134, 0.10);
+  --container-pill-shadow: none;
+
+  --radius-card: 16px;
+  --radius-row: 12px;
+  --radius-hero: 22px;
   --radius-pill: 9999px;
   --radius-circle: 50%;
-  --font-sans: "Satoshi", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
 
+  --font-sans: "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-smooth: cubic-bezier(0.65, 0, 0.35, 1);
-  --max-w: 1320px;
+
+  --max-w: 1200px;
   --gutter: 1rem;
 }
 
 @media (min-width: 640px) {
   :root {
     --gutter: 1.5rem;
-    --radius-card: 22px;
+    --radius-card: 18px;
   }
 }
 
-@media (min-width: 860px) {
-  :root { --container-blur: 24px; }
-}
-
 @media (min-width: 1080px) {
-  :root { --gutter: clamp(2rem, 4vw, 3rem); }
+  :root {
+    --gutter: clamp(2rem, 4vw, 3rem);
+  }
 }
