@@ -1,4 +1,6 @@
 .ops-workflow-tabs {
+  position: relative;
+  isolation: isolate;
   display: flex;
   width: fit-content;
   max-width: 100%;
@@ -15,6 +17,8 @@
 .ops-workflow-tabs::-webkit-scrollbar { display: none; }
 
 .ops-workflow-tab {
+  position: relative;
+  z-index: 1;
   flex: 0 0 auto;
   padding: 8px 14px;
   border: 0;
@@ -26,14 +30,31 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  transition: color .18s ease, transform .18s ease;
 }
 
 .ops-workflow-tab:hover { color: var(--g); }
+.ops-workflow-tab:active { transform: scale(.985); }
+.ops-workflow-tab:focus-visible { outline: 2px solid var(--g); outline-offset: 2px; }
 
 .ops-workflow-tab.active {
   background: #fff;
   color: var(--g);
   box-shadow: 0 1px 4px rgba(0, 40, 40, .12);
+}
+
+.ops-workflow-indicator {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 40, 40, .12);
+  pointer-events: none;
+  transition: transform .24s cubic-bezier(.16, 1, .3, 1),
+              width .24s cubic-bezier(.16, 1, .3, 1);
 }
 
 .assignments-header {

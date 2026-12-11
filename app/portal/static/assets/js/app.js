@@ -1,5 +1,4 @@
 import { API_BASE, API }                                        from './config.js';
-import { showNavLoader, hideNavLoader }                        from './loader.js';
 import { createUser, createUserManual, downloadDocument,
          fetchStaffPage }                      from './api/staff-api.js';
 import { openModal, closeModal, parseUKDate, convertLocalToUKISO }                   from './utils.js';
@@ -39,7 +38,7 @@ import { showConfirm, showSuccess } from './ui.js';
 import { getSkeleton }                        from './skeletons.js';
 import { animateEntrance, animateCounters,
          lazyLoadImages, triggerPageTransition,
-         addRippleEffect }                    from './animations.js';
+         addRippleEffect, animateWorkflowTabSliders } from './animations.js';
 import { renderRotaPage }                     from './pages/rota.js';
 
 /* ── Shift modal — cached locations ───────────────────────────── */
@@ -1179,9 +1178,8 @@ async function navigate(page) {
   const content       = document.getElementById('content');
   const isFirstVisit  = !pageCache[page];
 
-  /* show nav loader + skeleton on first visit */
+  /* show a skeleton on first visit */
   if (isFirstVisit) {
-    showNavLoader();
     content.innerHTML = getSkeleton(page);
     triggerPageTransition(content);
   }
@@ -1194,7 +1192,6 @@ async function navigate(page) {
       pageCache[page] = await res.text();
     }
   } catch (e) {
-    hideNavLoader();
     content.innerHTML =
       `<div style="padding:60px;text-align:center;color:var(--text-3)">Failed to load page — ${e.message}</div>`;
     return;
@@ -1207,7 +1204,6 @@ async function navigate(page) {
   content.style.flexDirection = '';
   content.innerHTML = pageCache[page];
   triggerPageTransition(content);
-  hideNavLoader();
 
   /* page-specific setup */
   switch (page) {
@@ -1234,6 +1230,8 @@ async function navigate(page) {
       renderNotifications();
       break;
   }
+
+  animateWorkflowTabSliders(content);
 
   /* run entrance animations and lazy load images */
   requestAnimationFrame(() => {

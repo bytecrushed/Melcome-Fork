@@ -5,6 +5,7 @@ import { fetchStaffPage, fetchPendingStaff,
 import { setBucket, getBucket,
          getBucketMeta, hasBucket }          from '../store/staff-store.js';
 import { buildPagination }                   from '../utils.js';
+import { animateWorkflowTabSlider }           from '../animations.js';
 import { openStaffDetail,
          normaliseFullProfile }              from './staff-detail.js';
 
@@ -52,6 +53,7 @@ export function renderStaffTabs() {
       </span>
     </button>`;
   }).join('');
+  animateWorkflowTabSlider(bar);
 
   bar.querySelectorAll('.staff-tab').forEach(btn => {
     btn.addEventListener('click', () => {

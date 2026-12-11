@@ -284,21 +284,8 @@ section[id] {
 }
 
 /* ==========================================================================
-   SCROLL PROGRESS, PAGE CURTAIN & REVEALS
+   PAGE CURTAIN & REVEALS
    ========================================================================== */
-
-.scroll-progress {
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 2px;
-  width: 100%;
-  z-index: 1000;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left;
-  pointer-events: none;
-}
 
 .page-curtain {
   position: fixed;

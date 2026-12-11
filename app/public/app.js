@@ -42,7 +42,6 @@
 
   /* 3. Mobile-Tuned Scroll Parallax, Window-Parallax & Scroll-Scale */
   const header = document.getElementById("site-header");
-  const progressBar = document.getElementById("scroll-progress");
   const navLinks = Array.from(document.querySelectorAll(".primary-nav .nav-link"));
   const sections = navLinks
     .map((l) => {
@@ -69,12 +68,6 @@
     const vh = window.innerHeight;
     const vw = window.innerWidth;
     const isDesktop = vw >= 860;
-    const maxScroll = Math.max(1, docEl.scrollHeight - vh);
-
-    if (progressBar) {
-      progressBar.style.transform = `scaleX(${(scrollY / maxScroll).toFixed(4)})`;
-    }
-
     if (header) {
       header.classList.toggle("is-scrolled", scrollY > 20);
     }

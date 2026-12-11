@@ -1,6 +1,7 @@
 import { fetchAttendanceByDate } from '../api/attendance-api.js';
 import { API_BASE } from '../config.js';
 import { parseUKDate } from '../utils.js';
+import { animateWorkflowTabSlider } from '../animations.js';
 import { initLocationFailures } from './location-failures.js';
 
 const DAY_NAMES   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -429,6 +430,7 @@ export function showAttendanceView(view) {
     button.classList.toggle('active', active);
     button.setAttribute('aria-selected', String(active));
   });
+  animateWorkflowTabSlider(document.querySelector('.ops-workflow-tabs[aria-label="Attendance views"]'));
 
   if (showExceptions) {
     if (!_locationFailuresInitialized) {

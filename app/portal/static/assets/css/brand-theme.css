@@ -483,7 +483,12 @@ select option { background: var(--bg-elevated); color: var(--white); }
 }
 
 .ops-workflow-tab:hover { color: var(--white); }
-.ops-workflow-tab.active { background: var(--accent-soft); box-shadow: var(--container-pill-shadow); color: var(--white); }
+.ops-workflow-tab.active { background: transparent; box-shadow: none; color: var(--white); }
+.ops-workflow-indicator {
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  box-shadow: var(--container-pill-shadow);
+}
 
 #staff-search-banner {
   border: 0 !important;

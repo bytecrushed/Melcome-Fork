@@ -1,5 +1,4 @@
 import { API_BASE, API } from '../config.js';
-import { apiLoadStart, apiLoadEnd } from '../loader.js';
 
 const ACCESS_KEY  = 'melcombe_access_token';
 const REFRESH_KEY = 'melcombe_refresh_token';
@@ -63,35 +62,30 @@ export async function apiFetch(path, options = {}) {
     ...(options.headers ?? {}),
   });
 
-  apiLoadStart();
-  try {
-    let res = await fetch(`${API_BASE}${path}`, {
-      ...options,
-      headers: makeHeaders()
-    });
+  let res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: makeHeaders()
+  });
 
-    /* 401 — try refresh once then retry */
-    if (res.status === 401) {
-      const ok = await tryRefresh();
-      if (ok) {
-        res = await fetch(`${API_BASE}${path}`, {
-          ...options,
-          headers: makeHeaders()
-        });
-      } else {
-        forceLogout();
-        throw new Error('Session expired. Please sign in again.');
-      }
-    }
-
-    /* 403 — access denied / token blacklisted, kick to login */
-    if (res.status === 403) {
+  /* 401 — try refresh once then retry */
+  if (res.status === 401) {
+    const ok = await tryRefresh();
+    if (ok) {
+      res = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers: makeHeaders()
+      });
+    } else {
       forceLogout();
-      throw new Error('Access denied. Please sign in again.');
+      throw new Error('Session expired. Please sign in again.');
     }
-
-    return res;
-  } finally {
-    apiLoadEnd();
   }
+
+  /* 403 — access denied / token blacklisted, kick to login */
+  if (res.status === 403) {
+    forceLogout();
+    throw new Error('Access denied. Please sign in again.');
+  }
+
+  return res;
 }

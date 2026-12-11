@@ -2,7 +2,7 @@
    KEYFRAMES
 ═══════════════════════════════════════════ */
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(16px); }
+  from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
@@ -51,20 +51,20 @@
 ═══════════════════════════════════════════ */
 .anim-card {
   opacity: 0;
-  animation: fadeInUp .38s ease forwards;
-  animation-delay: calc(var(--i, 0) * 55ms);
+  animation: fadeInUp .28s ease forwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 24ms);
 }
 
 .anim-row {
   opacity: 0;
-  animation: fadeInUp .3s ease forwards;
-  animation-delay: calc(var(--i, 0) * 40ms);
+  animation: fadeInUp .22s ease forwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 18ms);
 }
 
 .anim-fade {
   opacity: 0;
-  animation: fadeIn .3s ease forwards;
-  animation-delay: calc(var(--i, 0) * 50ms);
+  animation: fadeIn .22s ease forwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 20ms);
 }
 
 /* ═══════════════════════════════════════════
@@ -74,7 +74,7 @@
   position: relative;
   overflow: hidden;
 }
-.btn:active { transform: scale(.97); }
+.btn:active { transform: scale(.985); }
 
 /* Ripple element injected by JS */
 .btn-ripple {
@@ -83,7 +83,7 @@
   width: 6px; height: 6px;
   background: rgba(255,255,255,.4);
   transform: scale(1);
-  animation: ripple-out .55s ease forwards;
+  animation: ripple-out .42s ease forwards;
   pointer-events: none;
 }
 .btn-primary .btn-ripple { background: rgba(255,255,255,.35); }
@@ -104,7 +104,7 @@
   transition: box-shadow .2s ease, transform .2s ease;
 }
 .stat-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 
 /* ═══════════════════════════════════════════

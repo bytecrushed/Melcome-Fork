@@ -2,6 +2,68 @@
    animations.js  –  JS-driven animations
    ============================================================ */
 
+const workflowSliderPositions = new Map();
+let workflowSliderResizeBound = false;
+
+function moveWorkflowSlider(tabs, indicator) {
+  const active = tabs.querySelector(':scope > .ops-workflow-tab.active')
+    || tabs.querySelector(':scope > .ops-workflow-tab');
+  if (!active) return;
+
+  const position = { x: active.offsetLeft, width: active.offsetWidth };
+  indicator.style.width = `${position.width}px`;
+  indicator.style.transform = `translateX(${position.x}px)`;
+
+  const key = tabs.id || tabs.getAttribute('aria-label') || 'workflow-tabs';
+  workflowSliderPositions.set(key, position);
+}
+
+export function animateWorkflowTabSlider(tabs) {
+  if (!tabs?.matches?.('.ops-workflow-tabs')) return;
+  const buttons = tabs.querySelectorAll(':scope > .ops-workflow-tab');
+  if (!buttons.length) return;
+
+  let indicator = tabs.querySelector(':scope > .ops-workflow-indicator');
+  if (!indicator) {
+    const key = tabs.id || tabs.getAttribute('aria-label') || 'workflow-tabs';
+    const initial = workflowSliderPositions.get(key) || {
+      x: buttons[0].offsetLeft,
+      width: buttons[0].offsetWidth,
+    };
+
+    indicator = document.createElement('span');
+    indicator.className = 'ops-workflow-indicator';
+    indicator.setAttribute('aria-hidden', 'true');
+    indicator.style.transition = 'none';
+    indicator.style.width = `${initial.width}px`;
+    indicator.style.transform = `translateX(${initial.x}px)`;
+    tabs.prepend(indicator);
+    void indicator.offsetWidth;
+    indicator.style.removeProperty('transition');
+  }
+
+  requestAnimationFrame(() => {
+    if (tabs.isConnected && indicator.isConnected) moveWorkflowSlider(tabs, indicator);
+  });
+
+  if (!workflowSliderResizeBound) {
+    window.addEventListener('resize', () => {
+      document.querySelectorAll('.ops-workflow-tabs').forEach(tabList => {
+        const slider = tabList.querySelector(':scope > .ops-workflow-indicator');
+        if (slider) moveWorkflowSlider(tabList, slider);
+      });
+    }, { passive: true });
+    workflowSliderResizeBound = true;
+  }
+}
+
+export function animateWorkflowTabSliders(root = document) {
+  if (root.matches?.('.ops-workflow-tabs')) {
+    animateWorkflowTabSlider(root);
+  }
+  root.querySelectorAll?.('.ops-workflow-tabs').forEach(animateWorkflowTabSlider);
+}
+
 /* ── Button ripple effect ─────────────────────────────────────── */
 export function addRippleEffect() {
   document.querySelectorAll('.btn').forEach(btn => {
