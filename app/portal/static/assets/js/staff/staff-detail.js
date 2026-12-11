@@ -60,6 +60,7 @@ const PROFILE_STATUS_MAP = {
   confirmed: 'active',
   verified:  'active',
   reviewing: 'pending',   // under review = pending verification
+  incomplete: 'rejected',
 };
 
 export function normaliseFullProfile(data) {

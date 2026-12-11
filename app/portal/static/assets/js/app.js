@@ -31,8 +31,7 @@ import { renderPerformance,
 import { initStaffPage, clearSearch,
          exportAllStaff }                      from './staff/staff-list.js';
 import { showStaffList, openStaffDetail }      from './staff/staff-detail.js';
-import { approveStaff, openRejectModal, closeRejectModal,
-         confirmReject, approveField, rejectField }            from './staff/staff-review.js';
+import { approveStaff, rejectStaff, approveField, rejectField } from './staff/staff-review.js';
 import { openSuspendModal, confirmSuspend,
          openCloseModal,   confirmClose,
          openReinstateModal, confirmReinstate,
@@ -81,9 +80,7 @@ window.openModal = function (id) {
 };
 window.showStaffList    = showStaffList;
 window.approveStaff     = approveStaff;
-window.openRejectModal  = openRejectModal;
-window.closeRejectModal = closeRejectModal;
-window.confirmReject    = confirmReject;
+window.rejectStaff      = rejectStaff;
 window.approveField     = approveField;
 window.rejectField      = rejectField;
 window.openSuspendModal   = openSuspendModal;

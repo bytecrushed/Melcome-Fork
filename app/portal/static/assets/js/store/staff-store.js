@@ -16,7 +16,12 @@ function toInitials(name) {
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
 
-const STATUS_MAP = { confirmed: 'active', verified: 'active', reviewing: 'pending' };
+const STATUS_MAP = {
+  confirmed: 'active',
+  verified: 'active',
+  reviewing: 'pending',
+  incomplete: 'rejected',
+};
 
 function normalise(item, defaultStatus = 'active') {
   const rawStatus = item.profile_status ?? defaultStatus;

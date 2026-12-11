@@ -789,6 +789,8 @@ async def verify_user_profile(
 
         verification.verified_by = current_user.id
         user.profile_status = verification_data.status
+        if verification_data.status in {"confirmed", "incomplete"}:
+            user.is_active = verification_data.status == "confirmed"
         db.commit()
         db.refresh(user)
         db.refresh(verification)

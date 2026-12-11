@@ -150,9 +150,6 @@ export function renderPendingReview(s) {
   _currentStaff   = s;
   initState(s.id, s.verification);
 
-  const approved = ALL_FIELDS.filter(f => _state[s.id]?.[f] === true).length;
-  const total    = ALL_FIELDS.length;
-
   const el   = document.getElementById('staff-pending-review');
   const name = s.full_name || s.email || 'Unknown';
 
@@ -169,28 +166,6 @@ export function renderPendingReview(s) {
     <span style="color:var(--text-3);font-size:13px">/ Pending review: ${name}</span>
   </div>
 
-  <!-- Mobile app approval banner -->
-  <div style="display:flex;align-items:center;gap:14px;padding:18px 22px;margin-bottom:20px;
-              background:linear-gradient(135deg,#fff8e1 0%,#fff3cd 100%);
-              border:1.5px solid #f0c36d;border-radius:12px;box-shadow:0 2px 8px rgba(245,159,0,.10)">
-    <div style="flex-shrink:0;width:44px;height:44px;border-radius:50%;background:#f59f00;
-                display:flex;align-items:center;justify-content:center">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="7" y="2" width="10" height="20" rx="2"/>
-        <path d="M12 18h.01"/>
-      </svg>
-    </div>
-    <div style="flex:1">
-      <div style="font-size:15px;font-weight:700;color:#92400e;margin-bottom:3px">
-        Staff approval on the mobile app
-      </div>
-      <div style="font-size:13px;color:#b45309;line-height:1.5">
-        To approve or reject this staff member, please use the <strong>Melcombe mobile app</strong>.
-       
-      </div>
-    </div>
-  </div>
-
   <div class="card" style="margin-bottom:20px">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
       <div style="display:flex;align-items:center;gap:18px">
@@ -199,19 +174,17 @@ export function renderPendingReview(s) {
           <div style="font-size:19px;font-weight:700;margin-bottom:3px">${name}</div>
           <div style="font-size:14px;color:var(--text-2)">${s.license_type || '—'} &nbsp;·&nbsp; ${s.staff_id}</div>
           <div style="font-size:13px;color:var(--text-3);margin-top:2px">${s.email || ''}</div>
-          <div style="margin-top:8px;font-size:13px;color:${approved === total ? '#004F4F' : '#b45309'};font-weight:600">
-            ${approved} / ${total} fields approved
+          <div style="margin-top:8px;font-size:13px;color:#b45309;font-weight:600">
+            Awaiting approval
           </div>
         </div>
       </div>
       <div style="display:flex;gap:10px">
-        <button class="btn btn-primary" id="approve-all-btn" disabled
-          style="opacity:0.45;cursor:not-allowed;pointer-events:none">
+        <button class="btn btn-primary" id="approve-all-btn" onclick="window.approveStaff(${s.id})">
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l4 4 6-7"/></svg>
           Approve all & activate
         </button>
-        <button class="btn btn-danger" disabled
-          style="opacity:0.45;cursor:not-allowed;pointer-events:none">
+        <button class="btn btn-danger" id="reject-staff-btn" onclick="window.rejectStaff(${s.id})">
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l8 8M12 4l-8 8"/></svg>
           Reject
         </button>
@@ -273,7 +246,7 @@ export function approveStaff(id) {
       if (!_state[id]) initState(id, s.verification);
       ALL_FIELDS.forEach(f => { _state[id][f] = true; });
 
-      const payload = buildPayload(id, 'verified',
+      const payload = buildPayload(id, 'confirmed',
         'Full Verification', 'All fields verified. Staff member approved and activated.');
 
       try {
@@ -295,48 +268,45 @@ export function approveStaff(id) {
   });
 }
 
-/* ── Reject ──────────────────────────────────────────────────── */
-export function openRejectModal(id) {
-  const overlay = document.getElementById('reject-modal-overlay');
-  if (overlay) { overlay.style.display = 'flex'; overlay._staffId = id; }
-}
-
-export function closeRejectModal() {
-  const overlay = document.getElementById('reject-modal-overlay');
-  if (overlay) overlay.style.display = 'none';
-}
-
-export async function confirmReject(id) {
+export function rejectStaff(id) {
   const s = getById(id);
   if (!s) return;
 
-  const btn = document.getElementById('confirm-reject-btn');
-  if (btn) { btn.textContent = 'Rejecting…'; btn.disabled = true; }
+  showConfirm({
+    title: 'Reject staff application',
+    message: `Reject ${s.full_name || 'this staff member'}?`,
+    detail: 'They will not be approved for work.',
+    confirmLabel: 'Reject application',
+    variant: 'danger',
+    async onConfirm() {
+      const btn = document.getElementById('reject-staff-btn');
+      if (btn) { btn.textContent = 'Rejecting…'; btn.disabled = true; }
 
-  const checked = [...document.querySelectorAll('#reject-modal-overlay input[type=checkbox]:checked')]
-    .map(cb => cb.value);
-  const notes   = document.getElementById('reject-notes')?.value?.trim() || '';
-  const message = [checked.join(', '), notes].filter(Boolean).join(' — ') || 'Application rejected by admin.';
+      if (!_state[id]) initState(id, s.verification);
+      ALL_FIELDS.forEach(f => { _state[id][f] = false; });
+      const payload = buildPayload(
+        id,
+        'incomplete',
+        'Application Rejected',
+        'Application rejected by admin.'
+      );
 
-  if (!_state[id]) initState(id, {});
-  ALL_FIELDS.forEach(f => { _state[id][f] = false; });
-  const payload = buildPayload(id, 'rejected', 'Application Rejected', message);
-
-  try {
-    await verifyStaff(id, payload);
-    s.profile_status    = 'rejected';
-    s.rejection_reasons = checked.length ? checked : ['Rejected by admin'];
-    if (notes) s.rejection_notes = notes;
-    delete _state[id];
-    closeRejectModal();
-    showSuccess(
-      'Application rejected',
-      `${s.full_name}'s application has been rejected.`,
-      'warning',
-      () => { showStaffList(); renderStaffTabs(); renderStaffList(); }
-    );
-  } catch (e) {
-    showSuccess('Error', e.message || 'Rejection failed. Please try again.', 'warning');
-    if (btn) { btn.textContent = 'Confirm rejection'; btn.disabled = false; }
-  }
+      try {
+        await verifyStaff(id, payload);
+        s.profile_status = 'rejected';
+        s.is_active = false;
+        s.rejection_reasons = ['Rejected by admin'];
+        delete _state[id];
+        showSuccess(
+          'Application rejected',
+          `${s.full_name || 'The staff member'}'s application has been rejected.`,
+          'warning',
+          () => { showStaffList(); renderStaffTabs(); renderStaffList(); }
+        );
+      } catch (e) {
+        showSuccess('Error', e.message || 'Rejection failed. Please try again.', 'warning');
+        if (btn) { btn.textContent = 'Reject'; btn.disabled = false; }
+      }
+    },
+  });
 }
