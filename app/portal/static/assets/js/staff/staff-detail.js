@@ -3,9 +3,9 @@ import { fetchUserById, updateStaffStatus,
          updateStaffProfile, fetchProfilePicUrl,
          fetchStatusHistory }                             from '../api/staff-api.js';
 import { fetchStaffAttendance }                           from '../api/attendance-api.js';
-import { fetchStaffCalendar }                             from '../api/shifts-api.js';
+import { fetchStaffScheduleCalendar }                     from '../api/shifts-api.js';
 import { renderPendingReview }  from './staff-review.js';
-import { openModal, closeModal } from '../utils.js';
+import { openModal, closeModal, parseUKDate } from '../utils.js';
 import { showSuccess, showConfirm } from '../ui.js';
 
 let detailRequestId = 0;
@@ -270,82 +270,126 @@ async function loadStaffAttendanceSection(staffId) {
   }
 }
 
-/* ── Staff upcoming schedule (loaded after profile renders) ─────── */
+/* ── Staff upcoming shifts (loaded after profile renders) ──────── */
 async function loadStaffScheduleSection(staffId) {
   const section = document.getElementById('staff-schedule-section');
   if (!section) return;
 
   const today = new Date();
   const pad   = n => String(n).padStart(2, '0');
-  const fmt   = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-  const end   = new Date(today); end.setDate(today.getDate() + 30);
+  const fmt   = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const end   = new Date(today);
+  end.setDate(today.getDate() + 30);
   const startStr = fmt(today);
   const endStr   = fmt(end);
 
-  const _TZ = 'Europe/London';
-  const fmtDT = iso => iso
-    ? new Date(iso).toLocaleString('en-US', {
-        weekday: 'short', day: '2-digit', month: 'short',
-        hour: '2-digit', minute: '2-digit', hour12: true })
-    : '—';
-  const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const TZ = 'Europe/London';
+  const fmtDay = d => d.toLocaleDateString('en-GB', {
+    weekday: 'short', day: '2-digit', month: 'short', timeZone: TZ
+  });
+  const fmtTime = d => d.toLocaleTimeString('en-GB', {
+    hour: '2-digit', minute: '2-digit', hour12: true, timeZone: TZ
+  });
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   try {
-    const data   = await fetchStaffCalendar(staffId, startStr, endStr);
-    const shifts = Array.isArray(data) ? data
-      : (data.shifts ?? data.items ?? data.results ?? data.data ?? []);
+    const data = await fetchStaffScheduleCalendar(staffId, startStr, endStr);
+    let rawShifts = [];
+    if (Array.isArray(data)) {
+      rawShifts = data;
+    } else if (data?.calendar && typeof data.calendar === 'object') {
+      rawShifts = Object.values(data.calendar).flat();
+    } else {
+      rawShifts = data?.shifts ?? data?.items ?? data?.results ?? data?.data ?? [];
+    }
+
+    const seen = new Set();
+    const now = Date.now();
+    const shifts = rawShifts
+      .map(s => {
+        const startIso = s.start ?? s.shift?.start ?? null;
+        const endIso   = s.end   ?? s.shift?.end   ?? null;
+        const startD   = startIso ? (parseUKDate(startIso) || new Date(startIso)) : null;
+        const endD     = endIso   ? (parseUKDate(endIso)   || new Date(endIso))   : null;
+        return {
+          id:         s.shift_id ?? s.id ?? s.assignment_id ?? `${startIso}-${s.place_name}`,
+          place:      s.place_name ?? s.shift?.place_name ?? '—',
+          postcode:   s.postcode   ?? s.shift?.postcode   ?? '',
+          company:    s.company    ?? s.shift?.company    ?? '',
+          status:     s.status     ?? s.shift_assignment_status ?? '',
+          startD,
+          endD,
+        };
+      })
+      .filter(s => {
+        if (!s.startD || isNaN(s.startD)) return false;
+        const key = `${s.id}|${s.startD.getTime()}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        const endTs = s.endD && !isNaN(s.endD) ? s.endD.getTime() : s.startD.getTime();
+        return endTs >= now - 60000;
+      })
+      .sort((a, b) => a.startD - b.startD);
 
     if (!shifts.length) {
       section.innerHTML = `
         <div class="card">
           <div class="card-header">
-            <div class="card-title">Upcoming schedule</div>
-            <div class="card-sub">Next 30 days</div>
+            <div>
+              <div class="card-title">Upcoming shifts</div>
+              <div class="card-sub">Next 30 days</div>
+            </div>
           </div>
-          <div style="padding:32px;text-align:center;color:var(--text-3);font-size:14px">
-            No upcoming shifts in the next 30 days
+          <div style="padding:20px 12px;text-align:center;color:var(--text-3);font-size:13.5px">
+            No upcoming shifts scheduled in the next 30 days
           </div>
         </div>`;
       return;
     }
 
-    const rows = shifts.map(s => {
-      const place  = s.place_name ?? s.shift?.place_name ?? '—';
-      const start  = s.start      ?? s.shift?.start      ?? null;
-      const end    = s.end        ?? s.shift?.end        ?? null;
-      const status = s.status     ?? s.shift_assignment_status ?? '';
+    let totalHrs = 0;
+    const cards = shifts.map(s => {
+      const hrs = s.endD && !isNaN(s.endD) ? Math.max(0, (s.endD - s.startD) / 3600000) : 0;
+      totalHrs += hrs;
+      const timeRange = `${fmtTime(s.startD)}${s.endD && !isNaN(s.endD) ? ' – ' + fmtTime(s.endD) : ''}`;
+      const subBits = [s.company, s.postcode].filter(Boolean).join(' · ');
       return `
-        <div style="display:flex;align-items:center;gap:14px;padding:12px 0;
-                    border-bottom:1px solid #f0f4f1">
-          <div style="width:8px;height:8px;border-radius:50%;background:var(--g);flex-shrink:0;margin-top:2px"></div>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:14px;font-weight:500;color:var(--text)">${esc(place)}</div>
-            <div style="font-size:12px;color:var(--text-3);margin-top:2px">
-              ${fmtDT(start)}${end ? ' – ' + fmtDT(end) : ''}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;
+                    padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);
+                    background:var(--surface-2)">
+          <div style="min-width:0;flex:1">
+            <div style="font-size:13.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.place)}</div>
+            ${subBits ? `<div style="font-size:11.5px;color:var(--text-3);margin-top:1px">${esc(subBits)}</div>` : ''}
+            <div style="font-size:12px;color:var(--g);font-weight:600;margin-top:4px">
+              ${esc(fmtDay(s.startD))} · ${esc(timeRange)}
             </div>
           </div>
-          ${status ? `<span class="pill" style="flex-shrink:0">${esc(status)}</span>` : ''}
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
+            ${hrs > 0 ? `<span class="pill pill-gray" style="font-size:11px">${hrs.toFixed(1).replace(/\.0$/, '')}h</span>` : ''}
+            ${s.status ? `<span class="pill pill-green" style="font-size:11px">${esc(s.status)}</span>` : ''}
+          </div>
         </div>`;
     }).join('');
 
+    const hrsStr = totalHrs > 0 ? ` · ${totalHrs.toFixed(1).replace(/\.0$/, '')}h total` : '';
     section.innerHTML = `
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Upcoming schedule</div>
-            <div class="card-sub">${shifts.length} shift${shifts.length !== 1 ? 's' : ''} in the next 30 days</div>
+            <div class="card-title">Upcoming shifts</div>
+            <div class="card-sub">${shifts.length} shift${shifts.length !== 1 ? 's' : ''} in the next 30 days${hrsStr}</div>
           </div>
         </div>
-        <div style="padding:0 4px">${rows}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">${cards}</div>
       </div>`;
   } catch {
     section.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <div class="card-title">Upcoming schedule</div>
+          <div class="card-title">Upcoming shifts</div>
         </div>
-        <div style="padding:32px;text-align:center;color:var(--text-3);font-size:14px">
-          Schedule unavailable
+        <div style="padding:20px 12px;text-align:center;color:var(--text-3);font-size:13.5px">
+          Upcoming shifts unavailable
         </div>
       </div>`;
   }
@@ -428,6 +472,16 @@ export function renderStaffProfile(s) {
     </div>
   </div>
 
+  <div id="staff-schedule-section" style="margin-bottom:16px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Upcoming shifts</div></div>
+      <div style="padding:20px;text-align:center;color:var(--text-3);font-size:14px">
+        <div class="sk-line" style="width:60%;margin:0 auto 10px"></div>
+        <div class="sk-line" style="width:40%;margin:0 auto"></div>
+      </div>
+    </div>
+  </div>
+
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
     ${infoCard('Personal details', [
       ['Full name',      s.full_name],
@@ -460,18 +514,9 @@ export function renderStaffProfile(s) {
     ${documentsCard(s, editAllowed ? `window.openEditStaffModal(${s.id},'documents')` : null)}
     ${policiesCard(s)}
     ${verificationCard(s)}
-    <div id="staff-attendance-section">
+    <div id="staff-attendance-section" style="grid-column:1/-1">
       <div class="card">
         <div class="card-header"><div class="card-title">Attendance analytics</div></div>
-        <div style="padding:32px;text-align:center;color:var(--text-3);font-size:14px">
-          <div class="sk-line" style="width:60%;margin:0 auto 10px"></div>
-          <div class="sk-line" style="width:40%;margin:0 auto"></div>
-        </div>
-      </div>
-    </div>
-    <div id="staff-schedule-section">
-      <div class="card">
-        <div class="card-header"><div class="card-title">Upcoming schedule</div></div>
         <div style="padding:32px;text-align:center;color:var(--text-3);font-size:14px">
           <div class="sk-line" style="width:60%;margin:0 auto 10px"></div>
           <div class="sk-line" style="width:40%;margin:0 auto"></div>
