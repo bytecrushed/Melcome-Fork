@@ -44,50 +44,6 @@
 
 .rota-readonly-note svg { flex-shrink: 0; color: #a0a099; }
 
-.rota-month-tabs-outer {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.rota-month-tabs-wrap {
-  overflow-x: auto;
-  overflow-y: hidden; /* unset would compute to auto too, which can hijack the page's vertical wheel scroll */
-  padding-bottom: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-.rota-month-tabs-row {
-  display: flex;
-  gap: 6px;
-  min-width: max-content;
-}
-
-.rota-month-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  cursor: pointer;
-  user-select: none;
-}
-
-.rmt-month {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.rmt-year {
-  font-size: 11px;
-  color: var(--text-3);
-  margin-top: 1px;
-}
-
-.rota-month-tab.active .rmt-month,
-.rota-month-tab.active .rmt-year { color: #fff; }
-
 .rota-list-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

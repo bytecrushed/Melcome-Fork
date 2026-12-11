@@ -21,16 +21,21 @@
     </button>
   </div>
 
-  <div class="rota-month-tabs-outer">
-    <button class="tab-scroll-arrow" onclick="window.rotaScrollMonths(-1)" aria-label="Scroll months left">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>
-    </button>
-    <div class="rota-month-tabs-wrap">
-      <div id="rota-month-tabs" class="rota-month-tabs-row"></div>
+  <div class="shift-date-tabs-wrap">
+    <div class="shift-date-picker-row">
+      <div style="flex:1"></div>
+      <label for="rota-month-picker" style="font-size:13px;color:var(--text-3);font-weight:500;white-space:nowrap">Jump to month</label>
+      <input type="month" id="rota-month-picker" onclick="this.showPicker()">
     </div>
-    <button class="tab-scroll-arrow" onclick="window.rotaScrollMonths(1)" aria-label="Scroll months right">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg>
-    </button>
+    <div style="display:flex;align-items:center;gap:4px">
+      <button class="tab-scroll-arrow" onclick="window.rotaScrollMonths(-1)" aria-label="Scroll months left">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>
+      </button>
+      <div id="rota-month-tabs" class="shift-tabs-row" style="flex:1"></div>
+      <button class="tab-scroll-arrow" onclick="window.rotaScrollMonths(1)" aria-label="Scroll months right">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg>
+      </button>
+    </div>
   </div>
 
   <div id="rota-list-grid" class="rota-list-grid"></div>

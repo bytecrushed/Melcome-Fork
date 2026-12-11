@@ -424,18 +424,15 @@ select option { background: var(--bg-elevated); color: var(--white); }
 .avatar-init { background: var(--accent-soft); color: var(--white); }
 .pg-btn.active { color: var(--white); }
 
-.shift-date-picker-row,
-.rota-month-tabs-outer {
+.shift-date-picker-row {
   border: 0;
   border-radius: var(--radius-row);
   background: var(--container-bg);
   box-shadow: var(--container-shadow);
 }
 
-.shift-date-tab,
-.rota-month-tab { border-radius: var(--radius-pill); }
-.shift-date-tab,
-.rota-month-tab {
+.shift-date-tab { border-radius: var(--radius-pill); }
+.shift-date-tab {
   min-width: 82px;
   padding: 10px 12px 11px;
   border: 0;
@@ -443,16 +440,14 @@ select option { background: var(--bg-elevated); color: var(--white); }
   box-shadow: var(--container-pill-shadow);
   transition: background .18s ease, box-shadow .18s ease;
 }
-.rota-month-tabs-outer { padding: 10px 16px; margin-bottom: 16px; }
-.shift-date-tab:hover,
-.rota-month-tab:hover { background: var(--accent-soft); }
+.shift-date-tab:hover { background: var(--accent-soft); }
 .shift-date-tab.today:not(.active) { box-shadow: var(--container-shadow-accent); }
-.shift-date-tab.active,
-.rota-month-tab.active {
+.shift-date-tab.active {
   background: linear-gradient(180deg, #049ca6, var(--accent));
   box-shadow: var(--container-shadow-accent);
 }
-.shift-date-picker-row input[type="date"] {
+.shift-date-picker-row input[type="date"],
+.shift-date-picker-row input[type="month"] {
   width: auto;
   padding: 6px 10px;
   border: 0;
@@ -464,9 +459,7 @@ select option { background: var(--bg-elevated); color: var(--white); }
 }
 .sdt-day,
 .sdt-num,
-.sdt-month,
-.rmt-month,
-.rmt-year { color: var(--titanium); }
+.sdt-month { color: var(--titanium); }
 
 .tab-count { background: var(--accent-soft); color: var(--titanium); }
 

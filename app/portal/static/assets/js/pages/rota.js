@@ -361,18 +361,36 @@ function _renderMonthTabs() {
   const el = document.getElementById('rota-month-tabs');
   if (!el) return;
   const today = new Date();
+  const selectedMonth = new Date(today.getFullYear(), today.getMonth() + _monthOffset, 1);
   let html = '';
   for (let i = -MONTH_BEFORE; i <= MONTH_AFTER; i++) {
     const d    = new Date(today.getFullYear(), today.getMonth() + i, 1);
     const mName = MONTHS[d.getMonth()];
     const yr    = d.getFullYear();
     const active = i === _monthOffset ? 'active' : '';
-    html += `<div class="rota-month-tab ${active}" onclick="window.rotaSetMonth(${i})" data-off="${i}">
-               <div class="rmt-month">${mName}</div>
-               <div class="rmt-year">${yr}</div>
-             </div>`;
+    html += `<button type="button" class="shift-date-tab rota-month-tab ${active}"
+                     onclick="window.rotaSetMonth(${i})" data-off="${i}">
+               <span class="sdt-num">${mName}</span>
+               <span class="sdt-month">${yr}</span>
+             </button>`;
   }
   el.innerHTML = html;
+
+  const monthPicker = document.getElementById('rota-month-picker');
+  if (monthPicker) {
+    const formatMonth = offset => {
+      const date = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    };
+    monthPicker.value = formatMonth(_monthOffset);
+    monthPicker.min = formatMonth(-MONTH_BEFORE);
+    monthPicker.max = formatMonth(MONTH_AFTER);
+    monthPicker.onchange = () => {
+      const [year, month] = monthPicker.value.split('-').map(Number);
+      if (!year || !month) return;
+      window.rotaSetMonth((year - today.getFullYear()) * 12 + month - 1 - today.getMonth());
+    };
+  }
 }
 
 // Centre the active month tab in the horizontally-scrolling strip.
@@ -393,8 +411,8 @@ window.rotaSetMonth = function(offset) {
 
 // ‹ › arrow buttons: scroll the month strip left/right.
 window.rotaScrollMonths = function(dir) {
-  const wrap = document.querySelector('.rota-month-tabs-wrap');
-  wrap?.scrollBy({ left: dir * 260, behavior: 'smooth' });
+  const tabs = document.getElementById('rota-month-tabs');
+  tabs?.scrollBy({ left: dir * 260, behavior: 'smooth' });
 };
 
 // ── ROTA LIST (real data — GET /rota/rotas?month=&year=) ──────────
