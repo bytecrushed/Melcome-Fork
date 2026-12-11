@@ -3,7 +3,7 @@ import { createUser, createUserManual, downloadDocument,
          fetchStaffPage }                      from './api/staff-api.js';
 import { openModal, closeModal, parseUKDate, convertLocalToUKISO }                   from './utils.js';
 import { renderShifts, refreshCurrentShifts } from './pages/shifts.js';
-import { openShiftDetail, closeShiftDetail,
+import { openShiftDetail, closeShiftDetail, refreshShiftDetailIfOpen,
          clockInOutStaff, unassignStaffFromShift,
          cancelEntireShift }                   from './staff/shift-detail.js';
 import { renderAttendance, filterAttendance,
@@ -520,11 +520,7 @@ window.handleEditShift = async function () {
     /* refresh the shift list */
     refreshCurrentShifts();
 
-    /* if the detail panel is open for this shift, refresh it */
-    const detailView = document.getElementById('shift-detail-view');
-    if (detailView && detailView.style.display !== 'none' && _editShiftId) {
-      openShiftDetail(_editShiftId);
-    }
+    if (_editShiftId) refreshShiftDetailIfOpen(_editShiftId);
   } catch (e) {
     showErr(e.message || 'Failed to save changes. Please try again.');
   } finally {
@@ -777,11 +773,7 @@ window.handleAssignStaff = async function () {
     /* refresh the shift list row counts */
     refreshCurrentShifts();
 
-    /* if the detail panel is open for this shift, refresh it */
-    const detailView = document.getElementById('shift-detail-view');
-    if (detailView && detailView.style.display !== 'none' && _assignShiftId) {
-      openShiftDetail(_assignShiftId);
-    }
+    if (_assignShiftId) refreshShiftDetailIfOpen(_assignShiftId);
 
     _selectedAssignIds = new Set();
   } catch (e) {
@@ -1032,7 +1024,6 @@ function connectNotifWebSocket(userId) {
 
     _ws.onopen = () => {
       playConnectSound();
-      showToast('Connected', 'Live updates are active.');
     };
 
     _ws.onmessage = (event) => {

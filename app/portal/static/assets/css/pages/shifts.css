@@ -1,4 +1,4 @@
-/* ── Scroll arrow buttons (shared: date tabs + all-records table) */
+/* ── Horizontal table scroll controls ─────────────────────────── */
 .tab-scroll-arrow {
   flex-shrink: 0;
   width: 32px;
@@ -23,98 +23,28 @@
   color: #fff;
 }
 
-/* ── Shifts page — date tabs ─────────────────────────────────── */
-.shift-date-tabs-wrap {
+/* ── Date selector layout ────────────────────────────────────── */
+.date-selector-wrap {
   margin-bottom: 16px;
   width: 100%;
 }
 
 .shift-date-picker-row {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
   padding: 10px 16px;
   margin-bottom: 10px;
 }
 
-.shift-week-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-3);
-  letter-spacing: .4px;
-  text-transform: uppercase;
-  margin-bottom: 10px;
-  padding-left: 2px;
-}
-
-.shift-tabs-row {
+.shift-date-picker-row label {
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 4px;
-  width: 100%;
-}
-.shift-tabs-row::-webkit-scrollbar { display: none; }
-
-.shift-date-tab {
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  cursor: pointer;
-  font-family: var(--font-sans);
-  user-select: none;
-  flex-shrink: 0;
-  min-height: 86px;
-  box-sizing: border-box;
-}
-
-.sdt-day {
-  font-size: 12px;
+  gap: 8px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: .5px;
-}
-.shift-date-tab.active .sdt-day { color: rgba(255,255,255,.75); }
-
-.sdt-num {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text);
-  line-height: 1;
-}
-.shift-date-tab.active .sdt-num { color: #fff; }
-
-.sdt-month {
-  font-size: 10.5px;
-  font-weight: 500;
-  color: var(--text-3);
-  letter-spacing: .2px;
-  white-space: nowrap;
-}
-.shift-date-tab.active .sdt-month { color: rgba(255,255,255,.7); }
-
-.sdt-today {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--g-mid);
-  text-transform: uppercase;
-  letter-spacing: .4px;
-  margin-top: 1px;
-}
-.shift-date-tab.active .sdt-today { color: rgba(255,255,255,.7); }
-
-/* ── Shift detail panel ──────────────────────────────────────── */
-#shift-detail-view {
-  animation: fadeInUp .2s ease both;
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* ── Infinite-scroll loader ───────────────────────────────────── */

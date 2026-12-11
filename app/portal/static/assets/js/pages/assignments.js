@@ -4,19 +4,13 @@ import { fetchUserById }                            from '../api/staff-api.js';
 import { showConfirm, showSuccess }                 from '../ui.js';
 import { pill, parseUKDate }                        from '../utils.js';
 import { API_BASE }                                 from '../config.js';
-
-const DAY_NAMES   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
-const RANGE_BEFORE = 45;
-const RANGE_AFTER  = 60;
+import { renderMonthDaySelector }                   from '../date-selectors.js';
 
 let _allAssignments = [];
 let _searchQ        = '';
 let _statusFilter   = 'all';
 let _totalAssignments = 0;
 let _activeDate     = '';
-let _dateRange      = [];
 let _currentDetail  = null;
 let _detailRequestId = 0;
 let _currentPage    = 1;
@@ -34,16 +28,6 @@ function toDateStr(d) {
   const m  = String(d.getMonth() + 1).padStart(2, '0');
   const dy = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${dy}`;
-}
-
-function buildDateRange(centerDate) {
-  const center = new Date(centerDate);
-  center.setHours(0, 0, 0, 0);
-  return Array.from({ length: RANGE_BEFORE + RANGE_AFTER + 1 }, (_, i) => {
-    const d = new Date(center);
-    d.setDate(center.getDate() + (i - RANGE_BEFORE));
-    return d;
-  });
 }
 
 /* Normalise both flat (production) and nested (legacy docs) API shapes */
@@ -183,14 +167,6 @@ function extractCoords(data) {
   return { lat, lon };
 }
 
-function scrollActiveTabIntoView() {
-  const row    = document.getElementById('assign-tabs-scroll');
-  const active = row?.querySelector('.shift-date-tab.active');
-  if (!row || !active) return;
-  const offset = active.offsetLeft - (row.clientWidth / 2) + (active.offsetWidth / 2);
-  row.scrollLeft = offset;
-}
-
 /* ── Detail dialog ────────────────────────────────────────────── */
 function showListView() {
   window.closeRecordDetail();
@@ -203,62 +179,19 @@ function showDetailView() {
   });
 }
 
-/* ── Date tabs ────────────────────────────────────────────────── */
-function renderDateTabs() {
-  const container = document.getElementById('assign-date-tabs');
+/* ── Month/day selector ──────────────────────────────────────── */
+function renderDateSelector() {
+  const container = document.getElementById('assign-date-selector');
   if (!container) return;
 
-  const todayStr   = toDateStr(new Date());
-  const activeDate = _dateRange.find(d => toDateStr(d) === _activeDate);
-  const monthLabel = activeDate
-    ? `${MONTH_NAMES[activeDate.getMonth()]} ${activeDate.getFullYear()}`
-    : '';
-
-  container.innerHTML = `
-    <div class="shift-date-picker-row">
-      <div style="flex:1"></div>
-      <label style="font-size:13px;color:var(--text-3);font-weight:500;white-space:nowrap">Jump to date</label>
-      <input type="date" id="assign-date-picker" value="${_activeDate}"
-             onclick="this.showPicker()">
-    </div>
-    <div style="display:flex;align-items:center;gap:4px">
-      <button class="tab-scroll-arrow" onclick="document.getElementById('assign-tabs-scroll').scrollBy({left:-240,behavior:'smooth'})">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>
-      </button>
-      <div class="shift-tabs-row" id="assign-tabs-scroll" style="flex:1">
-        ${_dateRange.map(d => {
-          const ds       = toDateStr(d);
-          const isToday  = ds === todayStr;
-          const isActive = ds === _activeDate;
-          return `<button
-            class="shift-date-tab${isActive ? ' active' : ''}${isToday ? ' today' : ''}"
-            data-date="${ds}"
-            onclick="window._assignSetDate('${ds}')">
-            <span class="sdt-day">${DAY_NAMES[d.getDay()]}</span>
-            <span class="sdt-num">${d.getDate()}</span>
-            <span class="sdt-month">${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}</span>
-            ${isToday ? '<span class="sdt-today">Today</span>' : ''}
-          </button>`;
-        }).join('')}
-      </div>
-      <button class="tab-scroll-arrow" onclick="document.getElementById('assign-tabs-scroll').scrollBy({left:240,behavior:'smooth'})">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg>
-      </button>
-    </div>`;
-
-  document.getElementById('assign-date-picker')?.addEventListener('change', e => {
-    const ds = e.target.value;
-    if (!ds) return;
-    _activeDate = ds;
+  renderMonthDaySelector(container, _activeDate, date => {
+    _activeDate = date;
     _searchQ    = '';
     const searchEl = document.getElementById('assignments-search');
     if (searchEl) searchEl.value = '';
-    _dateRange = buildDateRange(new Date(ds + 'T00:00:00'));
-    renderDateTabs();
-    fetchAndRenderAssignments(ds);
-  });
-
-  requestAnimationFrame(scrollActiveTabIntoView);
+    renderDateSelector();
+    fetchAndRenderAssignments(date);
+  }, 'assignments-date');
 }
 
 /* ── List row HTML ────────────────────────────────────────────── */
@@ -827,23 +760,11 @@ export function initAssignmentsPage() {
   if (_scrollObserver) { _scrollObserver.disconnect(); _scrollObserver = null; }
   const today = new Date();
   _activeDate = toDateStr(today);
-  _dateRange  = buildDateRange(today);
   _searchQ    = '';
   _statusFilter = 'all';
 
   showListView();
-  renderDateTabs();
-
-  window._assignSetDate = function (dateStr) {
-    _activeDate = dateStr;
-    _searchQ    = '';
-    const searchEl = document.getElementById('assignments-search');
-    if (searchEl) searchEl.value = '';
-    const picker = document.getElementById('assign-date-picker');
-    if (picker) picker.value = dateStr;
-    renderDateTabs();
-    fetchAndRenderAssignments(dateStr);
-  };
+  renderDateSelector();
 
   const searchEl = document.getElementById('assignments-search');
   if (searchEl) {

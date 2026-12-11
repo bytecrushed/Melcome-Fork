@@ -6,6 +6,7 @@ import { pill, parseUKDate }                           from '../utils.js';
 import { API_BASE }                                    from '../config.js';
 
 let _currentShift = null;
+let _detailRequestId = 0;
 
 /* ── Helpers ──────────────────────────────────────────────────── */
 function escHtml(str) {
@@ -56,27 +57,16 @@ function shiftStatusPill(shift) {
   return `<span class="pill pill-green">Upcoming</span>`;
 }
 
-/* ── Show / hide the detail vs list view ─────────────────────── */
-function showDetail() {
-  const listView   = document.getElementById('shifts-list-view');
-  const detailView = document.getElementById('shift-detail-view');
-  if (listView)   listView.style.display   = 'none';
-  if (detailView) detailView.style.display = 'block';
-}
-
-function showList() {
-  const listView   = document.getElementById('shifts-list-view');
-  const detailView = document.getElementById('shift-detail-view');
-  if (listView)   listView.style.display   = '';
-  if (detailView) detailView.style.display = 'none';
-}
-
-/* ── Public: open the detail panel ───────────────────────────── */
+/* ── Public: open the shift detail dialog ────────────────────── */
 export async function openShiftDetail(shiftId) {
-  const panel = document.getElementById('shift-detail-view');
+  const requestId = ++_detailRequestId;
+  window.openRecordDetail('Shift details', () => {
+    _detailRequestId += 1;
+    _currentShift = null;
+  });
+  const panel = document.getElementById('record-detail-content');
   if (!panel) return;
 
-  showDetail();
   panel.innerHTML = `
     <div style="padding:48px;text-align:center;color:var(--text-3)">
       <div class="sk-line" style="width:40%;margin:0 auto 12px"></div>
@@ -85,6 +75,7 @@ export async function openShiftDetail(shiftId) {
 
   try {
     const shift = await fetchShiftDetail(shiftId);
+    if (requestId !== _detailRequestId) return;
 
     /* Use attendance endpoint (same as attendance page) to get clock times + assignment_id */
     const baseList = Array.isArray(shift.assignments) ? shift.assignments : [];
@@ -99,6 +90,7 @@ export async function openShiftDetail(shiftId) {
     if (dateStr && baseList.length) {
       try {
         const attData = await fetchAttendanceByDate(dateStr);
+        if (requestId !== _detailRequestId) return;
         const raw = Array.isArray(attData)        ? attData
                   : Array.isArray(attData?.results) ? attData.results
                   : Array.isArray(attData?.items)   ? attData.items
@@ -135,6 +127,7 @@ export async function openShiftDetail(shiftId) {
     _currentShift = { ...shift, _enrichedAssignments: enriched };
     panel.innerHTML = buildDetailHTML(shift, enriched);
   } catch (e) {
+    if (requestId !== _detailRequestId) return;
     panel.innerHTML = `
       <div class="card" style="padding:40px;text-align:center;color:var(--red)">
         Failed to load shift — ${escHtml(e.message)}
@@ -142,10 +135,15 @@ export async function openShiftDetail(shiftId) {
   }
 }
 
-/* ── Public: close the panel ─────────────────────────────────── */
+/* ── Public: close the shift detail dialog ───────────────────── */
 export function closeShiftDetail() {
-  showList();
-  _currentShift = null;
+  window.closeRecordDetail();
+}
+
+export function refreshShiftDetailIfOpen(shiftId) {
+  const modal = document.getElementById('modal-record-detail');
+  if (Number(_currentShift?.id) !== Number(shiftId) || !modal?.classList.contains('open')) return;
+  void openShiftDetail(shiftId);
 }
 
 /* ── Build the full detail HTML ──────────────────────────────── */
@@ -173,17 +171,6 @@ function buildDetailHTML(shift, enriched = []) {
   ];
 
   return `
-    <!-- Back button -->
-    <div style="margin-bottom:20px">
-      <button class="btn btn-sm" onclick="window.closeShiftDetail()">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" style="vertical-align:-2px;margin-right:4px">
-          <path d="M10 3L5 8l5 5"/>
-        </svg>
-        Back to shifts
-      </button>
-    </div>
-
     <!-- Shift info card -->
     <div class="card" style="margin-bottom:20px;overflow:hidden">
       ${picUrl ? `

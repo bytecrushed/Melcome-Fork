@@ -75,6 +75,8 @@ textarea { font-family: var(--font-sans); }
 }
 
 .topbar {
+  position: relative;
+  z-index: 20;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -431,24 +433,9 @@ select option { background: var(--bg-elevated); color: var(--white); }
   box-shadow: var(--container-shadow);
 }
 
-.shift-date-tab { border-radius: var(--radius-pill); }
-.shift-date-tab {
-  min-width: 82px;
-  padding: 10px 12px 11px;
-  border: 0;
-  background: var(--container-bg);
-  box-shadow: var(--container-pill-shadow);
-  transition: background .18s ease, box-shadow .18s ease;
-}
-.shift-date-tab:hover { background: var(--accent-soft); }
-.shift-date-tab.today:not(.active) { box-shadow: var(--container-shadow-accent); }
-.shift-date-tab.active {
-  background: linear-gradient(180deg, #049ca6, var(--accent));
-  box-shadow: var(--container-shadow-accent);
-}
-.shift-date-picker-row input[type="date"],
-.shift-date-picker-row select#rota-month-picker {
+.shift-date-picker-row select {
   width: auto;
+  min-width: 180px;
   padding: 6px 10px;
   border: 0;
   border-radius: var(--radius-row);
@@ -457,13 +444,7 @@ select option { background: var(--bg-elevated); color: var(--white); }
   font-size: 13px;
   cursor: pointer;
 }
-.shift-date-picker-row select#rota-month-picker {
-  min-width: 180px;
-  padding-right: 36px;
-}
-.sdt-day,
-.sdt-num,
-.sdt-month { color: var(--titanium); }
+.shift-date-picker-row select[id$="-day"] { min-width: 88px; }
 
 .tab-count { background: var(--accent-soft); color: var(--titanium); }
 
@@ -615,6 +596,14 @@ select option { background: var(--bg-elevated); color: var(--white); }
   overflow-y: auto;
   color: var(--white);
 }
+
+.gs-item {
+  color: var(--titanium);
+  transition: background .16s ease;
+}
+.gs-item:hover { background: var(--accent-soft); }
+.gs-item > div:nth-child(2) > div:first-child { color: var(--white) !important; }
+.gs-item > div:nth-child(2) > div:last-child { color: var(--muted) !important; }
 
 .login-card { width: 100%; max-width: 480px; color: var(--white); }
 .login-brand {

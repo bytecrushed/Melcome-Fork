@@ -1,14 +1,8 @@
 import { fetchShiftsByDate } from '../api/shifts-api.js';
 import { pill, parseUKDate } from '../utils.js';
-
-const DAY_NAMES   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
-const RANGE_BEFORE = 45;   // days to the left of the active date
-const RANGE_AFTER  = 60;   // days to the right of the active date
+import { renderMonthDaySelector } from '../date-selectors.js';
 
 let _activeDate   = null;
-let _dateRange    = [];
 let _loading      = false;
 let _currentPage  = 1;
 let _hasNextPage  = false;
@@ -23,8 +17,7 @@ export function renderShifts() {
   if (_scrollObserver) { _scrollObserver.disconnect(); _scrollObserver = null; }
   const today = new Date();
   _activeDate = toDateStr(today);
-  _dateRange  = buildDateRange(today);
-  renderDateTabs();
+  renderDateSelector();
   fetchAndRenderShifts(_activeDate);
 }
 
@@ -36,16 +29,6 @@ function toDateStr(d) {
   return `${y}-${m}-${dy}`;
 }
 
-function buildDateRange(centerDate) {
-  const center = new Date(centerDate);
-  center.setHours(0, 0, 0, 0);
-  return Array.from({ length: RANGE_BEFORE + RANGE_AFTER + 1 }, (_, i) => {
-    const d = new Date(center);
-    d.setDate(center.getDate() + (i - RANGE_BEFORE));
-    return d;
-  });
-}
-
 function fmtTime(dt) {
   if (!dt) return '—';
   return dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
@@ -55,83 +38,22 @@ function escHtml(str) {
   return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-function scrollActiveTabIntoView() {
-  const row    = document.getElementById('shift-tabs-scroll');
-  const active = row?.querySelector('.shift-date-tab.active');
-  if (!row || !active) return;
-  const offset = active.offsetLeft - (row.clientWidth / 2) + (active.offsetWidth / 2);
-  row.scrollLeft = offset;
-}
-
-/* ── Date tabs ────────────────────────────────────────────────── */
-function renderDateTabs() {
-  const container = document.getElementById('shift-date-tabs');
+/* ── Month/day selector ──────────────────────────────────────── */
+function renderDateSelector() {
+  const container = document.getElementById('shift-date-selector');
   if (!container) return;
 
-  const todayStr   = toDateStr(new Date());
-  const activeDate = _dateRange.find(d => toDateStr(d) === _activeDate);
-  const monthLabel = activeDate
-    ? `${MONTH_NAMES[activeDate.getMonth()]} ${activeDate.getFullYear()}`
-    : '';
-
-  container.innerHTML = `
-    <div class="shift-date-picker-row">
-      <div style="flex:1"></div>
-      <label style="font-size:13px;color:var(--text-3);font-weight:500;white-space:nowrap">Jump to date</label>
-      <input type="date" id="shift-date-picker" value="${_activeDate}"
-             onclick="this.showPicker()">
-    </div>
-    <div style="display:flex;align-items:center;gap:4px">
-      <button class="tab-scroll-arrow" onclick="document.getElementById('shift-tabs-scroll').scrollBy({left:-240,behavior:'smooth'})">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>
-      </button>
-      <div class="shift-tabs-row" id="shift-tabs-scroll" style="flex:1">
-        ${_dateRange.map(d => {
-          const ds       = toDateStr(d);
-          const isToday  = ds === todayStr;
-          const isActive = ds === _activeDate;
-          return `<button
-            class="shift-date-tab${isActive ? ' active' : ''}${isToday ? ' today' : ''}"
-            data-date="${ds}"
-            onclick="window._shiftSetDate('${ds}')">
-            <span class="sdt-day">${DAY_NAMES[d.getDay()]}</span>
-            <span class="sdt-num">${d.getDate()}</span>
-            <span class="sdt-month">${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}</span>
-            ${isToday ? '<span class="sdt-today">Today</span>' : ''}
-          </button>`;
-        }).join('')}
-      </div>
-      <button class="tab-scroll-arrow" onclick="document.getElementById('shift-tabs-scroll').scrollBy({left:240,behavior:'smooth'})">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg>
-      </button>
-    </div>`;
-
-  /* wire calendar picker */
-  document.getElementById('shift-date-picker')?.addEventListener('change', e => {
-    const ds = e.target.value;
-    if (!ds) return;
-    _activeDate = ds;
-    _dateRange  = buildDateRange(new Date(ds + 'T00:00:00'));
-    renderDateTabs();
-    fetchAndRenderShifts(ds);
-  });
-
-  requestAnimationFrame(scrollActiveTabIntoView);
+  renderMonthDaySelector(container, _activeDate, date => {
+    _activeDate = date;
+    renderDateSelector();
+    fetchAndRenderShifts(date);
+  }, 'shift-date');
 }
 
 /* ── Public: refresh the currently visible date ───────────────── */
 export function refreshCurrentShifts() {
   if (_activeDate) fetchAndRenderShifts(_activeDate);
 }
-
-/* exposed so inline onclick in rendered HTML can call it */
-window._shiftSetDate = function(dateStr) {
-  _activeDate = dateStr;
-  const picker = document.getElementById('shift-date-picker');
-  if (picker) picker.value = dateStr;
-  renderDateTabs();
-  fetchAndRenderShifts(dateStr);
-};
 
 /* ── Infinite scroll ──────────────────────────────────────────── */
 function _setupInfiniteScroll() {
