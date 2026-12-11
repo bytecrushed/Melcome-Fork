@@ -1185,7 +1185,7 @@ function showToast(title, body) {
 
   toast.innerHTML = `
     <div style="width:36px;height:36px;border-radius:50%;background:var(--g3);display:flex;align-items:center;justify-content:center;flex-shrink:0">
-      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#004F4F" stroke-width="1.5"><path d="M8 1.5a5 5 0 0 1 5 5v3l1 2H2l1-2V6.5a5 5 0 0 1 5-5z"/><path d="M6.5 13.5a1.5 1.5 0 0 0 3 0"/></svg>
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#038992" stroke-width="1.5"><path d="M8 1.5a5 5 0 0 1 5 5v3l1 2H2l1-2V6.5a5 5 0 0 1 5-5z"/><path d="M6.5 13.5a1.5 1.5 0 0 0 3 0"/></svg>
     </div>
     <div style="flex:1;min-width:0">
       <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px">${title}</div>
@@ -1414,8 +1414,13 @@ async function navigate(page) {
   }
 
   /* update sidebar + topbar immediately */
-  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-  document.querySelector(`[data-page="${page === 'rota' ? 'shifts' : page}"]`)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.remove('active');
+    el.removeAttribute('aria-current');
+  });
+  const activeNavItem = document.querySelector(`[data-page="${page === 'rota' ? 'shifts' : page}"]`);
+  activeNavItem?.classList.add('active');
+  activeNavItem?.setAttribute('aria-current', 'page');
   document.getElementById('page-title').textContent = PAGE_TITLES[page] || page;
   document.getElementById('breadcrumb').textContent  = PAGE_SECTIONS[page] || '';
 
@@ -1550,7 +1555,7 @@ function wirePostcodeAutocomplete(inputId, spinnerId, statusId, latId, lngId) {
               if (lngEl) lngEl.value = coords.longitude;
               if (statusEl) {
                 statusEl.textContent   = '✓ Coordinates filled automatically';
-                statusEl.style.color   = '#004F4F';
+                statusEl.style.color   = '#038992';
                 statusEl.style.display = 'block';
               }
             } catch {
@@ -1935,7 +1940,7 @@ function wireGlobalSearch() {
           <div class="gs-item" data-type="location" data-id="${l.id}"
                style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;transition:background .12s">
             <div style="width:34px;height:34px;border-radius:50%;background:var(--g3);display:flex;align-items:center;justify-content:center;flex-shrink:0">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#004F4F" stroke-width="1.5"><path d="M8 1.5C5.5 1.5 3.5 3.5 3.5 6c0 3.5 4.5 8.5 4.5 8.5S12.5 9.5 12.5 6c0-2.5-2-4.5-4.5-4.5z"/><circle cx="8" cy="6" r="1.5"/></svg>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#038992" stroke-width="1.5"><path d="M8 1.5C5.5 1.5 3.5 3.5 3.5 6c0 3.5 4.5 8.5 4.5 8.5S12.5 9.5 12.5 6c0-2.5-2-4.5-4.5-4.5z"/><circle cx="8" cy="6" r="1.5"/></svg>
             </div>
             <div style="min-width:0">
               <div style="font-size:14px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.place_name}</div>
@@ -1981,8 +1986,41 @@ function wireGlobalSearch() {
   document.addEventListener('click', e => { if (!wrap.contains(e.target)) close(); });
 }
 
+function initSidebarToggle() {
+  const portal = document.querySelector('.portal');
+  const button = document.getElementById('sidebar-collapse');
+  if (!portal || !button || button.dataset.sidebarToggleBound === 'true') return;
+  button.dataset.sidebarToggleBound = 'true';
+
+  const applyState = collapsed => {
+    portal.classList.toggle('sidebar-collapsed', collapsed);
+    button.setAttribute('aria-expanded', String(!collapsed));
+    button.setAttribute('aria-label', collapsed ? 'Expand navigation' : 'Collapse navigation');
+    button.title = collapsed ? 'Expand navigation' : 'Collapse navigation';
+  };
+
+  let collapsed = false;
+  try {
+    collapsed = window.localStorage.getItem('portal-sidebar-collapsed') === 'true';
+  } catch (error) {
+    console.warn('Could not restore the sidebar preference.', error);
+  }
+  applyState(collapsed);
+
+  button.addEventListener('click', () => {
+    collapsed = !portal.classList.contains('sidebar-collapsed');
+    applyState(collapsed);
+    try {
+      window.localStorage.setItem('portal-sidebar-collapsed', String(collapsed));
+    } catch (error) {
+      console.warn('Could not save the sidebar preference.', error);
+    }
+  });
+}
+
 async function initPortal() {
   await loadModals();
+  initSidebarToggle();
 
   document.querySelectorAll('.nav-item[data-page]').forEach(el => {
     el.addEventListener('click', () => navigate(el.dataset.page));

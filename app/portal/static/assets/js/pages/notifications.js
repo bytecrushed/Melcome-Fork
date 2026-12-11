@@ -73,7 +73,7 @@ function notifItemHTML(n) {
     <div class="notif-item${n.is_read ? '' : ' notif-unread'}" data-id="${n.id}"
          style="cursor:${n.is_read ? 'default' : 'pointer'}">
       <div class="notif-icon">
-        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#004F4F" stroke-width="1.5">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#038992" stroke-width="1.5">
           <path d="M8 1.5a5 5 0 0 1 5 5v3l1 2H2l1-2V6.5a5 5 0 0 1 5-5z"/>
           <path d="M6.5 13.5a1.5 1.5 0 0 0 3 0"/>
         </svg>

@@ -30,7 +30,7 @@ function normalise(item, defaultStatus = 'active') {
     full_name:         item.full_name?.trim() || null,
     photo:             item.profile_pic || null,
     initials:          toInitials(item.full_name),
-    color:             '#004F4F',
+    color:             '#038992',
     profile_status:    STATUS_MAP[rawStatus] || rawStatus,
     license_type:      formatLicense(item.license_type),
     license_type_raw:  item.license_type ? item.license_type.toLowerCase() : null,

@@ -1,6 +1,5 @@
 /* ==========================================================================
    MELCOMBE SECURITY — MOBILE-FIRST PARALLAX & MOTION ENGINE
-   (Zero cursor glow — hardware-accelerated scroll depth & clean interactions)
    ========================================================================== */
 
 (() => {

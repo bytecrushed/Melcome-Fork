@@ -3,16 +3,19 @@
 html, body {
   height: 100%;
   overflow: hidden;
-
-}
-*{
-    zoom: 102%;
 }
 
 body {
-  font-family: 'Roboto', sans-serif;
-  background: var(--bg-page);
-  color: var(--text);
+  font-family: var(--font-sans);
+  background: var(--bg-deep);
+  color: var(--white);
   font-size: 17px;
   line-height: 1.6;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }

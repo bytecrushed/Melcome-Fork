@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Melcombe Security – Staff Portal</title>
   <link rel="icon" type="image/png" href="assets/images/logo-with-background.jpeg">
+  <link rel="stylesheet" href="/public/brand.css">
   <link rel="stylesheet" href="assets/css/main.css">
 </head>
 <body>
@@ -104,6 +105,13 @@
         <div class="brand">Melcombe Security</div>
         <div class="brand-sub">Staff Management Portal</div>
       </div>
+      <button class="sidebar-collapse-btn" id="sidebar-collapse" type="button"
+              aria-controls="portal-nav" aria-expanded="true" aria-label="Collapse navigation"
+              title="Collapse navigation">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 3L5 8l5 5"/><path d="M14 3v10"/>
+        </svg>
+      </button>
     </div>
 
     <!-- User timezone & location widget -->
@@ -120,54 +128,54 @@
       </div>
     </div>
 
-    <nav>
+    <nav id="portal-nav">
       <div class="nav-section">
         <div class="nav-label">Overview</div>
-        <div class="nav-item" data-page="dashboard">
+        <button type="button" class="nav-item" data-page="dashboard" title="Dashboard">
           <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
-          Dashboard
-        </div>
+          <span class="nav-text">Dashboard</span>
+        </button>
       </div>
 
       <div class="nav-section">
         <div class="nav-label">People</div>
-        <div class="nav-item" data-page="staff">
+        <button type="button" class="nav-item" data-page="staff" title="Staff">
           <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
-          Staff
-        </div>
+          <span class="nav-text">Staff</span>
+        </button>
       </div>
 
       <div class="nav-section">
         <div class="nav-label">Operations</div>
-        <div class="nav-item" data-page="shifts">
+        <button type="button" class="nav-item" data-page="shifts" title="Schedule">
           <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="14" height="11" rx="1.5"/><path d="M5 1v4M11 1v4M1 7h14"/></svg>
-          Schedule
-        </div>
-        <div class="nav-item" data-page="assignments">
+          <span class="nav-text">Schedule</span>
+        </button>
+        <button type="button" class="nav-item" data-page="assignments" title="Assignments">
           <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 2H6L4 5H1v9h14V5h-3L10 2z"/><path d="M8 8v3M6.5 9.5h3"/></svg>
-          Assignments
-        </div>
-        <div class="nav-item" data-page="attendance">
+          <span class="nav-text">Assignments</span>
+        </button>
+        <button type="button" class="nav-item" data-page="attendance" title="Attendance">
           <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 2"/></svg>
-          Attendance
-        </div>
-        <div class="nav-item" data-page="performance">
+          <span class="nav-text">Attendance</span>
+        </button>
+        <button type="button" class="nav-item" data-page="performance" title="Performance">
           <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="2,12 5,7 8,9 11,4 14,6"/></svg>
-          Performance
-        </div>
+          <span class="nav-text">Performance</span>
+        </button>
       </div>
 
       <div class="nav-section">
         <div class="nav-label">Settings</div>
-        <div class="nav-item" data-page="locations">
+        <button type="button" class="nav-item" data-page="locations" title="Locations">
           <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5C5.5 1.5 3.5 3.5 3.5 6c0 3.5 4.5 8.5 4.5 8.5S12.5 9.5 12.5 6c0-2.5-2-4.5-4.5-4.5z"/><circle cx="8" cy="6" r="1.5"/></svg>
-          Locations
-        </div>
-        <div class="nav-item" data-page="notifications">
+          <span class="nav-text">Locations</span>
+        </button>
+        <button type="button" class="nav-item" data-page="notifications" title="Notifications">
           <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5a5 5 0 0 1 5 5v3l1 2H2l1-2V6.5a5 5 0 0 1 5-5z"/><path d="M6.5 13.5a1.5 1.5 0 0 0 3 0"/></svg>
-          Notifications
+          <span class="nav-text">Notifications</span>
           <span class="nav-badge"></span>
-        </div>
+        </button>
       </div>
     </nav>
 

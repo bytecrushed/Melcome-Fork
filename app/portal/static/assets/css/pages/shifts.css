@@ -71,7 +71,7 @@
   border: 1.5px solid var(--border);
   background: #fff;
   cursor: pointer;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-sans);
   transition: background .15s, border-color .15s, box-shadow .15s;
   user-select: none;
   flex-shrink: 0;
@@ -83,7 +83,7 @@
 .shift-date-tab.active {
   background: var(--g);
   border-color: var(--g);
-  box-shadow: 0 2px 8px rgba(0,79,79,.25);
+  box-shadow: 0 2px 8px rgba(3,137,146,.25);
 }
 .shift-date-tab.today:not(.active) {
   border-color: var(--g-mid);

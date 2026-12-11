@@ -86,7 +86,7 @@ export function normaliseFullProfile(data) {
     /* avatar */
     photo:        null,             // loaded separately via fetchProfilePicUrl
     initials:     toInitials(fullName),
-    color:        '#004F4F',
+    color:        '#038992',
 
     /* personal details (encrypted fields) */
     full_name:    fullName,
@@ -567,7 +567,7 @@ function documentsCard(s, editOnclick) {
                         padding:7px 0;border-bottom:1px solid #f0f4f1;font-size:14px">
       <span style="color:var(--text-3)">${label}</span>
       <span style="display:flex;align-items:center;font-weight:500;
-                   color:${ok ? '#004F4F' : 'var(--text-3)'}">
+                   color:${ok ? '#038992' : 'var(--text-3)'}">
         ${value || '✗ Not submitted'}${dlBtn}
       </span>
     </div>`;
@@ -614,13 +614,13 @@ export function policiesCard(s) {
   const consentRows = consents.map(([label, val]) => `
     <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f0f4f1;font-size:14px">
       <span style="color:var(--text-3)">${label}</span>
-      <span style="${val ? 'color:#004F4F' : 'color:#e53935'};font-weight:500">${val ? '✓ Done' : '✗ Pending'}</span>
+      <span style="${val ? 'color:#038992' : 'color:#e53935'};font-weight:500">${val ? '✓ Done' : '✗ Pending'}</span>
     </div>`).join('');
 
   const docRows = docs.map(([label, val]) => `
     <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f0f4f1;font-size:14px">
       <span style="color:var(--text-3)">${label}</span>
-      <span style="${val ? 'color:#004F4F' : 'color:var(--text-3)'};font-weight:500">
+      <span style="${val ? 'color:#038992' : 'color:var(--text-3)'};font-weight:500">
         ${val || '✗ Not submitted'}
       </span>
     </div>`).join('');
@@ -683,8 +683,8 @@ const CHECK_LABELS = {
 
 export function verificationCard(s) {
   const v   = s.verification || {};
-  const clr = { approved: '#004F4F', submitted: '#b45309', 'not submitted': '#888' };
-  const bg  = { approved: '#e0f2f2', submitted: '#fff8e1', 'not submitted': '#f4f4f4' };
+  const clr = { approved: '#038992', submitted: '#b45309', 'not submitted': '#888' };
+  const bg  = { approved: 'rgba(3,137,146,.16)', submitted: '#fff8e1', 'not submitted': '#f4f4f4' };
 
   const entries = Object.entries(v);
   if (entries.length === 0) {
@@ -715,7 +715,7 @@ export function verificationCard(s) {
   return `<div class="card" style="grid-column:1/-1">
     <div class="card-header" style="margin-bottom:8px">
       <div class="card-title">Verification checks</div>
-      <span style="font-size:13px;color:${approvedCount === total ? '#004F4F' : '#b45309'};font-weight:600">${approvedCount} / ${total} approved</span>
+      <span style="font-size:13px;color:${approvedCount === total ? '#038992' : '#b45309'};font-weight:600">${approvedCount} / ${total} approved</span>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 32px">
       <div>${renderCol(cols[0])}</div>

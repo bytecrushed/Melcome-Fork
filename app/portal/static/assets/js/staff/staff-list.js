@@ -9,7 +9,7 @@ import { openStaffDetail,
          normaliseFullProfile }              from './staff-detail.js';
 
 export const STAFF_TABS = [
-  { key: 'active',    label: 'Active',    color: '#004F4F' },
+  { key: 'active',    label: 'Active',    color: '#038992' },
   { key: 'pending',   label: 'Pending',   color: '#b45309' },
   { key: 'invited',   label: 'Invited',   color: '#185FA5' },
   { key: 'rejected',  label: 'Rejected',  color: '#b91c1c' },
@@ -38,7 +38,7 @@ export function renderStaffTabs() {
   const bar = document.getElementById('staff-tab-bar');
   if (!bar) return;
 
-  const allTabEntry = { key: 'all', label: 'All Records', color: '#004F4F' };
+  const allTabEntry = { key: 'all', label: 'All Records', color: '#038992' };
   const tabs = [...STAFF_TABS, allTabEntry];
 
   bar.innerHTML = tabs.map(t => {
@@ -258,7 +258,7 @@ function invitedCardHTML(s) {
   const email = s.email || 'No email';
   return `<div class="staff-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px 20px;text-align:center">
     <div style="width:64px;height:64px;border-radius:50%;background:var(--g3);display:flex;align-items:center;justify-content:center">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#004F4F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#038992" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="4" width="20" height="16" rx="2"/>
         <path d="M2 7l10 7 10-7"/>
       </svg>
@@ -416,7 +416,7 @@ function renderAllStaffTableFromData(profiles, grid, infoEl) {
     return `<tr ${anchorId} style="cursor:pointer" onclick="window.openStaffDetail(${s.id})" title="View full profile">
       <td style="white-space:nowrap;min-width:200px;padding:10px 14px">
         <div style="display:flex;align-items:center;gap:8px">
-          <div style="width:30px;height:30px;border-radius:50%;background:#e2f0eb;color:#004F4F;
+          <div style="width:30px;height:30px;border-radius:50%;background:rgba(3,137,146,.16);color:#038992;
                       display:flex;align-items:center;justify-content:center;
                       font-size:11px;font-weight:700;flex-shrink:0">${initials}</div>
           <div>

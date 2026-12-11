@@ -8,6 +8,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 PORTAL_DIR = Path(__file__).resolve().parent
 STATIC_DIR = PORTAL_DIR / "static"
+PUBLIC_DIR = PORTAL_DIR.parent / "public"
 
 DEFAULT_PORTAL_HOSTS = frozenset(
     {
@@ -128,6 +129,7 @@ def register_portal(
 def create_standalone_app() -> FastAPI:
     """Standalone entry point for local preview without Postgres/Redis/Firebase."""
     standalone = FastAPI(title="Melcombe Security Staff Portal", docs_url=None, redoc_url=None, openapi_url=None)
+    standalone.mount("/public", StaticFiles(directory=PUBLIC_DIR), name="public_assets")
     standalone.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="portal_standalone")
     return standalone
 

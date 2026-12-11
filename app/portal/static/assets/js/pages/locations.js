@@ -119,7 +119,7 @@ function locationCardHTML(l, index) {
             onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
     : '';
   const iconEl = `<div class="loc-icon" style="${l.picture ? 'display:none' : ''}">
-    <svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="#004F4F" stroke-width="1.5">
+    <svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="#038992" stroke-width="1.5">
       <path d="M8 1.5C5.5 1.5 3.5 3.5 3.5 6c0 3.5 4.5 8.5 4.5 8.5S12.5 9.5 12.5 6c0-2.5-2-4.5-4.5-4.5z"/>
       <circle cx="8" cy="6" r="1.5"/>
     </svg>

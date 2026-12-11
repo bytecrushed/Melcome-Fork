@@ -6,12 +6,12 @@ from fastapi.staticfiles import StaticFiles
 from .router import router
 
 WEBSITE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = WEBSITE_DIR / "static"
+PUBLIC_DIR = WEBSITE_DIR.parent / "public"
 
 
 def register_website(app: FastAPI) -> None:
     """Mount the public Melcombe Security website routes and static assets onto a FastAPI app."""
-    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="website_static")
+    app.mount("/public", StaticFiles(directory=PUBLIC_DIR), name="public_assets")
     app.include_router(router)
 
 

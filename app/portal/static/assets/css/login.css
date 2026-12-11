@@ -79,14 +79,14 @@
   padding: 14px 17px;
   border: 1.5px solid #ccdcd0;
   border-radius: var(--radius);
-  font-size: 17px; font-family: 'Roboto', sans-serif;
+  font-size: 17px; font-family: var(--font-sans);
   background: #f9fcf9; color: var(--text);
   outline: none;
   transition: border-color .2s, box-shadow .2s, background .2s;
 }
 .login-field input:focus {
   border-color: var(--g); background: #fff;
-  box-shadow: 0 0 0 3px rgba(0,79,79,.1);
+  box-shadow: 0 0 0 3px rgba(3,137,146,.16);
 }
 .login-field input::placeholder { color: #b8c8bc; }
 
@@ -109,14 +109,14 @@
   background: var(--g); color: #fff;
   border: none; border-radius: var(--radius);
   font-size: 17px; font-weight: 600;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-sans);
   cursor: pointer; letter-spacing: .1px;
   transition: background .18s, transform .12s, box-shadow .18s;
-  box-shadow: 0 2px 8px rgba(0,79,79,.3);
+  box-shadow: 0 2px 8px rgba(3,137,146,.25);
   margin-top: 6px;
   position: relative; overflow: hidden;
 }
-.login-btn:hover  { background: var(--g2); box-shadow: 0 4px 14px rgba(0,79,79,.35); }
+.login-btn:hover  { background: var(--g2); box-shadow: 0 4px 14px rgba(3,137,146,.32); }
 .login-btn:active { transform: scale(.98); }
 
 /* ── Portal fade-in ───────────────────────────────────────────── */

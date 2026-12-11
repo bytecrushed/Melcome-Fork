@@ -115,7 +115,7 @@ function fieldRow(def, s) {
   const isRejected = v === false;
 
   const badge = isApproved
-    ? `<span style="font-size:11px;padding:2px 9px;border-radius:10px;font-weight:600;background:#e0f2f2;color:#004F4F;flex-shrink:0">Approved</span>`
+    ? `<span style="font-size:11px;padding:2px 9px;border-radius:10px;font-weight:600;background:rgba(3,137,146,.16);color:#038992;flex-shrink:0">Approved</span>`
     : isRejected
     ? `<span style="font-size:11px;padding:2px 9px;border-radius:10px;font-weight:600;background:#fce8e8;color:#b91c1c;flex-shrink:0">Rejected</span>`
     : `<span style="font-size:11px;padding:2px 9px;border-radius:10px;font-weight:600;background:#fff8e1;color:#b45309;flex-shrink:0">Pending</span>`;
@@ -132,8 +132,8 @@ function fieldRow(def, s) {
       <div style="display:flex;gap:5px;flex-shrink:0">
         <button onclick="window.approveField('${def.apiKey}',${staffId})"
           style="padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;
-                 border:1.5px solid ${isApproved ? '#004F4F' : '#d1d5db'};
-                 background:${isApproved ? '#004F4F' : '#fff'};
+                 border:1.5px solid ${isApproved ? '#038992' : '#d1d5db'};
+                 background:${isApproved ? '#038992' : '#fff'};
                  color:${isApproved ? '#fff' : '#999'}">✓ Approve</button>
         <button onclick="window.rejectField('${def.apiKey}',${staffId})"
           style="padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;

@@ -17,7 +17,7 @@ function mount() {
 
     #_ldr-bar {
       position: fixed; top: 0; left: 0; height: 3px; width: 0;
-      background: linear-gradient(90deg, #004F4F 0%, #2ebb6e 50%, #004F4F 100%);
+      background: linear-gradient(90deg, #038992 0%, #05a8b3 50%, #038992 100%);
       background-size: 200% 100%;
       z-index: 99999; opacity: 0;
       transition: width .25s ease, opacity .25s ease;

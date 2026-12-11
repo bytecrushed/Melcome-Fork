@@ -63,7 +63,7 @@ const CONFIRM_ICONS = {
   },
   primary: {
     bg:  'var(--g3)',
-    svg: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#004F4F" stroke-width="1.8"><path d="M3 8l4 4 6-7"/></svg>`
+    svg: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#038992" stroke-width="1.8"><path d="M3 8l4 4 6-7"/></svg>`
   }
 };
 

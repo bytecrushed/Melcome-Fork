@@ -470,7 +470,7 @@ function _renderRotaList() {
 
   grid.innerHTML = _apiRotas.map(r => {
     const { color, bg, label } = _statusStyle(r.status);
-    const accent = r.status === 'published' ? '#004F4F' : '#BA7517';
+    const accent = r.status === 'published' ? '#038992' : '#BA7517';
     // DELETE /rota/rotas/{id} is confirmed draft-only server-side — no
     // delete affordance at all once a rota is published.
     const delBtn = r.status === 'published' ? '' : `

@@ -24,7 +24,7 @@ SERVICES = [
         "index": "01",
         "title": "Static Guarding",
         "icon": "shield_lock",
-        "image": "/static/images/corporate_atrium.jpg",
+        "image": "/public/images/corporate_atrium.jpg",
         "wide": True,
         "description": (
             "The safety and security of personnel, property and information directly impacts the daily "
@@ -37,7 +37,7 @@ SERVICES = [
         "index": "02",
         "title": "Uniformed Security",
         "icon": "verified_user",
-        "image": "/static/f20859b1bfc0466c83972a811ac3f569.jpg",
+        "image": "/public/f20859b1bfc0466c83972a811ac3f569.jpg",
         "wide": False,
         "description": (
             "Our services are available 24 hours a day, 7 days a week, to provide you with protection "
@@ -49,7 +49,7 @@ SERVICES = [
         "index": "03",
         "title": "Event Security Service",
         "icon": "stadium",
-        "image": "/static/36bd813fd7b54c3ea44f9125d0f562a2.jpg",
+        "image": "/public/36bd813fd7b54c3ea44f9125d0f562a2.jpg",
         "wide": False,
         "description": (
             "Large groups of people require special attention and expertise. We have a long history "
@@ -60,7 +60,7 @@ SERVICES = [
         "index": "04",
         "title": "Door Supervisors",
         "icon": "sensor_door",
-        "image": "/static/images/event_stadium.jpg",
+        "image": "/public/images/event_stadium.jpg",
         "wide": False,
         "description": (
             "Choose Melcombe Security to maintain safety within your event or venue and ensure that no "
@@ -72,7 +72,7 @@ SERVICES = [
         "index": "05",
         "title": "Retail Security",
         "icon": "storefront",
-        "image": "/static/f2f2384f707c433c960a601b2d5c809b.jpg",
+        "image": "/public/f2f2384f707c433c960a601b2d5c809b.jpg",
         "wide": False,
         "description": (
             "A Retail Security Officer primarily operates in preventing theft. This is typically by "
@@ -84,7 +84,7 @@ SERVICES = [
         "index": "06",
         "title": "Security Guard Service",
         "icon": "radar",
-        "image": "/static/11062b_e20cd50c934144bc8b89f142274b2a45~mv2.jpg",
+        "image": "/public/11062b_e20cd50c934144bc8b89f142274b2a45~mv2.jpg",
         "wide": True,
         "description": (
             "A Security Guard, or Security Officer, is responsible for safeguarding a person, building "

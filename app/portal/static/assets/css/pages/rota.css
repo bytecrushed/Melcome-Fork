@@ -345,10 +345,10 @@
   background: var(--g);
   border-color: var(--g);
   color: #fff;
-  box-shadow: 0 1px 4px rgba(0,79,79,.3);
+  box-shadow: 0 1px 4px rgba(3,137,146,.3);
 }
 
-.rb-btn-primary:hover { background: var(--g2); border-color: var(--g2); box-shadow: 0 2px 8px rgba(0,79,79,.35); }
+.rb-btn-primary:hover { background: var(--g2); border-color: var(--g2); box-shadow: 0 2px 8px rgba(3,137,146,.35); }
 
 .rb-btn-sm { padding: 4px 10px; font-size: 12px; }
 
@@ -792,7 +792,7 @@
 .rb-shift-time-pop {
   font-size: 17px;
   font-weight: 800;
-  color: #004F4F;
+  color: var(--g);
   letter-spacing: -0.01em;
   line-height: 1.15;
   white-space: nowrap;
@@ -1082,7 +1082,7 @@
 
 .rb-panel-search:focus {
   border-color: var(--g);
-  box-shadow: 0 0 0 2px rgba(0,79,79,0.12);
+  box-shadow: 0 0 0 2px rgba(3,137,146,0.16);
   background: #fff;
 }
 
@@ -1193,7 +1193,7 @@
 .rb-field input:focus,
 .rb-field select:focus {
   border-color: var(--g);
-  box-shadow: 0 0 0 2px rgba(0,79,79,0.12);
+  box-shadow: 0 0 0 2px rgba(3,137,146,0.16);
 }
 
 .rb-shift-desc-area {
@@ -1214,7 +1214,7 @@
 
 .rb-shift-desc-area:focus {
   border-color: var(--g);
-  box-shadow: 0 0 0 2px rgba(0,79,79,0.12);
+  box-shadow: 0 0 0 2px rgba(3,137,146,0.16);
 }
 
 .rb-day-toggles { display: flex; gap: 5px; flex-wrap: wrap; }
@@ -1352,7 +1352,7 @@
 
 .sd-time-card input[type="datetime-local"]:focus {
   border-color: var(--g);
-  box-shadow: 0 0 0 2px rgba(0,79,79,0.12);
+  box-shadow: 0 0 0 2px rgba(3,137,146,0.16);
 }
 
 .sd-staff-list {

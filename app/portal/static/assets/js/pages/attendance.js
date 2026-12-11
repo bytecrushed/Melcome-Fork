@@ -370,7 +370,7 @@ function renderPageShell() {
     <div class="stat-grid" style="margin-bottom:20px;grid-template-columns:repeat(5,1fr)">
       <div class="stat-card">
         <div class="stat-icon green">
-          <svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="#004F4F" stroke-width="1.5"><path d="M4 10l4 4 8-8"/></svg>
+          <svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="#038992" stroke-width="1.5"><path d="M4 10l4 4 8-8"/></svg>
         </div>
         <div class="stat-body">
           <div class="stat-label">Completed</div>

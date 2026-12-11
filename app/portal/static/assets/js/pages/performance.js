@@ -48,6 +48,9 @@ function renderLineChart(months) {
   const ctx = document.getElementById('chart-perf-line');
   if (!ctx || typeof Chart === 'undefined') return;
 
+  Chart.defaults.color = '#d4d4d4';
+  Chart.defaults.font.family = 'Satoshi';
+  Chart.defaults.borderColor = 'rgba(255,255,255,.1)';
   new Chart(ctx, {
     type: 'line',
     data: {
@@ -55,10 +58,10 @@ function renderLineChart(months) {
       datasets: [{
         label: 'Attendance rate %',
         data:  months.map(m => m.attendance_rate),
-        borderColor: '#004F4F',
-        backgroundColor: 'rgba(0,79,79,.08)',
+        borderColor: '#038992',
+        backgroundColor: 'rgba(3,137,146,.16)',
         tension: .4, fill: true,
-        pointBackgroundColor: '#004F4F', pointRadius: 4,
+        pointBackgroundColor: '#038992', pointRadius: 4,
       }, {
         label: 'Late %',
         data:  months.map(m => m.late_percentage),
@@ -73,13 +76,13 @@ function renderLineChart(months) {
       responsive: true, maintainAspectRatio: false,
       plugins: {
         legend: { display: true, position: 'bottom',
-          labels: { font: { family: 'Roboto', size: 12 }, usePointStyle: true, padding: 16 } }
+          labels: { font: { family: 'Satoshi', size: 12 }, usePointStyle: true, padding: 16 } }
       },
       scales: {
-        x: { grid: { display: false }, ticks: { font: { family: 'Roboto', size: 12 } } },
+        x: { grid: { display: false }, ticks: { font: { family: 'Satoshi', size: 12 } } },
         y: { min: 0, max: 100,
-             grid: { color: 'rgba(0,0,0,.05)' },
-             ticks: { font: { family: 'Roboto', size: 12 }, callback: v => `${v}%` } }
+             grid: { color: 'rgba(255,255,255,.08)' },
+             ticks: { font: { family: 'Satoshi', size: 12 }, callback: v => `${v}%` } }
       }
     }
   });
@@ -109,8 +112,8 @@ function renderDonutChart(months) {
           parseFloat(avgLate.toFixed(1)),
           parseFloat(avgAbsent.toFixed(1))
         ],
-        backgroundColor: ['#004F4F', '#f59f00', '#e53935'],
-        borderWidth: 2, borderColor: '#fff',
+        backgroundColor: ['#038992', '#f59f00', '#e53935'],
+        borderWidth: 2, borderColor: '#26292a',
         hoverOffset: 6,
       }]
     },
@@ -119,7 +122,7 @@ function renderDonutChart(months) {
       cutout: '65%',
       plugins: {
         legend: { display: true, position: 'bottom',
-          labels: { font: { family: 'Roboto', size: 12 }, usePointStyle: true, padding: 16 } },
+          labels: { font: { family: 'Satoshi', size: 12 }, usePointStyle: true, padding: 16 } },
         tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toFixed(1)}%` } }
       }
     }
@@ -132,14 +135,14 @@ function performerHTML(person, index, isTop) {
   const rate    = person.attendance_rate ?? person.rate ?? null;
   const rateStr = rate !== null ? `${parseFloat(rate).toFixed(0)}%` : '—';
   const color   = isTop
-    ? (rate >= 85 ? '#004F4F' : '#f59f00')
+    ? (rate >= 85 ? '#038992' : '#f59f00')
     : '#e53935';
   const ini = name.replace(/&amp;|&lt;|&gt;|&quot;/g, '').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
 
   return `
     <div style="display:flex;align-items:center;gap:12px;padding:10px 0;
                 border-bottom:1px solid var(--border)">
-      <div style="width:28px;height:28px;border-radius:50%;background:${isTop ? 'var(--g3)' : '#fff5f5'};
+      <div style="width:28px;height:28px;border-radius:50%;background:${isTop ? 'var(--g3)' : 'var(--red-bg)'};
                   display:flex;align-items:center;justify-content:center;
                   font-size:12px;font-weight:700;color:${color};flex-shrink:0">${ini}</div>
       <div style="flex:1;font-size:14px;font-weight:500;color:var(--text)">${name}</div>

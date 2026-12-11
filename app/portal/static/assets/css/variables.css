@@ -1,25 +1,23 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
-
 :root {
-  --g:        #004F4F;
-  --g2:       #003838;
-  --g3:       #e0f2f2;
-  --g4:       #b3d9d9;
-  --g5:       #f0fafa;
-  --g-mid:    #4d9999;
-  --amber:    #f59f00;
-  --amber-bg: #fff8e1;
-  --red:      #e53935;
-  --red-bg:   #fce8e8;
-  --blue:     #1565c0;
-  --blue-bg:  #e3f0fb;
-  --gray-bg:  #f1efe8;
-  --gray-txt: #5f5e5a;
-  --border:   #d0e4e4;
-  --bg-page:  #f2f5f5;
-  --text:     #1a1a1a;
-  --text-2:   #444;
-  --text-3:   #777;
-  --radius:   10px;
-  --radius-lg:14px;
+  --g: var(--accent);
+  --g2: #026d75;
+  --g3: rgba(3, 137, 146, .16);
+  --g4: rgba(3, 137, 146, .34);
+  --g5: rgba(3, 137, 146, .09);
+  --g-mid: var(--accent-bright);
+  --amber: #f5b942;
+  --amber-bg: rgba(245, 185, 66, .16);
+  --red: #f06b6b;
+  --red-bg: rgba(240, 107, 107, .16);
+  --blue: #70a9ee;
+  --blue-bg: rgba(112, 169, 238, .16);
+  --gray-bg: rgba(255, 255, 255, .09);
+  --gray-txt: var(--titanium);
+  --border: rgba(255, 255, 255, .13);
+  --bg-page: var(--bg-deep);
+  --text: var(--white);
+  --text-2: var(--titanium);
+  --text-3: var(--muted);
+  --radius: var(--radius-row);
+  --radius-lg: var(--radius-card);
 }
