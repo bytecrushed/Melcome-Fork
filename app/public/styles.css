@@ -142,7 +142,10 @@ section[id] { scroll-margin-top: 88px; }
   transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
 }
 
-.btn-glass .material-symbols-rounded { font-size: 18px; }
+.btn-glass .material-symbols-rounded {
+  font-size: 18px;
+  transition: transform 0.2s var(--ease-spring);
+}
 .btn-glass:active { transform: scale(0.98); }
 
 .btn-glass-primary {
@@ -152,7 +155,13 @@ section[id] { scroll-margin-top: 88px; }
 }
 
 @media (hover: hover) {
-  .btn-glass-primary:hover { background: var(--accent-bright); border-color: var(--accent-bright); }
+  .btn-glass-primary:hover {
+    background: var(--accent-bright);
+    border-color: var(--accent-bright);
+    box-shadow: 0 6px 18px rgba(8, 127, 134, 0.24);
+    transform: translateY(-1px);
+  }
+  .btn-glass:hover .material-symbols-rounded { transform: translateX(3px); }
 }
 
 .btn-glass-secondary {
@@ -164,7 +173,11 @@ section[id] { scroll-margin-top: 88px; }
 .btn-glass-secondary .material-symbols-rounded { color: var(--accent); }
 
 @media (hover: hover) {
-  .btn-glass-secondary:hover { background: var(--accent-soft); border-color: var(--accent-rim); }
+  .btn-glass-secondary:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-rim);
+    transform: translateY(-1px);
+  }
 }
 
 /* ==========================================================================
@@ -183,24 +196,25 @@ section[id] { scroll-margin-top: 88px; }
 
 .page-curtain.is-leaving { opacity: 1; pointer-events: auto; }
 
-.line-mask { display: block; overflow: hidden; }
-.line-inner { display: block; }
-
-html.js .line-inner {
-  transform: translateY(105%);
-  opacity: 0;
-  transition: transform 0.65s var(--ease-spring) var(--d, 0s), opacity 0.45s ease var(--d, 0s);
+@keyframes ringPulse {
+  0%, 100% { transform: scale(1); opacity: var(--ring-opacity, 0.5); }
+  50% { transform: scale(1.045); opacity: calc(var(--ring-opacity, 0.5) * 0.55); }
 }
-
-html.js.is-ready .line-inner { transform: translateY(0); opacity: 1; }
 
 html.js [data-reveal] {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.55s ease, transform 0.55s var(--ease-spring);
+  transform: translateY(16px);
+  transition: opacity 0.55s ease, transform 0.6s var(--ease-spring);
 }
 
 html.js [data-reveal].is-inview { opacity: 1; transform: translateY(0); }
+
+/* Staggered scroll reveal for service cards */
+html.js .bento-grid .service-bento:nth-child(2) { transition-delay: 0.06s; }
+html.js .bento-grid .service-bento:nth-child(3) { transition-delay: 0.12s; }
+html.js .bento-grid .service-bento:nth-child(4) { transition-delay: 0.16s; }
+html.js .bento-grid .service-bento:nth-child(5) { transition-delay: 0.20s; }
+html.js .bento-grid .service-bento:nth-child(6) { transition-delay: 0.24s; }
 
 /* ==========================================================================
    HEADER & MOBILE DRAWER
@@ -243,7 +257,17 @@ html.js [data-reveal].is-inview { opacity: 1; transform: translateY(0); }
   flex-shrink: 0;
 }
 
-.brand-mark { width: 30px; height: 30px; object-fit: contain; flex-shrink: 0; }
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  flex-shrink: 0;
+  transition: transform 0.25s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .brand:hover .brand-mark { transform: rotate(-5deg) scale(1.06); }
+}
 
 .brand-name {
   font-size: 0.88rem;
@@ -308,11 +332,12 @@ html.js [data-reveal].is-inview { opacity: 1; transform: translateY(0); }
   font-size: 0.85rem;
   font-weight: 700;
   white-space: nowrap;
-  transition: background 0.16s ease;
+  transition: background 0.16s ease, transform 0.16s ease;
 }
 
-.header-cta .material-symbols-rounded { font-size: 16px; }
+.header-cta .material-symbols-rounded { font-size: 16px; transition: transform 0.2s var(--ease-spring); }
 .header-cta:hover { background: var(--accent-bright); }
+.header-cta:hover .material-symbols-rounded { transform: translate(2px, -2px); }
 
 .menu-toggle {
   display: inline-flex;
@@ -381,7 +406,15 @@ body.menu-open .mobile-drawer {
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--white);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.28s ease, transform 0.32s var(--ease-spring), background 0.16s ease;
 }
+
+body.menu-open .mobile-nav-link { opacity: 1; transform: translateY(0); }
+body.menu-open .mobile-nav-link:nth-child(2) { transition-delay: 0.04s; }
+body.menu-open .mobile-nav-link:nth-child(3) { transition-delay: 0.08s; }
+body.menu-open .mobile-nav-link:nth-child(4) { transition-delay: 0.12s; }
 
 .mobile-nav-link .material-symbols-rounded { color: var(--accent); font-size: 22px; }
 .mobile-nav-link:active { background: var(--accent-soft); }
@@ -468,11 +501,12 @@ body.menu-open .mobile-drawer {
 .hero-title {
   font-size: clamp(2.4rem, 6.2vw, 4.4rem);
   font-weight: 900;
-  line-height: 1.04;
-  letter-spacing: -0.035em;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
   color: var(--white);
 }
 
+.hero-title > span { display: block; }
 .hero-title .hero-accent-line { color: var(--accent); }
 
 .hero-sublead {
@@ -646,6 +680,12 @@ body.menu-open .mobile-drawer {
   flex-direction: column;
 }
 
+@media (hover: hover) {
+  .service-bento:hover {
+    border-color: var(--accent-rim);
+  }
+}
+
 .service-photo-window {
   position: relative;
   height: 210px;
@@ -687,6 +727,15 @@ body.menu-open .mobile-drawer {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.25s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .service-bento:hover .service-icon-glass {
+    background: var(--accent);
+    color: #fff;
+    transform: scale(1.06);
+  }
 }
 
 .service-index-chip {
@@ -732,9 +781,10 @@ body.menu-open .mobile-drawer {
   width: fit-content;
 }
 
-.service-cta-link .material-symbols-rounded { font-size: 17px; transition: transform 0.16s ease; }
+.service-cta-link .material-symbols-rounded { font-size: 17px; transition: transform 0.2s var(--ease-spring); }
 .service-cta-link:hover { color: var(--accent-bright); }
-.service-cta-link:hover .material-symbols-rounded { transform: translate(2px, -2px); }
+.service-cta-link:hover .material-symbols-rounded,
+.service-bento:hover .service-cta-link .material-symbols-rounded { transform: translate(3px, -3px); }
 
 /* ==========================================================================
    STAGE 4: JOIN OUR TEAM
@@ -766,11 +816,12 @@ body.menu-open .mobile-drawer {
   border-radius: var(--radius-circle);
   border: 1px solid var(--accent-rim);
   pointer-events: none;
+  animation: ringPulse 5.2s ease-in-out infinite;
 }
 
-.ring-outer  { inset: 0; opacity: 0.45; }
-.ring-middle { inset: 18px; opacity: 0.7; }
-.ring-inner  { inset: 36px; background: var(--accent-soft); border-color: var(--accent-rim); }
+.ring-outer  { inset: 0; --ring-opacity: 0.45; opacity: 0.45; animation-delay: 0s; }
+.ring-middle { inset: 18px; --ring-opacity: 0.7; opacity: 0.7; animation-delay: 0.9s; }
+.ring-inner  { inset: 36px; --ring-opacity: 1; background: var(--accent-soft); border-color: var(--accent-rim); animation-delay: 1.8s; }
 
 .wolf-crest-core {
   position: relative;
@@ -784,6 +835,7 @@ body.menu-open .mobile-drawer {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.25s var(--ease-spring), box-shadow 0.25s ease;
 }
 
 .join-wolf-svg { width: 64px; height: 64px; object-fit: contain; }
@@ -805,13 +857,14 @@ body.menu-open .mobile-drawer {
   padding: 0.9rem 1.05rem;
   border-radius: var(--radius-row);
   background: var(--bg-deep);
-  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, transform 0.2s var(--ease-spring);
 }
 
 .store-glass-tile:hover {
   background: var(--container-bg);
   border-color: var(--accent-rim);
   box-shadow: var(--container-shadow-accent);
+  transform: translateY(-2px);
 }
 
 .tile-icon {
@@ -824,7 +877,10 @@ body.menu-open .mobile-drawer {
   flex-shrink: 0;
   background: var(--accent-soft);
   color: var(--accent);
+  transition: transform 0.22s var(--ease-spring);
 }
+
+.store-glass-tile:hover .tile-icon { transform: scale(1.07); }
 
 .tile-icon-wa { background: #e6f7ee; color: #128c56; }
 .tile-icon-android { background: #e8f5e9; color: #2e7d32; }
@@ -833,8 +889,8 @@ body.menu-open .mobile-drawer {
 .tile-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .tile-text strong { font-size: 0.94rem; font-weight: 700; color: var(--white); line-height: 1.25; }
 .tile-text small { font-size: 0.8rem; color: var(--muted); }
-.tile-arrow { color: var(--muted); font-size: 18px; flex-shrink: 0; }
-.store-glass-tile:hover .tile-arrow { color: var(--accent); }
+.tile-arrow { color: var(--muted); font-size: 18px; flex-shrink: 0; transition: color 0.18s ease, transform 0.2s var(--ease-spring); }
+.store-glass-tile:hover .tile-arrow { color: var(--accent); transform: translate(3px, -3px); }
 
 @media (min-width: 640px) {
   .join-tiles { grid-template-columns: repeat(3, 1fr); }
@@ -889,6 +945,14 @@ body.menu-open .mobile-drawer {
   gap: 1rem;
   padding: 1.25rem 1.35rem;
   border-radius: var(--radius-card);
+  transition: border-color 0.18s ease, box-shadow 0.2s ease, transform 0.22s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .direct-glass-card:hover {
+    border-color: var(--accent-rim);
+    transform: translateY(-2px);
+  }
 }
 
 .direct-icon {
@@ -901,12 +965,19 @@ body.menu-open .mobile-drawer {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.22s var(--ease-spring);
+}
+
+.direct-glass-card:hover .direct-icon {
+  background: var(--accent);
+  color: #fff;
+  transform: scale(1.06);
 }
 
 .direct-detail { flex: 1; min-width: 0; }
 .direct-detail strong { font-size: 1rem; font-weight: 700; color: var(--white); word-break: break-word; }
-.direct-go { color: var(--muted); flex-shrink: 0; }
-.direct-glass-card:hover .direct-go { color: var(--accent); }
+.direct-go { color: var(--muted); flex-shrink: 0; transition: color 0.18s ease, transform 0.2s var(--ease-spring); }
+.direct-glass-card:hover .direct-go { color: var(--accent); transform: translate(3px, -3px); }
 
 /* ==========================================================================
    LEGAL / PRIVACY POLICY PAGE
@@ -1058,7 +1129,6 @@ body.menu-open .mobile-drawer {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  html.js .line-inner,
   html.js [data-reveal] {
     opacity: 1 !important;
     transform: none !important;
