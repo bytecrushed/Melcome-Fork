@@ -92,7 +92,7 @@ function skStaff() {
         `<div class="sk sk-btn" style="width:${70 + i * 8}px;height:38px;border-radius:8px"></div>`
       ).join('')}
     </div>
-    <div class="staff-card-grid">
+    <div class="tile-grid">
       ${Array.from({ length: 8 }, () => skStaffCard()).join('')}
     </div>
   </div>`;

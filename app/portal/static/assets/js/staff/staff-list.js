@@ -153,9 +153,10 @@ async function fetchTabData() {
 async function renderSearchResults() {
   const grid = document.getElementById('staff-card-grid');
   if (!grid) return;
+  grid.className = 'tile-grid';
   grid.style.display = '';
 
-  grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:var(--text-3);font-size:15px">Searching…</div>`;
+  grid.innerHTML = `<div class="tile-empty">Searching…</div>`;
 
   let data;
   try {
@@ -183,10 +184,11 @@ async function renderSearchResults() {
     const emptyMsg = staffLicenseFilter !== 'all' && rawItems.length > 0
       ? `No staff on this page match the selected licence filter for "${staffSearchQ}"`
       : `No staff found for "${staffSearchQ}"`;
-    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:var(--text-3);font-size:15px">${emptyMsg}</div>`;
+    grid.innerHTML = `<div class="tile-empty">${emptyMsg}</div>`;
   } else {
+    grid.className = 'tile-grid';
     grid.innerHTML = items.map(s => staffCardHTML(s)).join('');
-    grid.querySelectorAll('.staff-card[data-id]').forEach(card => {
+    grid.querySelectorAll('.record-tile[data-id]').forEach(card => {
       card.addEventListener('click', () => openStaffDetail(parseInt(card.dataset.id)));
     });
   }
@@ -235,13 +237,14 @@ export async function renderStaffList() {
 
   const grid = document.getElementById('staff-card-grid');
   if (!grid) return;
+  grid.className = 'tile-grid';
   grid.style.display = '';
 
   /* hide search banner when showing tab data */
   const bannerEl = document.getElementById('staff-search-banner');
   if (bannerEl) bannerEl.style.display = 'none';
 
-  grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:var(--text-3);font-size:15px">Loading...</div>`;
+  grid.innerHTML = `<div class="tile-empty">Loading...</div>`;
 
   try {
     await fetchTabData();
@@ -250,8 +253,7 @@ export async function renderStaffList() {
     const g = document.getElementById('staff-card-grid');
     const infoEl = document.getElementById('staff-list-info');
     if (infoEl) infoEl.textContent = '';
-    if (g) g.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:var(--red);font-size:14px">
-      Failed to load — ${e.message}</div>`;
+    if (g) g.innerHTML = `<div class="tile-error">Failed to load — ${e.message}</div>`;
     return;
   }
 
@@ -261,6 +263,7 @@ export async function renderStaffList() {
     console.warn('[staff] renderStaffList: liveGrid gone after fetch (navigated away?)');
     return;
   }
+  liveGrid.className = 'tile-grid';
 
   renderStaffTabs();
 
@@ -278,16 +281,16 @@ export async function renderStaffList() {
 
   try {
     if (slice.length === 0) {
-      liveGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:var(--text-3);font-size:15px">No staff found</div>`;
+      liveGrid.innerHTML = `<div class="tile-empty">No staff found</div>`;
     } else {
       liveGrid.innerHTML = slice.map(s => staffCardHTML(s)).join('');
-      liveGrid.querySelectorAll('.staff-card[data-id]').forEach(card => {
+      liveGrid.querySelectorAll('.record-tile[data-id]').forEach(card => {
         card.addEventListener('click', () => openStaffDetail(parseInt(card.dataset.id)));
       });
     }
   } catch (e) {
     console.error('[staff] render error:', e);
-    liveGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:var(--red);font-size:14px">Render error — ${e.message}</div>`;
+    liveGrid.innerHTML = `<div class="tile-error">Render error — ${e.message}</div>`;
   }
 
   const infoEl = document.getElementById('staff-list-info');
@@ -305,25 +308,38 @@ export async function renderStaffList() {
     p => { currentStaffPage = p; renderStaffList(); });
 }
 
-/* ── Invited-only card (envelope + email) ────────────────────── */
+/* ── Invited-only tile ───────────────────────────────────────── */
 function invitedCardHTML(s) {
-  const email = s.email || 'No email';
-  return `<div class="staff-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px 20px;text-align:center">
-    <div style="width:64px;height:64px;border-radius:50%;background:var(--g3);display:flex;align-items:center;justify-content:center">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#038992" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="2" y="4" width="20" height="16" rx="2"/>
-        <path d="M2 7l10 7 10-7"/>
-      </svg>
+  const email = escAttr(s.email || 'No email');
+  return `<div class="record-tile record-tile--static">
+    <div class="record-tile-head">
+      <div class="record-tile-identity">
+        <div class="avatar-init">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <path d="M2 7l10 7 10-7"/>
+          </svg>
+        </div>
+        <div style="min-width:0">
+          <div class="record-tile-title" title="${email}">${email}</div>
+          <div class="record-tile-sub">Invite sent · awaiting signup</div>
+        </div>
+      </div>
+      <span class="pill pill-blue">Invited</span>
     </div>
-    <div>
-      <div style="font-size:14px;font-weight:500;color:var(--text);word-break:break-all">${email}</div>
-      <div style="font-size:12px;color:var(--text-3);margin-top:4px">Invite sent · awaiting signup</div>
+    <div class="record-tile-meta">
+      <div class="record-tile-row">
+        <span class="record-tile-label">Status</span>
+        <span class="record-tile-val">Awaiting registration</span>
+      </div>
     </div>
-    <span class="pill pill-blue">Invited</span>
+    <div class="record-tile-footer">
+      <span class="record-tile-label">Invitation pending</span>
+    </div>
   </div>`;
 }
 
-/* ── Card HTML ───────────────────────────────────────────────── */
+/* ── Staff tile HTML (matches shared .record-tile layout) ────── */
 function staffCardHTML(s) {
   if (s.profile_status === 'invited') return invitedCardHTML(s);
   const statusCfg = {
@@ -335,42 +351,51 @@ function staffCardHTML(s) {
     closed:    { pill: 'pill-gray',  label: 'Closed'    }
   };
   const cfg  = statusCfg[s.profile_status] || statusCfg.active;
-  const name = s.full_name || 'Pending registration';
-  const sub  = s.license_type || s.role || '';
+  const name = escAttr(s.full_name || 'Pending registration');
+  const sub  = escAttr(s.license_type || s.role || (s.staff_id ? `ID: ${s.staff_id}` : 'Staff member'));
+  const initials = escAttr(s.initials || (s.full_name || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase());
 
   const avatarEl = s.photo
-    ? `<img src="${s.photo}" alt="${name}"
-            style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2.5px solid #c8e6cf;display:block;margin:0 auto 10px"
+    ? `<img src="${escAttr(s.photo)}" alt="${name}" class="avatar-dp"
             onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
     : '';
-  const initEl = `<div style="width:64px;height:64px;border-radius:50%;background:${s.color || '#888'};
-                  color:#fff;display:${s.photo ? 'none' : 'flex'};align-items:center;
-                  justify-content:center;font-size:22px;font-weight:700;
-                  border:2.5px solid rgba(255,255,255,.4);margin:0 auto 10px">${s.initials}</div>`;
+  const initEl = `<div class="avatar-init" style="display:${s.photo ? 'none' : 'flex'}">${initials}</div>`;
 
   const badgeWarning = s.badge_exp && new Date(s.badge_exp) < new Date(Date.now() + 90 * 86400000)
-    ? `<div style="font-size:11px;color:#b45309;margin-top:4px">⚠ Badge exp: ${s.badge_exp}</div>` : '';
+    ? `<span class="record-tile-label" style="color:var(--amber);font-weight:600">⚠ Badge exp: ${escAttr(s.badge_exp)}</span>`
+    : `<span class="record-tile-label">${s.badge_exp ? `Badge exp ${escAttr(s.badge_exp)}` : ''}</span>`;
 
-  const metaLine = s.profile_status === 'pending'
-    ? `<div style="font-size:12px;color:#b45309;margin-top:3px">Awaiting verification</div>`
-    : s.profile_status === 'invited'
-    ? `<div style="font-size:12px;color:var(--text-3);margin-top:3px">Invite sent · awaiting signup</div>`
-    : s.profile_status === 'rejected'
-    ? `<div style="font-size:12px;color:#b91c1c;margin-top:3px">${(s.rejection_reasons || []).join(', ')}</div>`
+  const noteRow = s.profile_status === 'pending'
+    ? `<div class="record-tile-row"><span class="record-tile-label">Review</span><span class="record-tile-val" style="color:var(--amber)">Awaiting verification</span></div>`
+    : s.profile_status === 'rejected' && (s.rejection_reasons || []).length
+    ? `<div class="record-tile-row"><span class="record-tile-label">Reason</span><span class="record-tile-val" style="color:var(--red)">${escAttr((s.rejection_reasons || []).join(', '))}</span></div>`
     : s.profile_status === 'suspended'
-    ? `<div style="font-size:12px;color:#b45309;margin-top:3px">${s.suspension_reason || 'Suspended'}</div>`
-    : `<div style="font-size:12px;color:var(--text-3);margin-top:3px">ID: ${s.staff_id || '—'}</div>`;
+    ? `<div class="record-tile-row"><span class="record-tile-label">Reason</span><span class="record-tile-val" style="color:var(--amber)">${escAttr(s.suspension_reason || 'Suspended')}</span></div>`
+    : s.email
+    ? `<div class="record-tile-row"><span class="record-tile-label">Email</span><span class="record-tile-val">${escAttr(s.email)}</span></div>`
+    : '';
 
-  return `<div class="staff-card" data-id="${s.id}" title="Click to view profile">
-    <div style="text-align:center">
-      ${avatarEl}${initEl}
-      <div style="font-size:15px;font-weight:500;color:var(--text)">${name}</div>
-      <div style="font-size:12px;color:var(--text-3);margin-top:2px">${sub}</div>
-      ${metaLine}
-      ${badgeWarning}
-    </div>
-    <div style="margin-top:12px;display:flex;justify-content:center">
+  return `<div class="record-tile" data-id="${s.id}" role="button" tabindex="0" title="Click to view profile">
+    <div class="record-tile-head">
+      <div class="record-tile-identity">
+        ${avatarEl}${initEl}
+        <div style="min-width:0">
+          <div class="record-tile-title">${name}</div>
+          <div class="record-tile-sub">${sub}</div>
+        </div>
+      </div>
       <span class="pill ${cfg.pill}">${cfg.label}</span>
+    </div>
+    <div class="record-tile-meta">
+      <div class="record-tile-row">
+        <span class="record-tile-label">Staff ID</span>
+        <span class="record-tile-val">${escAttr(s.staff_id || '—')}</span>
+      </div>
+      ${noteRow}
+    </div>
+    <div class="record-tile-footer">
+      ${badgeWarning}
+      <span class="record-tile-hint">Profile →</span>
     </div>
   </div>`;
 }
@@ -532,6 +557,7 @@ async function renderAllStaffTable() {
   const grid = document.getElementById('staff-card-grid');
   if (!grid) return;
 
+  grid.className = '';
   grid.style.display = 'block';
   document.getElementById('staff-export-btn')?.style.setProperty('display', '');
   document.getElementById('staff-search-banner')?.style.setProperty('display', 'none');
