@@ -5,6 +5,7 @@ import { fetchStaffPage, fetchPendingStaff,
 import { setBucket, getBucket,
          getBucketMeta, hasBucket }          from '../store/staff-store.js';
 import { buildPagination }                   from '../utils.js';
+import { normaliseLicense }                  from '../normalise.js';
 import { animateWorkflowTabSlider }           from '../animations.js';
 import { openStaffDetail,
          normaliseFullProfile }              from './staff-detail.js';
@@ -29,7 +30,7 @@ let _allPage           = 1;
 let _allTotal          = 0;
 let _allPageSize       = 10;
 let _allStaffData      = null;   /* cached full profiles for All Records tab + export */
-const _knownLicenses   = new Set();
+const _knownLicenses   = new Map(); /* lowerKey -> canonical formatted label */
 
 function escAttr(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -37,27 +38,28 @@ function escAttr(s) {
 
 function populateLicenseFilter(items = []) {
   for (const s of items) {
-    const lic = (s?.license_type || '').trim();
-    if (lic) _knownLicenses.add(lic);
+    const lic = normaliseLicense(s?.license_type);
+    if (lic) _knownLicenses.set(lic.toLowerCase(), lic);
   }
   const sel = document.getElementById('staff-license-filter');
   if (!sel) return;
-  const sorted = Array.from(_knownLicenses).sort((a, b) => a.localeCompare(b));
+  const sorted = Array.from(_knownLicenses.values()).sort((a, b) => a.localeCompare(b));
   const cur = staffLicenseFilter;
   sel.innerHTML = [
     '<option value="all">All licence types</option>',
-    ...sorted.map(l => `<option value="${escAttr(l)}">${escAttr(l)}</option>`),
+    ...sorted.map(l => `<option value="${escAttr(l.toLowerCase())}">${escAttr(l)}</option>`),
     '<option value="none">No licence</option>',
   ].join('');
-  sel.value = (cur === 'all' || cur === 'none' || sorted.includes(cur)) ? cur : 'all';
+  const validValues = new Set(['all', 'none', ...sorted.map(l => l.toLowerCase())]);
+  sel.value = validValues.has(cur) ? cur : 'all';
   staffLicenseFilter = sel.value;
 }
 
 function matchesLicenseFilter(s) {
   if (staffLicenseFilter === 'all') return true;
-  const lic = (s?.license_type || '').trim();
+  const lic = normaliseLicense(s?.license_type);
   if (staffLicenseFilter === 'none') return !lic;
-  return lic.toLowerCase() === staffLicenseFilter.toLowerCase();
+  return !!lic && lic.toLowerCase() === staffLicenseFilter;
 }
 
 /* ── Tab count ───────────────────────────────────────────────── */
@@ -352,7 +354,8 @@ function staffCardHTML(s) {
   };
   const cfg  = statusCfg[s.profile_status] || statusCfg.active;
   const name = escAttr(s.full_name || 'Pending registration');
-  const sub  = escAttr(s.license_type || s.role || (s.staff_id ? `ID: ${s.staff_id}` : 'Staff member'));
+  const licLabel = normaliseLicense(s.license_type);
+  const sub  = escAttr(licLabel || s.role || (s.staff_id ? `ID: ${s.staff_id}` : 'Staff member'));
   const initials = escAttr(s.initials || (s.full_name || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase());
 
   const avatarEl = s.photo

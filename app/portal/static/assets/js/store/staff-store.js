@@ -1,13 +1,12 @@
+import { normaliseLicense } from '../normalise.js';
+
 /* Bucket-based store — one entry per status tab */
 const _buckets = {};  // { active: [...], pending: [...], ... }
 const _metas   = {};  // { active: { total, page, ... }, pending: { total } }
 
 /* ── Normalise ───────────────────────────────────────────────── */
-const LICENSE_LABELS = { sia: 'SIA', steward: 'Steward', supervisor: 'Supervisor' };
-
 function formatLicense(raw) {
-  if (!raw) return null;
-  return LICENSE_LABELS[raw.toLowerCase()] || (raw.charAt(0).toUpperCase() + raw.slice(1));
+  return normaliseLicense(raw);
 }
 
 function toInitials(name) {

@@ -1,4 +1,5 @@
 import { openModal, closeModal, parseUKDate } from '../utils.js';
+import { createCompanyNormaliser } from '../normalise.js';
 import { showConfirm } from '../ui.js';
 import { fetchLocations } from '../api/locations-api.js';
 import { fetchAllStaff, fetchUserById } from '../api/staff-api.js';
@@ -28,7 +29,8 @@ const MONTH_BEFORE   = 12;
 const MONTH_AFTER    = 12;
 
 // ── STATE ─────────────────────────────────────────────────────────
-let _locations         = [];   // [{ id, name, company, address, postcode }]
+let _locations         = [];   // [{ id, name, rawCompany, company, address, postcode }]
+let _companyNormaliser = createCompanyNormaliser([]);
 let _allStaff          = [];   // [{ id, name }]
 let _staffLoadPromise  = null;
 
@@ -43,6 +45,7 @@ let _rota              = {};   // { [locId]: [...shifts] }
 let _activeCompany     = 'ALL';
 let _activeLocFilter   = 'ALL';
 let _rotaSearchQ       = '';
+const _collapsedCompanies = new Map();
 
 let _activeCell        = null; // { rotaShiftId, locId }
 let _pendingAssignIds  = new Set();
@@ -253,15 +256,24 @@ function _rememberShiftDesc(rotaShiftId, desc) {
 }
 
 // ── DATA LOADERS ──────────────────────────────────────────────────
+function _rebuildCompanyNormaliser() {
+  _companyNormaliser = createCompanyNormaliser(_locations.map(l => l.rawCompany), 'Other');
+  _locations.forEach(l => {
+    l.company = _companyNormaliser.resolve(l.rawCompany);
+  });
+}
+
 async function _loadLocations() {
   const raw = await fetchLocations();
   _locations = raw.map(l => ({
-    id:       l.id,
-    name:     l.place_name || `Location ${l.id}`,
-    company:  _companyLabel(l.company),
-    address:  l.address || '',
-    postcode: l.postcode || '',
+    id:         l.id,
+    name:       l.place_name || `Location ${l.id}`,
+    rawCompany: (l.company || '').trim(),
+    company:    'Other',
+    address:    l.address || '',
+    postcode:   l.postcode || '',
   }));
+  _rebuildCompanyNormaliser();
 }
 
 function _loadStaff() {
@@ -282,7 +294,7 @@ function _loadStaff() {
 // ── SUB-COMPANY & LOCATION HELPERS ────────────────────────────────
 function _getCompanies() {
   const set = new Set();
-  _locations.forEach(l => set.add(_companyLabel(l.company)));
+  _locations.forEach(l => set.add(l.company || 'Other'));
   return Array.from(set).sort((a, b) => {
     if (a === 'Other') return 1;
     if (b === 'Other') return -1;
@@ -292,14 +304,14 @@ function _getCompanies() {
 
 function _locationsForCompany(company) {
   const list = company && company !== 'ALL'
-    ? _locations.filter(l => _companyLabel(l.company) === company)
+    ? _locations.filter(l => (l.company || 'Other') === company)
     : [..._locations];
   return list.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function _shiftsForCompany(company) {
   const locs = company && company !== 'ALL'
-    ? _locations.filter(l => _companyLabel(l.company) === company)
+    ? _locations.filter(l => (l.company || 'Other') === company)
     : _locations;
   const out = [];
   locs.forEach(loc => {
@@ -309,12 +321,13 @@ function _shiftsForCompany(company) {
 }
 
 function _matchesToolbarFilters(shift, loc) {
-  if (_activeCompany !== 'ALL' && _companyLabel(loc.company) !== _activeCompany) return false;
+  if (_activeCompany !== 'ALL' && (loc.company || 'Other') !== _activeCompany) return false;
   if (_activeLocFilter !== 'ALL' && String(loc.id) !== String(_activeLocFilter)) return false;
   if (_rotaSearchQ) {
     const q = _rotaSearchQ.toLowerCase();
     const inVenue = (loc.name || '').toLowerCase().includes(q)
       || (loc.company || '').toLowerCase().includes(q)
+      || (loc.rawCompany || '').toLowerCase().includes(q)
       || (loc.postcode || '').toLowerCase().includes(q);
     const inStaff = (shift.staff || []).some(st => _staffName(st).toLowerCase().includes(q));
     if (!inVenue && !inStaff) return false;
@@ -351,6 +364,7 @@ function _detailToGrid(detail) {
   const grid = {};
   _locations.forEach(loc => { grid[loc.id] = []; });
   const descCache = _loadShiftDescs();
+  let addedOrUpdatedLoc = false;
 
   (detail.locations || []).forEach(entry => {
     const loc = entry.location;
@@ -360,14 +374,17 @@ function _detailToGrid(detail) {
     const existing = _locations.find(l => l.id === loc.id);
     if (!existing) {
       _locations.push({
-        id:       loc.id,
-        name:     loc.place_name || `Location ${loc.id}`,
-        company:  _companyLabel(loc.company),
-        address:  loc.address || '',
-        postcode: loc.postcode || '',
+        id:         loc.id,
+        name:       loc.place_name || `Location ${loc.id}`,
+        rawCompany: (loc.company || '').trim(),
+        company:    'Other',
+        address:    loc.address || '',
+        postcode:   loc.postcode || '',
       });
-    } else if (existing.company === 'Other' && loc.company) {
-      existing.company = _companyLabel(loc.company);
+      addedOrUpdatedLoc = true;
+    } else if (!existing.rawCompany && loc.company) {
+      existing.rawCompany = (loc.company || '').trim();
+      addedOrUpdatedLoc = true;
     }
 
     const removedIds = _locallyRemovedStaff.get(entry.rota_shift_id);
@@ -384,6 +401,8 @@ function _detailToGrid(detail) {
       description:      entry.description || descCache[entry.rota_shift_id] || null,
     });
   });
+
+  if (addedOrUpdatedLoc) _rebuildCompanyNormaliser();
   return grid;
 }
 
@@ -564,73 +583,44 @@ function _renderRotaPicker() {
   };
 }
 
-// ── SUB-COMPANY TABS & TOOLBAR FILTERS ────────────────────────────
+// ── TOOLBAR FILTERS & COLLAPSIBLE DROPDOWNS ───────────────────────
 function _renderCompanyTabs() {
-  const wrap = document.getElementById('rb-company-tabs');
-  if (!wrap) return;
-
-  const companies = _getCompanies();
-  if (_activeCompany !== 'ALL' && !companies.includes(_activeCompany)) {
-    _activeCompany = 'ALL';
-  }
-
-  const allCount = _shiftsForCompany('ALL').length;
-  const pills = [
-    `<button type="button" role="tab" aria-selected="${_activeCompany === 'ALL'}" class="rb-company-tab${_activeCompany === 'ALL' ? ' active' : ''}" onclick="window.rbSelectCompany('ALL')">
-      All companies
-      <span class="rb-company-tab-count">${allCount}</span>
-    </button>`,
-    ...companies.map(c => {
-      const cnt = _shiftsForCompany(c).length;
-      const isAct = _activeCompany === c;
-      return `<button type="button" role="tab" aria-selected="${isAct}" class="rb-company-tab${isAct ? ' active' : ''}" onclick="window.rbSelectCompany('${_escapeJsStr(c)}')">
-        ${_escapeHtml(c)}
-        <span class="rb-company-tab-count">${cnt}</span>
-      </button>`;
-    }),
-  ];
-  wrap.innerHTML = pills.join('');
+  /* Company filter tabs removed — all sub-companies render directly as collapsible dropdowns. */
 }
 
 function _renderLocationFilter() {
   const sel = document.getElementById('rb-location-filter');
   if (!sel) return;
 
-  const locs = _locationsForCompany(_activeCompany);
+  const locs = _locationsForCompany('ALL');
   const stillValid = _activeLocFilter === 'ALL' || locs.some(l => String(l.id) === String(_activeLocFilter));
   if (!stillValid) _activeLocFilter = 'ALL';
 
-  const placeholder = _activeCompany === 'ALL'
-    ? 'All locations'
-    : `All ${_activeCompany} locations (${locs.length})`;
-
-  if (_activeCompany === 'ALL') {
-    const byComp = new Map();
-    locs.forEach(l => {
-      const c = _companyLabel(l.company);
-      if (!byComp.has(c)) byComp.set(c, []);
-      byComp.get(c).push(l);
-    });
-    let html = `<option value="ALL">${_escapeHtml(placeholder)}</option>`;
-    for (const [comp, list] of byComp) {
-      html += `<optgroup label="${_escapeHtml(comp)}">` +
-        list.map(l => `<option value="${l.id}">${_escapeHtml(l.name)}</option>`).join('') +
-        `</optgroup>`;
-    }
-    sel.innerHTML = html;
-  } else {
-    sel.innerHTML = `<option value="ALL">${_escapeHtml(placeholder)}</option>` +
-      locs.map(l => `<option value="${l.id}">${_escapeHtml(l.name)}</option>`).join('');
+  const byComp = new Map();
+  locs.forEach(l => {
+    const c = l.company || 'Other';
+    if (!byComp.has(c)) byComp.set(c, []);
+    byComp.get(c).push(l);
+  });
+  let html = `<option value="ALL">All locations</option>`;
+  for (const [comp, list] of byComp) {
+    html += `<optgroup label="${_escapeHtml(comp)}">` +
+      list.map(l => `<option value="${l.id}">${_escapeHtml(l.name)}</option>`).join('') +
+      `</optgroup>`;
   }
+  sel.innerHTML = html;
   sel.value = String(_activeLocFilter);
 }
 
-window.rbSelectCompany = function(company) {
-  _activeCompany   = company || 'ALL';
-  _activeLocFilter = 'ALL';
-  _renderCompanyTabs();
-  _renderLocationFilter();
-  _renderSummary();
+window.rbToggleCompanySection = function(company, currentlyCollapsed) {
+  if (!company) return;
+  if (currentlyCollapsed) _collapsedCompanies.set(company, false);
+  else                    _collapsedCompanies.set(company, true);
+  _renderRotaGrid();
+};
+
+window.rbToggleAllCompanies = function(collapse) {
+  _getCompanies().forEach(c => _collapsedCompanies.set(c, !!collapse));
   _renderRotaGrid();
 };
 
@@ -652,7 +642,6 @@ window.rbClearFilters = function() {
   _rotaSearchQ     = '';
   const inp = document.getElementById('rb-search-input');
   if (inp) inp.value = '';
-  _renderCompanyTabs();
   _renderLocationFilter();
   _renderSummary();
   _renderRotaGrid();
@@ -678,7 +667,7 @@ function _renderSummary() {
     </div>`;
 }
 
-// ── 7-DAY COLUMN ROTA GRID (DIVIDED BY SUB-COMPANY) ───────────────
+// ── 7-DAY COLUMN ROTA GRID (COLLAPSIBLE SUB-COMPANY DROPDOWNS) ────
 function _renderRotaGrid() {
   const wl = document.getElementById('rb-week-label');
   if (wl) wl.textContent = _getWeekLabel();
@@ -695,7 +684,7 @@ function _renderRotaGrid() {
   const weekIsos  = weekDates.map(_isoDate);
   const todayIso  = _isoDate(new Date());
 
-  const allCompanies = _getCompanies();
+  const allCompanies  = _getCompanies();
   const hasAnyFilters = _activeLocFilter !== 'ALL' || !!_rotaSearchQ;
 
   // Group matching shifts by company -> dayIso -> array of { shift, loc }
@@ -710,7 +699,7 @@ function _renderRotaGrid() {
   };
 
   _locations.forEach(loc => {
-    const comp = _companyLabel(loc.company);
+    const comp = loc.company || 'Other';
     (_rota[loc.id] || []).forEach(s => {
       if (!_matchesToolbarFilters(s, loc)) return;
       const bucket = ensureComp(comp);
@@ -723,20 +712,31 @@ function _renderRotaGrid() {
     });
   });
 
-  // Determine which company boards to render
+  // When no search/location filter is active, show ALL canonical sub-companies as dropdowns
+  // (companies with shifts this week first & expanded; 0-shift companies below & collapsed).
+  // When a filter is active, show matching companies (expanded).
   let companiesToShow = [];
-  if (_activeCompany !== 'ALL') {
-    ensureComp(_activeCompany);
-    companiesToShow = [_activeCompany];
+  if (hasAnyFilters) {
+    const q = _rotaSearchQ.toLowerCase();
+    companiesToShow = allCompanies.filter(c => {
+      if (companyMap.has(c) && companyMap.get(c).totalShifts > 0) return true;
+      if (_activeLocFilter !== 'ALL') {
+        const picked = _locations.find(l => String(l.id) === String(_activeLocFilter));
+        return picked && (picked.company || 'Other') === c;
+      }
+      return q && c.toLowerCase().includes(q);
+    });
+    companiesToShow.forEach(ensureComp);
   } else {
-    // Show companies that have matching shifts; if rota has no shifts at all and no search/loc filter, show all companies so boards are ready to use
-    const withShifts = allCompanies.filter(c => companyMap.has(c) && companyMap.get(c).totalShifts > 0);
-    if (withShifts.length) {
-      companiesToShow = withShifts;
-    } else if (!hasAnyFilters && allCompanies.length) {
-      allCompanies.forEach(ensureComp);
-      companiesToShow = allCompanies;
-    }
+    allCompanies.forEach(ensureComp);
+    companiesToShow = [...allCompanies].sort((a, b) => {
+      const sa = companyMap.get(a).totalShifts;
+      const sb = companyMap.get(b).totalShifts;
+      if ((sa > 0) !== (sb > 0)) return sb > 0 ? 1 : -1;
+      if (a === 'Other') return 1;
+      if (b === 'Other') return -1;
+      return a.localeCompare(b);
+    });
   }
 
   if (!companiesToShow.length) {
@@ -749,12 +749,28 @@ function _renderRotaGrid() {
     return;
   }
 
-  grid.innerHTML = companiesToShow.map(company => {
+  const isCompanyCollapsed = company => {
+    if (_collapsedCompanies.has(company)) return _collapsedCompanies.get(company);
+    if (hasAnyFilters) return false;
+    return companyMap.get(company).totalShifts === 0;
+  };
+
+  const allCollapsed = companiesToShow.every(isCompanyCollapsed);
+  const controlsHtml = companiesToShow.length > 1
+    ? `<div class="rb-grid-controls">
+        <button type="button" class="rb-btn rb-btn-ghost rb-btn-sm" onclick="window.rbToggleAllCompanies(${!allCollapsed})">
+          ${allCollapsed ? 'Expand all companies' : 'Collapse all companies'}
+        </button>
+      </div>`
+    : '';
+
+  const sectionsHtml = companiesToShow.map(company => {
     const data = companyMap.get(company);
     const companyLocCount = _locationsForCompany(company).length;
     const compJs = _escapeJsStr(company);
+    const isCollapsed = isCompanyCollapsed(company);
 
-    const dayColumnsHtml = weekDates.map((d, i) => {
+    const dayColumnsHtml = isCollapsed ? '' : weekDates.map((d, i) => {
       const dayIso = weekIsos[i];
       const dayItems = [...(data.byDay[dayIso] || [])].sort((a, b) =>
         a.shift.startIso.localeCompare(b.shift.startIso) || a.loc.name.localeCompare(b.loc.name)
@@ -828,9 +844,10 @@ function _renderRotaGrid() {
     }).join('');
 
     return `
-      <section class="rb-company-section">
-        <div class="rb-company-header">
+      <section class="rb-company-section${isCollapsed ? ' rb-company-collapsed' : ''}">
+        <div class="rb-company-header" onclick="window.rbToggleCompanySection('${compJs}', ${isCollapsed})" role="button" tabindex="0" aria-expanded="${!isCollapsed}">
           <div class="rb-company-header-left">
+            <svg class="rb-company-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             <span class="rb-company-title">${_escapeHtml(company)}</span>
             <div class="rb-company-stats">
               <span class="rb-company-stat-pill">${companyLocCount} location${companyLocCount !== 1 ? 's' : ''}</span>
@@ -838,14 +855,16 @@ function _renderRotaGrid() {
               <span class="rb-company-stat-pill">${Math.round(data.totalHours)}h</span>
             </div>
           </div>
-          <button type="button" class="rb-btn rb-btn-sm" onclick="window.rbOpenAddShift(null, '${compJs}')">
+          <button type="button" class="rb-btn rb-btn-sm" onclick="event.stopPropagation(); window.rbOpenAddShift(null, '${compJs}')">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             Add shift
           </button>
         </div>
-        <div class="rb-week-columns">${dayColumnsHtml}</div>
+        ${isCollapsed ? '' : `<div class="rb-week-columns">${dayColumnsHtml}</div>`}
       </section>`;
   }).join('');
+
+  grid.innerHTML = controlsHtml + sectionsHtml;
 }
 
 // ── CREATE ROTA MODAL ─────────────────────────────────────────────

@@ -248,11 +248,8 @@ async function handleMarkRead(id, el) {
   }
 }
 
-/* ── Prepend a live WS notification to the open page ─────────── */
+/* ── Prepend a live WS notification to the drawer / cache ────── */
 export function prependNotification(notif) {
-  const list = document.getElementById('notif-list');
-  if (!list) return; /* notifications page not currently open */
-
   const notification = { ...notif, is_read: false };
   const id = notification.id;
   if (id != null) {
@@ -261,16 +258,6 @@ export function prependNotification(notif) {
     if (_liveNotifications.size > 100) {
       _liveNotifications.delete(_liveNotifications.keys().next().value);
     }
-  }
-
-  if (list.querySelector('.notif-empty-state')) list.replaceChildren();
-  const html = notifItemHTML(notification);
-  list.insertAdjacentHTML('afterbegin', html);
-
-  /* Wire the mark-as-read click handler on the new item */
-  const newEl = list.firstElementChild;
-  if (newEl?.dataset?.id) {
-    newEl.addEventListener('click', () => handleMarkRead(parseInt(newEl.dataset.id), newEl));
   }
 
   if (_page === 1 && id != null) {
@@ -285,6 +272,20 @@ export function prependNotification(notif) {
         unread_count: (cached.unread_count || 0) + 1
       });
     }
+  }
+
+  const drawer = document.getElementById('notif-drawer');
+  const list   = document.getElementById('notif-list');
+  if (!list || (drawer && !drawer.classList.contains('open'))) return;
+
+  if (list.querySelector('.notif-empty-state')) list.replaceChildren();
+  const html = notifItemHTML(notification);
+  list.insertAdjacentHTML('afterbegin', html);
+
+  /* Wire the mark-as-read click handler on the new item */
+  const newEl = list.firstElementChild;
+  if (newEl?.dataset?.id) {
+    newEl.addEventListener('click', () => handleMarkRead(parseInt(newEl.dataset.id), newEl));
   }
 
   /* Sync the unread label with the badge (already bumped by WS handler) */

@@ -241,13 +241,20 @@
 .rb-view { display: none; }
 .rb-view-active { display: block; }
 
-/* ── SUB-COMPANY SECTIONS & 7-DAY COLUMN BOARD ─────────────────── */
+/* ── SUB-COMPANY SECTIONS (COLLAPSIBLE DROPDOWNS) & 7-DAY BOARD ── */
 
 #rb-rota-grid {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 16px 20px 64px;
+  gap: 14px;
+  padding: 14px 20px 64px;
+}
+
+.rb-grid-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .rb-company-section {
@@ -265,8 +272,37 @@
   gap: 12px;
   padding: 12px 16px;
   background: var(--surface-2);
-  border-bottom: 2px solid var(--border);
+  border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+
+.rb-company-header:hover {
+  background: var(--g5);
+}
+
+.rb-company-collapsed .rb-company-header {
+  border-bottom: none;
+}
+
+.rb-company-collapsed .rb-week-columns {
+  display: none;
+}
+
+.rb-company-chevron {
+  color: var(--text-3);
+  flex-shrink: 0;
+  transition: transform 0.18s ease, color 0.15s ease;
+}
+
+.rb-company-header:hover .rb-company-chevron {
+  color: var(--g);
+}
+
+.rb-company-collapsed .rb-company-chevron {
+  transform: rotate(-90deg);
 }
 
 .rb-company-header-left {

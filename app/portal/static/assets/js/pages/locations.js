@@ -1,10 +1,12 @@
 import { fetchLocations, fetchLocationById,
          searchLocations, deleteLocation }    from '../api/locations-api.js';
 import { buildPagination }                   from '../utils.js';
+import { createCompanyNormaliser }           from '../normalise.js';
 import { showConfirm, showSuccess }          from '../ui.js';
 
 const PAGE_SIZE = 12;
 let _allLocations = [];
+let _companyNorm  = createCompanyNormaliser([], '');
 let _searchResults = null;
 let _filtered     = [];
 let _companyFilter = 'all';
@@ -29,21 +31,32 @@ function showDetailView() {
 }
 
 function populateCompanyFilter() {
+  _companyNorm = createCompanyNormaliser(_allLocations.map(l => l.company), '');
+  const companies = _companyNorm.canonicalList;
+
   const sel = document.getElementById('loc-company-filter');
-  if (!sel) return;
-  const companies = [...new Set(_allLocations.map(l => (l.company || '').trim()).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b));
-  sel.innerHTML = `<option value="all">All companies</option>`
-    + companies.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
-  sel.value = companies.includes(_companyFilter) ? _companyFilter : 'all';
-  _companyFilter = sel.value;
+  if (sel) {
+    sel.innerHTML = `<option value="all">All companies</option>`
+      + companies.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+    sel.value = companies.includes(_companyFilter) ? _companyFilter : 'all';
+    _companyFilter = sel.value;
+  }
+
+  /* Populate shared autocomplete datalist for Add/Edit Location modals */
+  let dl = document.getElementById('loc-company-options');
+  if (!dl) {
+    dl = document.createElement('datalist');
+    dl.id = 'loc-company-options';
+    document.body.appendChild(dl);
+  }
+  dl.innerHTML = companies.map(c => `<option value="${escHtml(c)}"></option>`).join('');
 }
 
 function applyLocationFilters() {
   const source = _searchResults !== null ? _searchResults : _allLocations;
   _filtered = _companyFilter === 'all'
     ? [...source]
-    : source.filter(l => (l.company || '').trim() === _companyFilter);
+    : source.filter(l => _companyNorm.resolve(l.company) === _companyFilter);
   _page = 1;
   renderGrid();
 }

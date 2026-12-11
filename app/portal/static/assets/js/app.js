@@ -1132,14 +1132,51 @@ window.downloadDoc = async function (field, userId) {
 };
 
 const PAGE_TITLES = {
-  staff:         'Staff directory',
-  shifts:        'Schedule',
-  assignments:   'Schedule',
-  attendance:    'Attendance',
-  rota:          'Weekly rota',
-  locations:     'Locations',
-  notifications: 'Notifications'
+  staff:       'Staff directory',
+  shifts:      'Schedule',
+  assignments: 'Schedule',
+  attendance:  'Attendance',
+  rota:        'Weekly rota',
+  locations:   'Locations',
 };
+
+function openNotificationsDrawer() {
+  const drawer   = document.getElementById('notif-drawer');
+  const backdrop = document.getElementById('notif-drawer-backdrop');
+  const btn      = document.getElementById('notif-drawer-toggle');
+  if (!drawer) return;
+  drawer.classList.add('open');
+  backdrop?.classList.add('open');
+  btn?.classList.add('active');
+  btn?.setAttribute('aria-expanded', 'true');
+  renderNotifications();
+}
+
+function closeNotificationsDrawer() {
+  const drawer   = document.getElementById('notif-drawer');
+  const backdrop = document.getElementById('notif-drawer-backdrop');
+  const btn      = document.getElementById('notif-drawer-toggle');
+  drawer?.classList.remove('open');
+  backdrop?.classList.remove('open');
+  btn?.classList.remove('active');
+  btn?.setAttribute('aria-expanded', 'false');
+}
+
+function toggleNotificationsDrawer() {
+  const drawer = document.getElementById('notif-drawer');
+  if (drawer?.classList.contains('open')) closeNotificationsDrawer();
+  else openNotificationsDrawer();
+}
+
+window.openNotificationsDrawer   = openNotificationsDrawer;
+window.closeNotificationsDrawer  = closeNotificationsDrawer;
+window.toggleNotificationsDrawer = toggleNotificationsDrawer;
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('notif-drawer')?.classList.contains('open')) {
+    closeNotificationsDrawer();
+  }
+});
 
 const pageCache = {};
 let _navGen = 0; // increments on every navigate; lets setTimeout callbacks check they're still current
@@ -1162,10 +1199,15 @@ function renderScheduleViewTabs(activePage) {
 }
 
 async function navigate(page) {
+  if (page === 'notifications') {
+    openNotificationsDrawer();
+    return;
+  }
   const legacyClockinLogs = page === 'clockin-logs';
   if (legacyClockinLogs) page = 'attendance';
   if (page === 'dashboard') page = 'shifts';
 
+  closeNotificationsDrawer();
   window.closeRecordDetail?.();
   const gen = ++_navGen;
   /* persist current page in the URL hash so reload restores it */
@@ -1234,9 +1276,6 @@ async function navigate(page) {
       break;
     case 'locations':
       renderLocations();
-      break;
-    case 'notifications':
-      renderNotifications();
       break;
   }
 

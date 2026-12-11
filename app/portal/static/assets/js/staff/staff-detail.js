@@ -6,6 +6,7 @@ import { fetchStaffAttendance }                           from '../api/attendanc
 import { fetchStaffScheduleCalendar }                     from '../api/shifts-api.js';
 import { renderPendingReview }  from './staff-review.js';
 import { openModal, closeModal, parseUKDate } from '../utils.js';
+import { normaliseLicense } from '../normalise.js';
 import { showSuccess, showConfirm } from '../ui.js';
 
 let detailRequestId = 0;
@@ -102,9 +103,10 @@ export function normaliseFullProfile(data) {
     relationship_wit_cntat: user.relationship_wit_cntat || null,
 
     /* SIA licence */
-    license_type:  user.license_type || user.role || null,
-    badge:         user.badge        || null,
-    badge_exp:     user.badge_exp    || null,
+    license_type:     normaliseLicense(user.license_type || user.role) || null,
+    license_type_raw: (user.license_type || user.role) ? String(user.license_type || user.role).trim().toLowerCase() : null,
+    badge:            user.badge        || null,
+    badge_exp:        user.badge_exp    || null,
     /* file paths — show "Submitted" when present */
     right_to_wrk:  user.right_to_wrk  ? 'Submitted' : null,
     identity:      user.identity       ? 'Submitted' : null,
