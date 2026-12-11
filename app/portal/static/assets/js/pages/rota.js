@@ -42,8 +42,7 @@ const TEMPLATES_KEY = 'melcombe_rota_templates';
 // can keep showing it instead of falling back to ordinal naming.
 const SHIFT_DESC_KEY = 'melcombe_rota_shift_descriptions';
 
-// Month strip spans this many months either side of the current month
-// (a long, horizontally-scrollable strip like the Shifts date strip).
+// The month dropdown starts with a two-year window around the current month.
 const MONTH_BEFORE = 12;
 const MONTH_AFTER  = 12;
 
@@ -291,8 +290,7 @@ export async function renderRotaPage() {
   _sidebarOn   = true;
 
   _showList();
-  _renderMonthTabs();
-  _scrollMonthIntoView();
+  _renderMonthPicker();
 
   const listEl = document.getElementById('rota-list-grid');
   if (listEl) {
@@ -356,63 +354,27 @@ function _showBuilder() {
   }
 }
 
-// ── MONTH TABS ────────────────────────────────────────────────────
-function _renderMonthTabs() {
-  const el = document.getElementById('rota-month-tabs');
-  if (!el) return;
-  const today = new Date();
-  const selectedMonth = new Date(today.getFullYear(), today.getMonth() + _monthOffset, 1);
-  let html = '';
-  for (let i = -MONTH_BEFORE; i <= MONTH_AFTER; i++) {
-    const d    = new Date(today.getFullYear(), today.getMonth() + i, 1);
-    const mName = MONTHS[d.getMonth()];
-    const yr    = d.getFullYear();
-    const active = i === _monthOffset ? 'active' : '';
-    html += `<button type="button" class="shift-date-tab rota-month-tab ${active}"
-                     onclick="window.rotaSetMonth(${i})" data-off="${i}">
-               <span class="sdt-num">${mName}</span>
-               <span class="sdt-month">${yr}</span>
-             </button>`;
-  }
-  el.innerHTML = html;
-
+// ── MONTH PICKER ──────────────────────────────────────────────────
+function _renderMonthPicker() {
   const monthPicker = document.getElementById('rota-month-picker');
-  if (monthPicker) {
-    const formatMonth = offset => {
-      const date = new Date(today.getFullYear(), today.getMonth() + offset, 1);
-      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-    };
-    monthPicker.value = formatMonth(_monthOffset);
-    monthPicker.min = formatMonth(-MONTH_BEFORE);
-    monthPicker.max = formatMonth(MONTH_AFTER);
-    monthPicker.onchange = () => {
-      const [year, month] = monthPicker.value.split('-').map(Number);
-      if (!year || !month) return;
-      window.rotaSetMonth((year - today.getFullYear()) * 12 + month - 1 - today.getMonth());
-    };
+  if (!monthPicker) return;
+  const today = new Date();
+  const options = [];
+  const firstOffset = Math.min(-MONTH_BEFORE, _monthOffset);
+  const lastOffset = Math.max(MONTH_AFTER, _monthOffset);
+  for (let i = firstOffset; i <= lastOffset; i++) {
+    const date = new Date(today.getFullYear(), today.getMonth() + i, 1);
+    options.push(`<option value="${i}">${MONTHS_FUL[date.getMonth()]} ${date.getFullYear()}</option>`);
   }
-}
-
-// Centre the active month tab in the horizontally-scrolling strip.
-// Deferred a frame so the page-transition transform doesn't skew the math.
-function _scrollMonthIntoView() {
-  requestAnimationFrame(() => {
-    const active = document.querySelector('#rota-month-tabs .rota-month-tab.active');
-    active?.scrollIntoView({ inline: 'center', block: 'nearest' });
-  });
+  monthPicker.innerHTML = options.join('');
+  monthPicker.value = String(_monthOffset);
+  monthPicker.onchange = () => window.rotaSetMonth(Number(monthPicker.value));
 }
 
 window.rotaSetMonth = function(offset) {
   _monthOffset = offset;
-  _renderMonthTabs();
-  _scrollMonthIntoView();
+  _renderMonthPicker();
   _loadAndRenderMonth();
-};
-
-// ‹ › arrow buttons: scroll the month strip left/right.
-window.rotaScrollMonths = function(dir) {
-  const tabs = document.getElementById('rota-month-tabs');
-  tabs?.scrollBy({ left: dir * 260, behavior: 'smooth' });
 };
 
 // ── ROTA LIST (real data — GET /rota/rotas?month=&year=) ──────────

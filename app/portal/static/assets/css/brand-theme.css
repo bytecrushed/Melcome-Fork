@@ -447,7 +447,7 @@ select option { background: var(--bg-elevated); color: var(--white); }
   box-shadow: var(--container-shadow-accent);
 }
 .shift-date-picker-row input[type="date"],
-.shift-date-picker-row input[type="month"] {
+.shift-date-picker-row select#rota-month-picker {
   width: auto;
   padding: 6px 10px;
   border: 0;
@@ -456,6 +456,10 @@ select option { background: var(--bg-elevated); color: var(--white); }
   color: var(--titanium);
   font-size: 13px;
   cursor: pointer;
+}
+.shift-date-picker-row select#rota-month-picker {
+  min-width: 180px;
+  padding-right: 36px;
 }
 .sdt-day,
 .sdt-num,
