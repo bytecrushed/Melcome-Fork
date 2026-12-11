@@ -112,70 +112,118 @@ function applyFilters() {
     if (_statusFilter !== 'all' && derivedStatus(r) !== _statusFilter) return false;
     return true;
   });
-  renderTable();
+  renderTiles();
 }
 
-/* ── Table ────────────────────────────────────────────────────── */
-function renderTable() {
-  const tbody  = document.getElementById('attendance-table-body');
+/* ── Tiles + detail popup ─────────────────────────────────────── */
+function renderTiles() {
+  const grid   = document.getElementById('attendance-tile-grid');
   const infoEl = document.getElementById('attendance-pg-info');
-  if (!tbody) return;
+  if (!grid) return;
 
   if (!_filtered.length) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="7" style="text-align:center;padding:52px 24px">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#b0bdb2" stroke-width="1.4"
-               stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 14px">
-            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
-          </svg>
-          <div style="color:var(--text-3);font-size:15px">No attendance records for this day</div>
-        </td>
-      </tr>`;
+    grid.innerHTML = `
+      <div class="tile-empty">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"
+             stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;opacity:.5">
+          <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+        </svg>
+        <div>No attendance records for this day</div>
+      </div>`;
     if (infoEl) infoEl.textContent = 'No records';
     return;
   }
 
-  tbody.innerHTML = _filtered.map(r => rowHTML(r)).join('');
+  grid.innerHTML = _filtered.map((r, idx) => tileHTML(r, idx)).join('');
 
   const total = _filtered.length;
   if (infoEl) infoEl.textContent = `${total} record${total !== 1 ? 's' : ''}`;
 }
 
-function rowHTML(r) {
+function tileHTML(r, idx) {
   const startDt = r.start ? parseUKDate(r.start) : null;
   const endDt   = r.end   ? parseUKDate(r.end)   : null;
-
-  const shiftTimeStr = (startDt && endDt)
-    ? `${fmtTime(r.start)} – ${fmtTime(r.end)}`
-    : '—';
-
+  const shiftTimeStr = (startDt && endDt) ? `${fmtTime(r.start)} – ${fmtTime(r.end)}` : '—';
   const clockIn  = fmtTime(r.clock_in_time);
   const clockOut = fmtTime(r.clock_out_time);
-  const duration = calcDuration(r.clock_in_time, r.clock_out_time);
 
   return `
-    <tr>
-      <td style="min-width:240px">
-        <div style="display:flex;align-items:center;gap:10px">
-          ${avatarEl(r, 34)}
+    <div class="record-tile" onclick="window.openAttendanceDetail(${idx})" role="button" tabindex="0">
+      <div class="record-tile-head">
+        <div class="record-tile-identity">
+          ${avatarEl(r, 36)}
           <div style="min-width:0">
-            <div style="font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(r.full_name || '—')}</div>
-            <div style="font-size:12px;color:var(--text-3);margin-top:1px">${escHtml(r.staff_id || '')}</div>
+            <div class="record-tile-title">${escHtml(r.full_name || '—')}</div>
+            <div class="record-tile-sub">${escHtml(r.staff_id || 'Staff')}</div>
           </div>
         </div>
-      </td>
-      <td style="white-space:nowrap">
-        <div style="font-weight:500;font-size:14px">${escHtml(r.place_name || '—')}</div>
-        <div style="font-size:12px;color:var(--text-3);margin-top:1px">${escHtml(r.company || '')}</div>
-      </td>
-      <td style="font-size:13px;color:var(--text-2);white-space:nowrap">${shiftTimeStr}</td>
-      <td style="font-size:13px;color:var(--text-2);white-space:nowrap">${clockIn}</td>
-      <td style="font-size:13px;color:var(--text-2);white-space:nowrap">${clockOut}</td>
-      <td style="font-size:13px;color:var(--text-2);white-space:nowrap">${duration}</td>
-      <td style="white-space:nowrap">${statusPill(r)}</td>
-    </tr>`;
+        ${statusPill(r)}
+      </div>
+      <div class="record-tile-meta">
+        <div class="record-tile-row">
+          <span class="record-tile-label">Venue</span>
+          <span class="record-tile-val">${escHtml(r.place_name || '—')}</span>
+        </div>
+        <div class="record-tile-row">
+          <span class="record-tile-label">Shift</span>
+          <span class="record-tile-val">${shiftTimeStr}</span>
+        </div>
+        <div class="record-tile-row">
+          <span class="record-tile-label">Clock in / out</span>
+          <span class="record-tile-val">${clockIn} · ${clockOut}</span>
+        </div>
+      </div>
+      <div class="record-tile-footer">
+        <span class="record-tile-label">${calcDuration(r.clock_in_time, r.clock_out_time) !== '—' ? `Duration: ${calcDuration(r.clock_in_time, r.clock_out_time)}` : ''}</span>
+        <span class="record-tile-hint">Details →</span>
+      </div>
+    </div>`;
 }
+
+window.openAttendanceDetail = function(idx) {
+  const r = _filtered[idx];
+  if (!r) return;
+  const panel = document.getElementById('record-detail-content');
+  if (!panel || !window.openRecordDetail) return;
+
+  const startDt = r.start ? parseUKDate(r.start) : null;
+  const endDt   = r.end   ? parseUKDate(r.end)   : null;
+  const shiftTimeStr = (startDt && endDt) ? `${fmtTime(r.start)} – ${fmtTime(r.end)}` : '—';
+  const shiftDateStr = startDt
+    ? startDt.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })
+    : (_activeDate || '—');
+
+  const fields = [
+    ['Venue',      r.place_name || '—'],
+    ['Company',    r.company || '—'],
+    ['Shift date', shiftDateStr],
+    ['Shift time', shiftTimeStr],
+    ['Clock in',   fmtTime(r.clock_in_time)],
+    ['Clock out',  fmtTime(r.clock_out_time)],
+    ['Duration',   calcDuration(r.clock_in_time, r.clock_out_time)],
+  ];
+
+  panel.innerHTML = `
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        ${avatarEl(r, 48)}
+        <div style="flex:1;min-width:0">
+          <div style="font-size:18px;font-weight:700;color:var(--text)">${escHtml(r.full_name || '—')}</div>
+          ${r.staff_id ? `<div style="font-size:13px;color:var(--text-3);margin-top:2px">${escHtml(r.staff_id)}</div>` : ''}
+        </div>
+        <div>${statusPill(r)}</div>
+      </div>
+    </div>
+    <div class="tile-detail-grid">
+      ${fields.map(([label, value]) => `
+        <div class="tile-detail-item">
+          <div class="tile-detail-label">${label}</div>
+          <div class="tile-detail-value">${escHtml(value)}</div>
+        </div>`).join('')}
+    </div>`;
+
+  window.openRecordDetail('Attendance details');
+};
 
 /* ── Excel export ─────────────────────────────────────────────── */
 window.exportAttendance = function() {
@@ -227,20 +275,17 @@ async function fetchAndRender(dateStr) {
   if (_loading) return;
   _loading = true;
 
-  const tbody  = document.getElementById('attendance-table-body');
+  const grid   = document.getElementById('attendance-tile-grid');
   const infoEl = document.getElementById('attendance-pg-info');
-  if (!tbody) { _loading = false; return; }
+  if (!grid) { _loading = false; return; }
 
-  tbody.innerHTML = Array(4).fill(`
-    <tr>
-      <td><div class="sk-line" style="width:70%"></div></td>
-      <td><div class="sk-line" style="width:55%"></div></td>
-      <td><div class="sk-line" style="width:45%"></div></td>
-      <td><div class="sk-line" style="width:35%"></div></td>
-      <td><div class="sk-line" style="width:35%"></div></td>
-      <td><div class="sk-line" style="width:30%"></div></td>
-      <td><div class="sk-line" style="width:50%"></div></td>
-    </tr>`).join('');
+  grid.innerHTML = Array(6).fill(`
+    <div class="sk-card" style="margin-bottom:0;padding:16px 18px">
+      <div class="sk sk-title" style="width:65%;margin-bottom:10px"></div>
+      <div class="sk sk-text" style="width:45%;margin-bottom:14px"></div>
+      <div class="sk sk-text" style="width:80%;margin-bottom:8px"></div>
+      <div class="sk sk-text-sm" style="width:55%"></div>
+    </div>`).join('');
   if (infoEl) infoEl.textContent = 'Loading…';
 
   try {
@@ -255,19 +300,14 @@ async function fetchAndRender(dateStr) {
     _statusFilter = document.getElementById('attendance-status-filter')?.value || 'all';
     applyFilters();
   } catch (e) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="7" style="text-align:center;padding:40px;color:var(--red);font-size:14px">
-          Failed to load attendance — ${escHtml(e.message)}
-        </td>
-      </tr>`;
+    grid.innerHTML = `<div class="tile-error">Failed to load attendance — ${escHtml(e.message)}</div>`;
     if (infoEl) infoEl.textContent = '';
   } finally {
     _loading = false;
   }
 }
 
-/* ── Inject the attendance table card ─────────────────────────── */
+/* ── Inject the attendance tile card ──────────────────────────── */
 function renderPageShell() {
   const cardWrap  = document.getElementById('att-card-wrap');
   if (!cardWrap) return;
@@ -303,22 +343,7 @@ function renderPageShell() {
           <option value="declined">Declined</option>
         </select>
       </div>
-      <div class="table-wrap">
-        <table style="min-width:920px">
-          <thead>
-            <tr>
-              <th style="min-width:240px;white-space:nowrap">Staff</th>
-              <th style="min-width:170px;white-space:nowrap">Venue</th>
-              <th style="min-width:120px;white-space:nowrap">Shift time</th>
-              <th style="min-width:90px;white-space:nowrap">Clock in</th>
-              <th style="min-width:90px;white-space:nowrap">Clock out</th>
-              <th style="min-width:80px;white-space:nowrap">Duration</th>
-              <th style="min-width:130px;white-space:nowrap">Status</th>
-            </tr>
-          </thead>
-          <tbody id="attendance-table-body"></tbody>
-        </table>
-      </div>
+      <div id="attendance-tile-grid" class="tile-grid"></div>
     </div>`;
 
   /* wire search input after injecting */

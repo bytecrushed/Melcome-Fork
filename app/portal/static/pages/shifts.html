@@ -17,20 +17,7 @@
       </div>
       <button class="btn btn-primary btn-sm" onclick="window.openShiftCreate()">+ Create shift</button>
     </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:22%">Location</th>
-            <th style="width:11%">Postcode</th>
-            <th style="width:26%">Date & Time</th>
-            <th style="width:13%">Status</th>
-            <th style="width:28%">Actions</th>
-          </tr>
-        </thead>
-        <tbody id="shifts-table-body"></tbody>
-      </table>
-    </div>
+    <div id="shifts-tile-grid" class="tile-grid"></div>
 
     <div id="shifts-load-more-spinner" class="shifts-load-more-spinner">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"

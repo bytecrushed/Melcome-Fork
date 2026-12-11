@@ -392,96 +392,59 @@ function renderAllStaffTableFromData(profiles, grid, infoEl) {
 
   const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
-  /* Column definitions: [header, minWidth, monoFont] */
-  const COLS = [
-    ['Full Name',               200, false],
-    ['Preferred Name',          150, false],
-    ['Date of Birth',           130, false],
-    ['Address',                 200, false],
-    ['Phone',                   130, true ],
-    ['NI',                      130, true ],
-    ['Share Code',              120, false],
-    ['Licence Type',            120, false],
-    ['Emergency Contact',       170, false],
-    ['Emergency Number',        150, true ],
-    ['Emergency Relationship',  160, false],
-  ];
-
-  const tbody = sorted.map((s, i) => {
+  const tiles = sorted.map((s, i) => {
     const initials = (s.full_name || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
     const licTag   = s.license_type
-      ? `<span class="pill pill-green" style="font-size:11px;text-transform:uppercase;white-space:nowrap">${esc(s.license_type)}</span>`
-      : '<span style="color:var(--text-3)">—</span>';
+      ? `<span class="pill pill-green" style="font-size:11px;text-transform:uppercase">${esc(s.license_type)}</span>`
+      : '';
     const letter   = (s.full_name || '').trim()[0]?.toUpperCase();
     const anchorId = (letter && letterFirstIdx[letter] === i) ? `id="ar-letter-${letter}"` : '';
-    return `<tr ${anchorId} style="cursor:pointer" onclick="window.openStaffDetail(${s.id})" title="View full profile">
-      <td style="white-space:nowrap;min-width:200px;padding:10px 14px">
-        <div style="display:flex;align-items:center;gap:8px">
-          <div style="width:30px;height:30px;border-radius:50%;background:rgba(3,137,146,.16);color:#038992;
-                      display:flex;align-items:center;justify-content:center;
-                      font-size:11px;font-weight:700;flex-shrink:0">${initials}</div>
-          <div>
-            <div style="font-weight:500;font-size:14px">${esc(s.full_name) || '—'}</div>
-            <div style="font-size:11px;color:var(--text-3);font-family:monospace">${esc(s.staff_id) || ''}</div>
+    return `
+      <div ${anchorId} class="record-tile" onclick="window.openStaffDetail(${s.id})" role="button" tabindex="0" title="View full profile">
+        <div class="record-tile-head">
+          <div class="record-tile-identity">
+            <div class="avatar-init" style="width:34px;height:34px;font-size:12px">${initials}</div>
+            <div style="min-width:0">
+              <div class="record-tile-title">${esc(s.full_name) || '—'}</div>
+              <div class="record-tile-sub">${esc(s.staff_id || s.prefered_name || '')}</div>
+            </div>
+          </div>
+          ${licTag}
+        </div>
+        <div class="record-tile-meta">
+          <div class="record-tile-row">
+            <span class="record-tile-label">Phone</span>
+            <span class="record-tile-val">${esc(s.phone) || '—'}</span>
+          </div>
+          <div class="record-tile-row">
+            <span class="record-tile-label">NI</span>
+            <span class="record-tile-val">${esc(s.ni) || '—'}</span>
           </div>
         </div>
-      </td>
-      ${cel(s.prefered_name,    150)}
-      ${cel(s.dob,              130)}
-      <td style="font-size:13px;color:var(--text-2);min-width:200px;padding:10px 14px;max-width:260px;white-space:normal;word-break:break-word">${esc(s.address) || '<span style="color:var(--text-3)">—</span>'}</td>
-      ${cel(s.phone,            130, true)}
-      ${cel(s.ni,               130, true)}
-      ${cel(s.share_code,       120)}
-      <td style="min-width:120px;padding:10px 14px">${licTag}</td>
-      ${cel(s.emergency_cntat_name || s.emergency_cntact_name, 170)}
-      ${cel(s.emergency_cntact_num,  150, true)}
-      ${cel(s.relationship_wit_cntat, 160)}
-    </tr>`;
+        <div class="record-tile-footer">
+          <span class="record-tile-label">${s.dob ? `DOB ${esc(s.dob)}` : ''}</span>
+          <span class="record-tile-hint">Profile →</span>
+        </div>
+      </div>`;
   }).join('');
 
   const alphaStrip = ALPHA.map(l => {
     const hasData = usedLetters.has(l);
     return `<button
       id="ar-btn-${l}"
-      style="width:100%;height:28px;font-size:12px;font-weight:700;border:none;border-radius:6px;
+      style="width:100%;height:26px;font-size:11.5px;font-weight:700;border:none;border-radius:6px;
              padding:0;line-height:1;transition:background .15s,color .15s;
-             ${hasData ? 'color:var(--g);background:none;cursor:pointer' : 'color:#d0d8d4;background:none;cursor:default'}"
-      ${hasData ? `onclick="window._arJumpLetter('${l}')"
-                  onmouseenter="if(this.style.background!='var(--g)')this.style.background='#e2f0eb'"
-                  onmouseleave="if(this.style.background!='var(--g)')this.style.background='none'"` : 'disabled'}
+             ${hasData ? 'color:var(--g);background:none;cursor:pointer' : 'color:var(--border-strong);background:none;cursor:default'}"
+      ${hasData ? `onclick="window._arJumpLetter('${l}')"` : 'disabled'}
     >${l}</button>`;
   }).join('');
 
   grid.innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:10px">
-      <span style="font-size:12px;color:var(--text-3);margin-right:4px">Scroll table</span>
-      <button class="tab-scroll-arrow" onclick="document.getElementById('ar-table-scroll').scrollBy({left:-320,behavior:'smooth'})">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>
-      </button>
-      <button class="tab-scroll-arrow" onclick="document.getElementById('ar-table-scroll').scrollBy({left:320,behavior:'smooth'})">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg>
-      </button>
-    </div>
-    <div style="display:flex;align-items:flex-start;gap:0">
-      <div id="ar-table-scroll" style="overflow-x:auto;flex:1;min-width:0">
-        <table style="border-collapse:collapse;table-layout:auto">
-          <thead>
-            <tr>
-              ${COLS.map(([h, w]) =>
-                `<th style="white-space:nowrap;min-width:${w}px;padding:10px 14px;
-                            text-align:left;font-size:12px;font-weight:600;
-                            text-transform:uppercase;letter-spacing:.4px;
-                            border-bottom:2px solid var(--border)">${h}</th>`
-              ).join('')}
-            </tr>
-          </thead>
-          <tbody>${tbody}</tbody>
-        </table>
-      </div>
-      <!-- Alphabet jump strip -->
-      <div style="flex-shrink:0;width:44px;display:flex;flex-direction:column;align-items:stretch;
-                  padding:6px 4px;gap:2px;border-left:1px solid var(--border);background:#f9fcf9;
-                  position:sticky;top:0;max-height:80vh;overflow-y:auto;align-self:flex-start">
+    <div style="display:flex;align-items:flex-start;gap:12px">
+      <div class="tile-grid" style="flex:1;min-width:0">${tiles}</div>
+      <div style="flex-shrink:0;width:36px;display:flex;flex-direction:column;align-items:stretch;
+                  padding:6px 3px;gap:2px;border:1px solid var(--border);border-radius:var(--radius);
+                  background:var(--surface-2);position:sticky;top:0;max-height:80vh;overflow-y:auto">
         ${alphaStrip}
       </div>
     </div>`;

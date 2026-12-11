@@ -251,25 +251,12 @@ function buildStaffTableHTML(assigned, shift) {
   const lon     = parseFloat(shift.longitude) || 0;
 
   return `
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Staff member</th>
-            <th style="text-align:center">Clock in</th>
-            <th style="text-align:center">Clock out</th>
-            <th style="text-align:center">Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${assigned.map(u => staffRowHTML(u, shiftId, lat, lon, isPast, shift.end)).join('')}
-        </tbody>
-      </table>
+    <div class="tile-grid tile-grid--compact">
+      ${assigned.map(u => staffTileHTML(u, shiftId, lat, lon, isPast, shift.end)).join('')}
     </div>`;
 }
 
-function staffRowHTML(u, shiftId, lat, lon, isPast, shiftEnd) {
+function staffTileHTML(u, shiftId, lat, lon, isPast, shiftEnd) {
   const att         = u.attendance || null;
   const hasClockIn  = !!att?.clock_in_time;
   const hasClockOut = !!att?.clock_out_time;
@@ -285,7 +272,7 @@ function staffRowHTML(u, shiftId, lat, lon, isPast, shiftEnd) {
   /* status pill */
   let statusHtml;
   const assignStatus = u.status || u.assignment_status || 'Pending';
-  
+
   if (hasClockIn && hasClockOut)       statusHtml = pill('Completed');
   else if (hasClockIn && isPast)       statusHtml = pill('Missed clock out');
   else if (hasClockIn)                 statusHtml = pill('Ongoing');
@@ -309,50 +296,53 @@ function staffRowHTML(u, shiftId, lat, lon, isPast, shiftEnd) {
         </button>`;
     } else if (hasClockIn && !hasClockOut && !isPast) {
       clockBtn = `
-        <button class="btn btn-sm" style="border-color:var(--amber);color:#92400e"
+        <button class="btn btn-sm btn-warning"
                 onclick="event.stopPropagation();window.clockInOutStaff(${assignId},${userId},${lat},${lon},${_nameArg},'out')">
           Clock out
         </button>`;
     } else if (hasClockIn && !hasClockOut && isPast) {
       const withinWindow = shiftEnd && (Date.now() - parseUKDate(shiftEnd).getTime()) <= 3 * 3600 * 1000;
       clockBtn = withinWindow
-        ? `<button class="btn btn-sm" style="border-color:var(--amber);color:#92400e"
+        ? `<button class="btn btn-sm btn-warning"
                 onclick="event.stopPropagation();window.clockInOutStaff(${assignId},${userId},${lat},${lon},${_nameArg},'out')">
             Clock out
            </button>`
-        : `<button class="btn btn-sm" disabled style="opacity:.4;cursor:not-allowed"
-                title="Clock-out window closed (3h after shift end)">Clock out</button>`;
+        : `<button class="btn btn-sm" disabled title="Clock-out window closed (3h after shift end)">Clock out</button>`;
     }
   }
 
   /* unassign button — pass userId (API expects /shifts/{shiftId}/unassign/{userId}) */
   const unassignBtn = (!hasClockIn && !isPast)
-    ? `<button class="btn btn-sm" style="color:var(--red);border-color:#ffcdd2"
+    ? `<button class="btn btn-sm btn-danger"
                onclick="event.stopPropagation();window.unassignStaffFromShift(${shiftId},${userId},${safeNameArg})">
          Unassign
        </button>`
     : '';
 
   return `
-    <tr>
-      <td>
-        <div style="display:flex;align-items:center;gap:10px">
+    <div class="record-tile record-tile--static">
+      <div class="record-tile-head">
+        <div class="record-tile-identity">
           ${avatarDiv(u.full_name)}
-          <div>
-            <div style="font-weight:600;font-size:14px">${safeName}</div>
-          </div>
+          <div class="record-tile-title">${safeName}</div>
         </div>
-      </td>
-      <td style="text-align:center;font-size:13px;color:${hasClockIn ? 'var(--text)' : 'var(--text-3)'}">${clockInTime}</td>
-      <td style="text-align:center;font-size:13px;color:${hasClockOut ? 'var(--text)' : 'var(--text-3)'}">${clockOutTime}</td>
-      <td style="text-align:center">${statusHtml}</td>
-      <td>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          ${clockBtn}
-          ${unassignBtn}
+        ${statusHtml}
+      </div>
+      <div class="record-tile-meta">
+        <div class="record-tile-row">
+          <span class="record-tile-label">Clock in</span>
+          <span class="record-tile-val">${clockInTime}</span>
         </div>
-      </td>
-    </tr>`;
+        <div class="record-tile-row">
+          <span class="record-tile-label">Clock out</span>
+          <span class="record-tile-val">${clockOutTime}</span>
+        </div>
+      </div>
+      ${(clockBtn || unassignBtn) ? `
+      <div class="record-tile-footer">
+        <div class="record-tile-actions">${clockBtn}${unassignBtn}</div>
+      </div>` : ''}
+    </div>`;
 }
 
 /* ── Clock in / out ───────────────────────────────────────────── */

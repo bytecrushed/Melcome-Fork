@@ -71,7 +71,7 @@ function _setupInfiniteScroll() {
 async function _loadMoreShifts() {
   if (_loadingMore || !_hasNextPage) return;
   _loadingMore = true;
-  const tbody   = document.getElementById('shifts-table-body');
+  const grid    = document.getElementById('shifts-tile-grid');
   const spinner = document.getElementById('shifts-load-more-spinner');
   if (spinner) spinner.style.display = '';
   try {
@@ -80,8 +80,8 @@ async function _loadMoreShifts() {
     const results = Array.isArray(data) ? data : (data?.results ?? data?.items ?? []);
     _hasNextPage  = !!(data?.next);
     _allResults   = _allResults.concat(results);
-    if (tbody && results.length) {
-      tbody.insertAdjacentHTML('beforeend', results.map(shiftRowHTML).join(''));
+    if (grid && results.length) {
+      grid.insertAdjacentHTML('beforeend', results.map(shiftTileHTML).join(''));
     }
   } catch (_) {
     _hasNextPage = false;
@@ -100,18 +100,17 @@ async function fetchAndRenderShifts(dateStr) {
   _allResults  = [];
   if (_scrollObserver) { _scrollObserver.disconnect(); _scrollObserver = null; }
 
-  const tbody  = document.getElementById('shifts-table-body');
+  const grid   = document.getElementById('shifts-tile-grid');
   const infoEl = document.getElementById('shifts-pg-info');
-  if (!tbody) { _loading = false; return; }
+  if (!grid) { _loading = false; return; }
 
-  tbody.innerHTML = Array(3).fill(`
-    <tr>
-      <td><div class="sk-line" style="width:70%"></div></td>
-      <td><div class="sk-line" style="width:55%"></div></td>
-      <td style="text-align:center"><div class="sk-line" style="width:30%;margin:auto"></div></td>
-      <td><div class="sk-line" style="width:60%"></div></td>
-      <td><div class="sk-line" style="width:80%"></div></td>
-    </tr>`).join('');
+  grid.innerHTML = Array(6).fill(`
+    <div class="sk-card" style="margin-bottom:0;padding:16px 18px">
+      <div class="sk sk-title" style="width:65%;margin-bottom:10px"></div>
+      <div class="sk sk-text" style="width:45%;margin-bottom:14px"></div>
+      <div class="sk sk-text" style="width:80%;margin-bottom:8px"></div>
+      <div class="sk sk-text-sm" style="width:55%"></div>
+    </div>`).join('');
 
   try {
     const data    = await fetchShiftsByDate(dateStr, 1, PAGE_SIZE);
@@ -127,36 +126,29 @@ async function fetchAndRenderShifts(dateStr) {
     }
 
     if (!results.length) {
-      tbody.innerHTML = `
-        <tr>
-          <td colspan="5" style="text-align:center;padding:52px 24px">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#b0bdb2" stroke-width="1.5"
-                 stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 14px">
-              <rect x="3" y="4" width="18" height="18" rx="2"/>
-              <path d="M8 2v4M16 2v4M3 10h18"/>
-            </svg>
-            <div style="color:var(--text-3);font-size:15px">No shifts scheduled for this day</div>
-          </td>
-        </tr>`;
+      grid.innerHTML = `
+        <div class="tile-empty">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+               stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;opacity:.5">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <path d="M8 2v4M16 2v4M3 10h18"/>
+          </svg>
+          <div>No shifts scheduled for this day</div>
+        </div>`;
     } else {
-      tbody.innerHTML = results.map(shiftRowHTML).join('');
+      grid.innerHTML = results.map(shiftTileHTML).join('');
       if (_hasNextPage) _setupInfiniteScroll();
     }
   } catch (e) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="5" style="text-align:center;padding:32px;color:var(--red)">
-          Failed to load shifts — ${escHtml(e.message)}
-        </td>
-      </tr>`;
+    grid.innerHTML = `<div class="tile-error">Failed to load shifts — ${escHtml(e.message)}</div>`;
     if (infoEl) infoEl.textContent = '';
   } finally {
     _loading = false;
   }
 }
 
-/* ── Row HTML ─────────────────────────────────────────────────── */
-function shiftRowHTML(s) {
+/* ── Tile HTML ────────────────────────────────────────────────── */
+function shiftTileHTML(s) {
   const now         = new Date();
   const startDt     = parseUKDate(s.start);
   const endDt       = parseUKDate(s.end);
@@ -182,35 +174,42 @@ function shiftRowHTML(s) {
     :                              `<span class="pill pill-green">Upcoming</span>`;
 
   const assignBtn = (isPast || isCancelled)
-    ? `<button class="btn btn-sm" disabled style="opacity:.4;cursor:not-allowed"
-         title="${isCancelled ? 'Shift is cancelled' : 'Shift has ended'}">Assign</button>`
+    ? ''
     : `<button class="btn btn-sm btn-primary"
          onclick="event.stopPropagation();window.openAssignModal(${s.id},${JSON.stringify(s.place_name||'').replace(/"/g,'&quot;')})"
        >Assign</button>`;
 
   const editBtn = (isPast || isCancelled)
-    ? `<button class="btn btn-sm" disabled style="opacity:.4;cursor:not-allowed"
-         title="${isCancelled ? 'Shift is cancelled' : 'Cannot edit a past shift'}">Edit</button>`
+    ? ''
     : `<button class="btn btn-sm" onclick="event.stopPropagation();window.openEditShiftModal(${s.id})">Edit</button>`;
 
   return `
-    <tr onclick="event.target.closest('button') || window.openShiftDetail(${s.id})"
-        style="cursor:pointer">
-      <td>
-        <div style="font-weight:600;font-size:15px">${escHtml(s.place_name)}</div>
-        <div style="font-size:13px;color:var(--text-3);margin-top:2px">${escHtml(s.company || '')}</div>
-      </td>
-      <td style="font-size:14px;color:var(--text-2)">${escHtml(s.postcode || '—')}</td>
-      <td style="font-size:13px;color:var(--text-2)">
-        <div>${dateStr}</div>
-        <div style="color:var(--text-3);margin-top:2px">${timeStr}</div>
-      </td>
-      <td>${statusPill}</td>
-      <td>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          ${assignBtn}
-          ${editBtn}
+    <div class="record-tile" onclick="event.target.closest('button') || window.openShiftDetail(${s.id})" role="button" tabindex="0">
+      <div class="record-tile-head">
+        <div style="min-width:0;flex:1">
+          <div class="record-tile-title">${escHtml(s.place_name)}</div>
+          <div class="record-tile-sub">${escHtml(s.company || s.postcode || 'Shift')}</div>
         </div>
-      </td>
-    </tr>`;
+        ${statusPill}
+      </div>
+      <div class="record-tile-meta">
+        <div class="record-tile-row">
+          <span class="record-tile-label">Time</span>
+          <span class="record-tile-val">${timeStr}</span>
+        </div>
+        <div class="record-tile-row">
+          <span class="record-tile-label">Date</span>
+          <span class="record-tile-val">${dateStr}</span>
+        </div>
+        ${s.postcode ? `
+        <div class="record-tile-row">
+          <span class="record-tile-label">Postcode</span>
+          <span class="record-tile-val">${escHtml(s.postcode)}</span>
+        </div>` : ''}
+      </div>
+      <div class="record-tile-footer">
+        <div class="record-tile-actions">${assignBtn}${editBtn}</div>
+        <span class="record-tile-hint">Details →</span>
+      </div>
+    </div>`;
 }

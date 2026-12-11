@@ -194,8 +194,8 @@ function renderDateSelector() {
   }, 'assignments-date');
 }
 
-/* ── List row HTML ────────────────────────────────────────────── */
-function rowHTML(a) {
+/* ── List tile HTML ───────────────────────────────────────────── */
+function tileHTML(a) {
   const name       = staffName(a);
   const display    = name || (a.user_id ? `User #${a.user_id}` : 'Unknown');
   const displayArg = JSON.stringify(display).replace(/"/g, '&quot;');
@@ -211,18 +211,17 @@ function rowHTML(a) {
   if (sId)            subText = `${role} · ${escHtml(sId)}`;
   else if (a.user_id) subText = `Staff · #${a.user_id}`;
   else                subText = `Ref #${a.id}`;
-  const subLine = `<div style="font-size:11px;color:var(--text-3);margin-top:1px">${subText}</div>`;
 
   /* Date & time from ISO strings (handles timezone correctly) */
   const startDt = a.start_iso ? parseUKDate(a.start_iso) : null;
   const endDt   = a.end_iso   ? parseUKDate(a.end_iso)   : null;
-  
+
   let dateStr = '—';
   const start = startDt || (a.date ? parseUKDate(a.date + 'T00:00:00') : null);
   if (start) {
-    const startStr = start.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+    const startStr = start.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' });
     if (endDt) {
-      const endStr = endDt.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+      const endStr = endDt.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' });
       dateStr = (startStr === endStr) ? startStr : `${startStr} – ${endStr}`;
     } else {
       dateStr = startStr;
@@ -236,16 +235,14 @@ function rowHTML(a) {
     : fmtTime(a.end_time);
   const timeStr = (startT !== '—' || endT !== '—') ? `${startT} – ${endT}` : '—';
 
-  /* Status pill uses derived status */
   const statusPill = pill(getDerivedStatus(a));
 
-  /* Staff avatar — use profile_pic path or download endpoint as fallback */
   const picUrl = a.profile_pic
     ? `${API_BASE}/${a.profile_pic}`
     : (a.user_id ? `${API_BASE}/users/download/profile_pic/${a.user_id}` : null);
   const avatarEl = picUrl
     ? `<img src="${picUrl}" alt="${escHtml(display)}"
-            style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #c8e6cf;flex-shrink:0"
+            style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--border);flex-shrink:0"
             onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
     : '';
   const iniEl = `<div style="width:36px;height:36px;border-radius:50%;background:var(--g3);
@@ -253,56 +250,44 @@ function rowHTML(a) {
                               align-items:center;justify-content:center;
                               font-size:13px;font-weight:700;flex-shrink:0">${ini}</div>`;
 
-  /* Venue thumbnail from picture field */
-  const venueThumb = a.picture
-    ? `<img src="${API_BASE}/${escHtml(a.picture)}"
-            alt="${escHtml(a.place_name || '')}"
-            style="width:32px;height:32px;border-radius:6px;object-fit:cover;flex-shrink:0;border:1px solid var(--border)"
-            onerror="this.style.display='none'">`
-    : '';
+  const unassignBtn = (isPast || isCancelled)
+    ? ''
+    : `<button class="btn btn-sm btn-danger"
+               onclick="event.stopPropagation();window._revokeAssignment(${Number(a.shift_id)},${Number(a.user_id)},${displayArg})">
+         Unassign
+       </button>`;
 
   return `
-    <tr style="cursor:pointer"
-        onclick="event.target.closest('button') || window.openAssignmentDetail(${a.id}, ${a.shift_id})">
-      <td>
-        <div style="display:flex;align-items:center;gap:10px">
+    <div class="record-tile" onclick="event.target.closest('button') || window.openAssignmentDetail(${a.id}, ${a.shift_id})" role="button" tabindex="0">
+      <div class="record-tile-head">
+        <div class="record-tile-identity">
           ${avatarEl}${iniEl}
-          <div>
-            <div style="font-weight:500;font-size:14px">${escHtml(display)}</div>
-            ${subLine}
+          <div style="min-width:0">
+            <div class="record-tile-title">${escHtml(display)}</div>
+            <div class="record-tile-sub">${subText}</div>
           </div>
         </div>
-      </td>
-      <td>
-        <div style="display:flex;align-items:center;gap:8px">
-          ${venueThumb}
-          <div>
-            <div style="font-weight:500;font-size:14px">${escHtml(a.place_name || '—')}</div>
-            <div style="font-size:12px;color:var(--text-3);margin-top:2px">${escHtml(a.postcode || '')}</div>
-          </div>
+        ${statusPill}
+      </div>
+      <div class="record-tile-meta">
+        <div class="record-tile-row">
+          <span class="record-tile-label">Venue</span>
+          <span class="record-tile-val">${escHtml(a.place_name || '—')}</span>
         </div>
-      </td>
-      <td style="font-size:13px;color:var(--text-2)">
-        <div>${dateStr}</div>
-        <div style="color:var(--text-3);margin-top:2px">${timeStr}</div>
-      </td>
-      <td>${statusPill}</td>
-      <td>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <button class="btn btn-sm"
-                  onclick="event.stopPropagation();window.openAssignmentDetail(${a.id}, ${a.shift_id})">
-            View
-          </button>
-          ${(isPast || isCancelled)
-            ? `<button class="btn btn-sm" disabled style="opacity:.4;cursor:not-allowed"
-                       title="${isCancelled ? 'Shift is cancelled' : 'Shift has ended'}">Unassign</button>`
-            : `<button class="btn btn-sm" style="color:var(--red);border-color:#ffcdd2"
-                       onclick="event.stopPropagation();window._revokeAssignment(${Number(a.shift_id)},${Number(a.user_id)},${displayArg})">
-                 Unassign
-               </button>`}
+        <div class="record-tile-row">
+          <span class="record-tile-label">Shift</span>
+          <span class="record-tile-val">${timeStr}</span>
         </div>
-      </td>
-    </tr>`;
+        <div class="record-tile-row">
+          <span class="record-tile-label">Date</span>
+          <span class="record-tile-val">${dateStr}</span>
+        </div>
+      </div>
+      <div class="record-tile-footer">
+        <div class="record-tile-actions">${unassignBtn}</div>
+        <span class="record-tile-hint">Details →</span>
+      </div>
+    </div>`;
 }
 
 /* ── Render filtered list ─────────────────────────────────────── */
@@ -321,9 +306,9 @@ function matchesAssignmentFilters(a) {
 }
 
 function renderFiltered() {
-  const tbody  = document.getElementById('assignments-tbody');
+  const grid   = document.getElementById('assignments-tile-grid');
   const infoEl = document.getElementById('assignments-info');
-  if (!tbody) return;
+  if (!grid) return;
 
   const filtered = _allAssignments.filter(matchesAssignmentFilters);
   const hasFilters = !!_searchQ || _statusFilter !== 'all';
@@ -335,23 +320,21 @@ function renderFiltered() {
   }
 
   if (!filtered.length) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="5" style="text-align:center;padding:56px 24px">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#b0bdb2" stroke-width="1.4"
-               stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 14px">
-            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
-          </svg>
-          <div style="color:var(--text-3);font-size:15px">${hasFilters ? 'No assignments match these filters' : 'No assignments scheduled for this day'}</div>
-          ${hasFilters
-            ? `<button class="btn btn-sm" style="margin-top:14px" onclick="window._assignClearFilters()">Clear filters</button>`
-            : `<button class="btn btn-sm" style="margin-top:14px" onclick="window.navigate('shifts')">Go to schedule</button>`}
-        </td>
-      </tr>`;
+    grid.innerHTML = `
+      <div class="tile-empty">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"
+             stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;opacity:.5">
+          <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+        </svg>
+        <div>${hasFilters ? 'No assignments match these filters' : 'No assignments scheduled for this day'}</div>
+        ${hasFilters
+          ? `<button class="btn btn-sm" style="margin-top:14px" onclick="window._assignClearFilters()">Clear filters</button>`
+          : `<button class="btn btn-sm" style="margin-top:14px" onclick="window.navigate('shifts')">Go to schedule</button>`}
+      </div>`;
     return;
   }
 
-  tbody.innerHTML = filtered.map(rowHTML).join('');
+  grid.innerHTML = filtered.map(tileHTML).join('');
 }
 
 /* ── Sentinel-based infinite scroll ──────────────────────────── */
@@ -401,18 +384,17 @@ async function fetchAndRenderAssignments(dateStr) {
   _totalAssignments = 0;
   if (_scrollObserver) { _scrollObserver.disconnect(); _scrollObserver = null; }
 
-  const tbody  = document.getElementById('assignments-tbody');
+  const grid   = document.getElementById('assignments-tile-grid');
   const infoEl = document.getElementById('assignments-info');
-  if (!tbody) return;
+  if (!grid) return;
 
-  tbody.innerHTML = Array(3).fill(`
-    <tr>
-      <td><div class="sk-line" style="width:70%"></div></td>
-      <td><div class="sk-line" style="width:55%"></div></td>
-      <td><div class="sk-line" style="width:50%"></div></td>
-      <td><div class="sk-line" style="width:40%"></div></td>
-      <td><div class="sk-line" style="width:30%"></div></td>
-    </tr>`).join('');
+  grid.innerHTML = Array(6).fill(`
+    <div class="sk-card" style="margin-bottom:0;padding:16px 18px">
+      <div class="sk sk-title" style="width:65%;margin-bottom:10px"></div>
+      <div class="sk sk-text" style="width:45%;margin-bottom:14px"></div>
+      <div class="sk sk-text" style="width:80%;margin-bottom:8px"></div>
+      <div class="sk sk-text-sm" style="width:55%"></div>
+    </div>`).join('');
   if (infoEl) infoEl.textContent = 'Loading…';
 
   try {
@@ -426,12 +408,7 @@ async function fetchAndRenderAssignments(dateStr) {
   } catch (e) {
     _allAssignments = [];
     _totalAssignments = 0;
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="5" style="text-align:center;padding:32px;color:var(--red);font-size:14px">
-          Failed to load — ${escHtml(e.message)}
-        </td>
-      </tr>`;
+    grid.innerHTML = `<div class="tile-error">Failed to load — ${escHtml(e.message)}</div>`;
     if (infoEl) infoEl.textContent = '';
   }
 }

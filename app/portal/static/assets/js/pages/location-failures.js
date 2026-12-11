@@ -58,73 +58,121 @@ function renderDateSelector() {
   }, 'location-failure-date');
 }
 
-/* ── Row HTML ─────────────────────────────────────────────────── */
-function rowHTML(rec) {
+let _records = [];
+
+/* ── Tile HTML ────────────────────────────────────────────────── */
+function tileHTML(rec, idx) {
   const dist    = parseFloat(rec.distance_meters ?? rec.distance ?? 0);
   const allowed = parseFloat(rec.allowed_radius  ?? rec.radius   ?? 0);
-  const over    = (!isNaN(dist) && !isNaN(allowed) && allowed > 0)
-    ? dist - allowed
-    : null;
-  const overStr = (over !== null && over > 0)
-    ? `<div style="font-size:11px;color:var(--red);margin-top:2px">+${Math.round(over)} m over</div>`
-    : '';
-
-  const staffLat = rec.staff_lat  ?? rec.guard_lat  ?? null;
-  const staffLon = rec.staff_lon  ?? rec.guard_lon  ?? null;
-  const mapsLink = (staffLat && staffLon)
-    ? `<a href="https://maps.google.com/?q=${staffLat},${staffLon}" target="_blank" rel="noopener"
-          style="font-size:11px;color:var(--g);text-decoration:none">
-         ${staffLat}, ${staffLon}
-         <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"
-              style="vertical-align:-1px;margin-left:2px">
-           <path d="M5 2H2v8h8V7M7 2h3v3M10 2L5 7"/>
-         </svg>
-       </a>`
-    : '—';
-
+  const isOver  = !isNaN(dist) && !isNaN(allowed) && allowed > 0 && dist > allowed;
   const fullName  = escHtml(rec.full_name  || rec.staff_name || '—');
   const staffId   = escHtml(rec.staff_id   || '');
   const placeName = escHtml(rec.place_name || rec.location_name || '—');
+  const distText  = fmtDistance(rec.distance_meters ?? rec.distance ?? null);
+  const radText   = fmtDistance(rec.allowed_radius  ?? rec.radius   ?? null);
 
   return `
-    <tr>
-      <td style="min-width:180px">
-        <div style="font-weight:500;font-size:14px">${fullName}</div>
-        ${staffId ? `<div style="font-size:11px;color:var(--text-3);margin-top:1px">${staffId}</div>` : ''}
-      </td>
-      <td style="min-width:160px;font-size:14px;color:var(--text-2)">${placeName}</td>
-      <td style="white-space:nowrap">${directionBadge(rec.direction ?? rec.clock_direction ?? rec.type ?? '')}</td>
-      <td style="font-size:13px;color:var(--text-2);white-space:nowrap">${fmtDateTime(rec.attempted_at ?? rec.created_at ?? rec.timestamp ?? null)}</td>
-      <td style="font-size:13px">${mapsLink}</td>
-      <td style="font-size:14px;font-weight:600;color:${dist > allowed && allowed > 0 ? 'var(--red)' : 'var(--text)'};white-space:nowrap">
-        ${fmtDistance(rec.distance_meters ?? rec.distance ?? null)}
-        ${overStr}
-      </td>
-      <td style="font-size:13px;color:var(--text-2);white-space:nowrap">
-        ${fmtDistance(rec.allowed_radius ?? rec.radius ?? null)}
-      </td>
-    </tr>`;
+    <div class="record-tile" onclick="window.openLocationFailureDetail(${idx})" role="button" tabindex="0">
+      <div class="record-tile-head">
+        <div style="min-width:0;flex:1">
+          <div class="record-tile-title">${fullName}</div>
+          <div class="record-tile-sub">${staffId || 'Staff'}</div>
+        </div>
+        ${directionBadge(rec.direction ?? rec.clock_direction ?? rec.type ?? '')}
+      </div>
+      <div class="record-tile-meta">
+        <div class="record-tile-row">
+          <span class="record-tile-label">Location</span>
+          <span class="record-tile-val">${placeName}</span>
+        </div>
+        <div class="record-tile-row">
+          <span class="record-tile-label">Distance</span>
+          <span class="record-tile-val" style="color:${isOver ? 'var(--red)' : 'var(--text)'}">${distText} (max ${radText})</span>
+        </div>
+        <div class="record-tile-row">
+          <span class="record-tile-label">Attempted</span>
+          <span class="record-tile-val">${fmtDateTime(rec.attempted_at ?? rec.created_at ?? rec.timestamp ?? null)}</span>
+        </div>
+      </div>
+      <div class="record-tile-footer">
+        <span class="record-tile-label">${isOver ? `+${Math.round(dist - allowed)} m over limit` : ''}</span>
+        <span class="record-tile-hint">Details →</span>
+      </div>
+    </div>`;
 }
+
+window.openLocationFailureDetail = function(idx) {
+  const rec = _records[idx];
+  if (!rec) return;
+  const panel = document.getElementById('record-detail-content');
+  if (!panel || !window.openRecordDetail) return;
+
+  const dist     = parseFloat(rec.distance_meters ?? rec.distance ?? 0);
+  const allowed  = parseFloat(rec.allowed_radius  ?? rec.radius   ?? 0);
+  const over     = (!isNaN(dist) && !isNaN(allowed) && allowed > 0 && dist > allowed) ? `+${Math.round(dist - allowed)} m` : '—';
+  const staffLat = rec.staff_lat ?? rec.guard_lat ?? null;
+  const staffLon = rec.staff_lon ?? rec.guard_lon ?? null;
+  const mapsHtml = (staffLat && staffLon)
+    ? `<a href="https://maps.google.com/?q=${staffLat},${staffLon}" target="_blank" rel="noopener"
+          style="color:var(--g);font-weight:600;text-decoration:underline">${escHtml(`${staffLat}, ${staffLon}`)} ↗</a>`
+    : '—';
+
+  panel.innerHTML = `
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:18px;font-weight:700;color:var(--text)">${escHtml(rec.full_name || rec.staff_name || '—')}</div>
+          ${rec.staff_id ? `<div style="font-size:13px;color:var(--text-3);margin-top:2px">${escHtml(rec.staff_id)}</div>` : ''}
+        </div>
+        ${directionBadge(rec.direction ?? rec.clock_direction ?? rec.type ?? '')}
+      </div>
+    </div>
+    <div class="tile-detail-grid">
+      <div class="tile-detail-item">
+        <div class="tile-detail-label">Shift location</div>
+        <div class="tile-detail-value">${escHtml(rec.place_name || rec.location_name || '—')}</div>
+      </div>
+      <div class="tile-detail-item">
+        <div class="tile-detail-label">Attempted at</div>
+        <div class="tile-detail-value">${escHtml(fmtDateTime(rec.attempted_at ?? rec.created_at ?? rec.timestamp ?? null))}</div>
+      </div>
+      <div class="tile-detail-item">
+        <div class="tile-detail-label">Distance</div>
+        <div class="tile-detail-value" style="color:${over !== '—' ? 'var(--red)' : 'var(--text)'}">${escHtml(fmtDistance(rec.distance_meters ?? rec.distance ?? null))}</div>
+      </div>
+      <div class="tile-detail-item">
+        <div class="tile-detail-label">Allowed radius</div>
+        <div class="tile-detail-value">${escHtml(fmtDistance(rec.allowed_radius ?? rec.radius ?? null))}</div>
+      </div>
+      <div class="tile-detail-item">
+        <div class="tile-detail-label">Over limit</div>
+        <div class="tile-detail-value" style="color:${over !== '—' ? 'var(--red)' : 'var(--text)'}">${escHtml(over)}</div>
+      </div>
+      <div class="tile-detail-item">
+        <div class="tile-detail-label">Staff coordinates</div>
+        <div class="tile-detail-value">${mapsHtml}</div>
+      </div>
+    </div>`;
+
+  window.openRecordDetail('Location exception');
+};
 
 /* ── Fetch + render ───────────────────────────────────────────── */
 async function fetchAndRender(dateStr) {
   if (_loading) return;
   _loading = true;
 
-  const tbody  = document.getElementById('cl-table-body');
+  const grid   = document.getElementById('cl-tile-grid');
   const infoEl = document.getElementById('cl-pg-info');
-  if (!tbody) { _loading = false; return; }
+  if (!grid) { _loading = false; return; }
 
-  tbody.innerHTML = Array(4).fill(`
-    <tr>
-      <td><div class="sk-line" style="width:70%"></div></td>
-      <td><div class="sk-line" style="width:60%"></div></td>
-      <td><div class="sk-line" style="width:40%"></div></td>
-      <td><div class="sk-line" style="width:55%"></div></td>
-      <td><div class="sk-line" style="width:50%"></div></td>
-      <td><div class="sk-line" style="width:35%"></div></td>
-      <td><div class="sk-line" style="width:35%"></div></td>
-    </tr>`).join('');
+  grid.innerHTML = Array(6).fill(`
+    <div class="sk-card" style="margin-bottom:0;padding:16px 18px">
+      <div class="sk sk-title" style="width:65%;margin-bottom:10px"></div>
+      <div class="sk sk-text" style="width:45%;margin-bottom:14px"></div>
+      <div class="sk sk-text" style="width:80%;margin-bottom:8px"></div>
+      <div class="sk sk-text-sm" style="width:55%"></div>
+    </div>`).join('');
   if (infoEl) infoEl.textContent = 'Loading…';
 
   try {
@@ -133,6 +181,7 @@ async function fetchAndRender(dateStr) {
                   : Array.isArray(data?.results) ? data.results
                   : Array.isArray(data?.items)   ? data.items
                   : [];
+    _records = records;
 
     if (infoEl) {
       infoEl.textContent = records.length
@@ -141,27 +190,21 @@ async function fetchAndRender(dateStr) {
     }
 
     if (!records.length) {
-      tbody.innerHTML = `
-        <tr>
-          <td colspan="7" style="text-align:center;padding:52px 24px">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#b0bdb2" stroke-width="1.5"
-                 stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 14px">
-              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
-              <circle cx="12" cy="9" r="2.5"/>
-            </svg>
-            <div style="color:var(--text-3);font-size:15px">No location failures logged for this day</div>
-          </td>
-        </tr>`;
+      grid.innerHTML = `
+        <div class="tile-empty">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+               stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 12px;opacity:.5">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+            <circle cx="12" cy="9" r="2.5"/>
+          </svg>
+          <div>No location failures logged for this day</div>
+        </div>`;
     } else {
-      tbody.innerHTML = records.map(rowHTML).join('');
+      grid.innerHTML = records.map((rec, idx) => tileHTML(rec, idx)).join('');
     }
   } catch (e) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="7" style="text-align:center;padding:32px;color:var(--red)">
-          Failed to load logs — ${escHtml(e.message)}
-        </td>
-      </tr>`;
+    _records = [];
+    grid.innerHTML = `<div class="tile-error">Failed to load logs — ${escHtml(e.message)}</div>`;
     if (infoEl) infoEl.textContent = '';
   } finally {
     _loading = false;
@@ -181,33 +224,7 @@ function renderPageShell() {
           <div class="card-sub" id="cl-pg-info">Loading…</div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-        <button class="tab-scroll-arrow"
-          onclick="document.getElementById('cl-table-scroll').scrollBy({left:-300,behavior:'smooth'})">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>
-        </button>
-        <div id="cl-table-scroll"
-             style="flex:1;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent">
-          <table style="min-width:860px;width:100%;table-layout:auto">
-            <thead>
-              <tr>
-                <th style="min-width:180px;white-space:nowrap">Staff</th>
-                <th style="min-width:160px;white-space:nowrap">Shift location</th>
-                <th style="min-width:110px;white-space:nowrap">Direction</th>
-                <th style="min-width:170px;white-space:nowrap">Attempted at</th>
-                <th style="min-width:170px;white-space:nowrap">Staff location</th>
-                <th style="min-width:120px;white-space:nowrap">Distance</th>
-                <th style="min-width:120px;white-space:nowrap">Allowed radius</th>
-              </tr>
-            </thead>
-            <tbody id="cl-table-body"></tbody>
-          </table>
-        </div>
-        <button class="tab-scroll-arrow"
-          onclick="document.getElementById('cl-table-scroll').scrollBy({left:300,behavior:'smooth'})">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg>
-        </button>
-      </div>
+      <div id="cl-tile-grid" class="tile-grid"></div>
     </div>`;
 }
 
