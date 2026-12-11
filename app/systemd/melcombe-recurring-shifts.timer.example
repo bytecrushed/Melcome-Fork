@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Melcombe recurring-shift generation
+
+[Timer]
+OnCalendar=*-*-* 00:05:00 UTC
+Persistent=true
+Unit=melcombe-recurring-shifts.service
+
+[Install]
+WantedBy=timers.target

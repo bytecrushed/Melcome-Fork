@@ -681,7 +681,7 @@ def cmd_restore(args: argparse.Namespace, root: Path) -> None:
         else:
             info("Skipping database restore (--skip-db).")
 
-        info("Restore finished cleanly! Remember to restart uvicorn / celery services.")
+        info("Restore finished cleanly! Remember to restart FastAPI and any enabled background services.")
 
 
 # ---------------------------------------------------------------------------

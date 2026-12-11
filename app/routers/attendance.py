@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import json
 from datetime import date, datetime, timezone, time
 from sqlalchemy.orm import Session, joinedload
-import pytz
 from core.encryption import encryption_service
 
 

@@ -443,15 +443,6 @@ class ShiftUpdate(BaseModel):
 
 
 
-class NotificationSchema(BaseModel):
-    user_id: int
-    title: str
-    body: str
-    tokens: List[str]
-    data: Optional[dict] = None
-
-
-
 class SingleNotification(BaseModel):
     user_id: int
     title: str

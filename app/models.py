@@ -1,5 +1,19 @@
 from sqlalchemy.ext.mutable import MutableDict
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Time, Date, Boolean, Text, JSON
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    JSON,
+    String,
+    Text,
+    Time,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import relationship
 from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime, timezone
@@ -476,6 +490,36 @@ class Notification(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
+class PushNotificationOutbox(Base):
+    __tablename__ = "push_notification_outbox"
+    __table_args__ = (
+        Index("ix_push_notification_outbox_ready", "status", "available_at"),
+        UniqueConstraint(
+            "notification_id",
+            name="uq_push_notification_outbox_notification_id",
+        ),
+    )
+
+    id = Column(Integer, primary_key=True)
+    notification_id = Column(
+        Integer,
+        ForeignKey("notifications.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    status = Column(
+        String(16), nullable=False, default="pending", server_default="pending"
+    )
+    attempts = Column(Integer, nullable=False, default=0, server_default="0")
+    available_at = Column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    locked_until = Column(DateTime(timezone=True), nullable=True)
+    lock_token = Column(String(36), nullable=True)
+    last_error = Column(String(64), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    completed_at = Column(DateTime(timezone=True), nullable=True)
 
 
 class UserStatusHistory(Base):

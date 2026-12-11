@@ -1152,8 +1152,14 @@ def update_shift(
 
 
 @router.post("/notify-staff")
-def notify_staff(payload: schemas.NotificationSchema):
-    NotificationService.notify(payload.user_id, payload.tokens, payload.title, payload.body)
+def notify_staff(payload: schemas.SingleNotification):
+    NotificationService.notify_single(
+        user_id=payload.user_id,
+        title=payload.title,
+        body=payload.body,
+        data=payload.data,
+    )
+    return {"message": "Notification scheduled"}
 
 
 @router.post("/notify-single")

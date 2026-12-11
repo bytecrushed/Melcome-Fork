@@ -12,7 +12,6 @@ class Settings(BaseSettings):
     POSTGRES_DB: str
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str
-    CELERY_BROKER_URL: str
     CLOCKIN_RADIUS_METERS: float=200
     class Config:
         env_file = ".env"

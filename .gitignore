@@ -4,7 +4,6 @@
 *.swp
 ..env.swp
 firebase_credentials.json
-alembic.ini
 
 # Runtime uploads & generated data
 encrypted_uploads/
@@ -13,8 +12,6 @@ temp_downloads/
 uploads/
 *.enc
 app/website/enquiries.jsonl
-app/celerybeat-schedule
-celerybeat-schedule
 
 # Python & test artifacts
 __pycache__/

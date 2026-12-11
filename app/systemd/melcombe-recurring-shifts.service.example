@@ -1,0 +1,13 @@
+[Unit]
+Description=Generate Melcombe recurring shifts
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=melcombe
+WorkingDirectory=/home/melcombe/melcombe/app
+ExecStart=/path/to/fastapi-venv/bin/python /home/melcombe/melcombe/app/tasks.py
+Restart=on-failure
+RestartSec=30
+Environment=PYTHONUNBUFFERED=1
