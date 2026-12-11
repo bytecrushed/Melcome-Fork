@@ -1,399 +1,196 @@
-/* ══════════════════════════════════════════════════════════
-   ROTA PAGE CSS  —  faithful port of rota_builder.html
-   ══════════════════════════════════════════════════════════ */
+/* ── ROTA PAGE ─────────────────────────────────────────────────── */
 
-/* ── ROTA LIBRARY ───────────────────────────────────────── */
-
-.rota-list-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.rota-card {
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  display: flex;
-  align-items: stretch;
-  cursor: pointer;
-  transition: box-shadow 0.15s, border-color 0.15s, transform 0.1s;
-  overflow: hidden;
-  position: relative;
-}
-
-.rota-card:hover {
-  border-color: rgba(0,0,0,0.14);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-  transform: translateY(-1px);
-}
-
-.rota-card-accent { width: 4px; flex-shrink: 0; }
-
-/* Draft-only delete icon, hover-revealed like .rb-tpl-del elsewhere in this
-   file — published rotas never render this button at all (see the r.status
-   check where .rota-card-del is built). */
-.rota-card-del {
+#rota-builder-view {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 2;
-  background: #fff;
-  border: 0.5px solid rgba(0,0,0,0.1);
-  cursor: pointer;
-  color: #a0a099;
-  padding: 5px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.12s, background 0.12s, color 0.12s;
-}
-
-.rota-card:hover .rota-card-del { opacity: 1; }
-
-.rota-card-del:hover {
-  background: #fdecea;
-  color: #c0392b;
-  border-color: #fdecea;
-}
-
-.rota-card-body {
-  flex: 1;
-  padding: 10px 12px;
-  min-width: 0;
-}
-
-.rota-card-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.rota-card-date {
-  font-size: 12px;
-  color: var(--text-3);
-  margin-top: 3px;
-}
-
-.rota-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  margin-top: 7px;
-}
-
-.rota-status-badge {
-  font-size: 11px;
-  font-weight: 500;
-  padding: 3px 8px;
-  border-radius: 20px;
-}
-
-.rota-card-arrow {
-  display: flex;
-  align-items: center;
-  padding: 0 10px;
-  color: var(--border);
-}
-
-.rota-card:hover .rota-card-arrow { color: #a0a099; }
-
-.rb-rota-card-active {
-  border-color: var(--g);
-  box-shadow: inset 3px 0 var(--g);
-}
-
-.rb-rota-library .rota-card-del { opacity: 1; }
-
-.rota-empty-state {
+  inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 64px 24px;
-}
-
-.rb-rota-empty-state { padding: 16px 8px; }
-
-.rota-empty-title {
-  font-size: 15px;
-  font-weight: 600;
+  overflow: hidden;
+  background: var(--bg-page);
   color: var(--text);
-  margin-bottom: 6px;
+  font-size: 14px;
 }
 
-.rota-empty-sub {
-  font-size: 13px;
-  color: var(--text-3);
-  margin-bottom: 20px;
-}
+/* ── HEADER & BUTTONS ──────────────────────────────────────────── */
 
-.rb-rota-empty-state .rota-empty-sub { margin-bottom: 0; }
-
-.rb-rota-list-message {
-  padding: 16px 8px;
-  text-align: center;
-  color: var(--text-3);
-  font-size: 12px;
-}
-
-.rb-rota-list-error { color: var(--red); }
-
-/* ── BUILDER LAYOUT ────────────────────────────────────── */
-
-/* Header */
 .rb-app-header {
   height: 52px;
-  background: #fff;
-  border-bottom: 0.5px solid rgba(0,0,0,0.08);
+  padding: 0 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 1.25rem;
   gap: 12px;
   flex-shrink: 0;
-  z-index: 10;
 }
 
-.rb-header-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
+.rb-header-left,
+.rb-header-right,
+.rb-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
-.rb-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #1a1a18;
-  white-space: nowrap;
-}
+.rb-brand { font-weight: 600; color: var(--text); white-space: nowrap; }
 
 .rb-week-nav {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: #f7f7f5;
-  border: 0.5px solid rgba(0,0,0,0.08);
-  border-radius: 8px;
-  padding: 3px 5px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
 }
 
-.rb-week-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #1a1a18;
-  min-width: 150px;
-  text-align: center;
-  white-space: nowrap;
-}
+.rb-week-label { font-size: 12.5px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
 
-.rb-header-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Builder buttons (scoped to avoid portal conflicts) */
 .rb-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 6px 13px;
-  font-size: 13px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
   font-weight: 500;
-  border-radius: 8px;
-  cursor: pointer;
-  border: 0.5px solid rgba(0,0,0,0.14);
-  background: #fff;
-  color: #1a1a18;
-  transition: background 0.1s, border-color 0.1s;
-  white-space: nowrap;
-  font-family: inherit;
   line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
-.rb-btn:hover { background: #f7f7f5; }
+.rb-btn:hover { background: var(--surface-2); }
+.rb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.rb-btn-sm { padding: 5px 10px; font-size: 12px; }
 
-.rb-btn-primary {
-  background: var(--g);
-  border-color: var(--g);
-  color: #fff;
-  box-shadow: 0 1px 4px rgba(3,137,146,.3);
-}
+.rb-btn-primary { border-color: var(--g); background: var(--g); color: #fff; }
+.rb-btn-primary:hover:not(:disabled) { border-color: var(--g2); background: var(--g2); }
 
-.rb-btn-primary:hover { background: var(--g2); border-color: var(--g2); box-shadow: 0 2px 8px rgba(3,137,146,.35); }
+.rb-btn-ghost { border-color: transparent; background: transparent; color: var(--text-2); }
+.rb-btn-ghost:hover:not(:disabled) { background: var(--gray-bg); color: var(--text); }
 
-.rb-btn-sm { padding: 4px 10px; font-size: 12px; }
+.rb-btn-danger { color: var(--red); }
+.rb-btn-danger:hover:not(:disabled) { background: var(--red-bg); color: var(--red); }
 
-.rb-btn-ghost {
-  background: transparent;
-  border-color: transparent;
-  color: #6b6b65;
-}
+/* ── LAYOUT & SIDEBAR ──────────────────────────────────────────── */
 
-.rb-btn-ghost:hover { background: #f7f7f5; border-color: rgba(0,0,0,0.08); color: #1a1a18; }
+.rb-app-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }
 
-/* App body */
-.rb-app-body {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* Left sidebar */
 .rb-sidebar {
-  width: 252px;
+  width: 256px;
   flex-shrink: 0;
-  background: #fff;
-  border-right: 0.5px solid rgba(0,0,0,0.08);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   transition: width 0.2s ease, opacity 0.2s ease;
 }
 
-.rb-sidebar.rb-sidebar-hidden {
-  width: 0 !important;
-  opacity: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
+.rb-sidebar.rb-sidebar-hidden { width: 0; opacity: 0; border-right-width: 0; pointer-events: none; }
 
-.rb-sidebar-section {
-  padding: 1rem;
-  border-bottom: 0.5px solid rgba(0,0,0,0.08);
-  flex-shrink: 0;
-}
+.rb-sidebar-section { padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.rb-sidebar-section:last-child { border-bottom: none; }
 
-.rb-rota-library {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
+.rb-rota-library { flex: 1; min-height: 0; overflow-y: auto; }
+.rb-sidebar-locations { flex: 0 1 36%; min-height: 110px; overflow-y: auto; }
 
-.rb-sidebar-locations {
-  flex: 0 1 36%;
-  min-height: 110px;
-  overflow-y: auto;
-}
-
-.rb-rota-month-label {
-  display: block;
-  margin-bottom: 5px;
-  color: #6b6b65;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.rb-rota-month-picker {
-  width: 100%;
-  padding: 7px 9px;
-  border: 0.5px solid rgba(0,0,0,0.14);
-  border-radius: 8px;
-  background: #fff;
-  color: #1a1a18;
-  font: inherit;
-  font-size: 12px;
-}
-
-.rb-sidebar-label {
-  font-size: 10px;
-  font-weight: 600;
-  color: #a0a099;
-  letter-spacing: 0.08em;
+.rb-sidebar-label,
+.rb-panel-section-lbl,
+.sd-section-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-3);
+  letter-spacing: 0.07em;
   text-transform: uppercase;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
-.rb-shift-tmpl {
+.rb-rota-month-label { display: block; margin-bottom: 5px; font-size: 12px; color: var(--text-3); }
+.rb-rota-month-picker { padding: 7px 32px 7px 10px; font-size: 12.5px; }
+
+/* ── ROTA CARDS & LOCATIONS LIST ───────────────────────────────── */
+
+.rota-list-grid { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+.rota-card {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.1s;
-  margin-bottom: 4px;
-}
-
-.rb-shift-tmpl:hover { background: #f7f7f5; }
-
-.rb-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.rb-shift-name {
-  font-size: 13px;
-  font-weight: 500;
-  color: #1a1a18;
-  flex: 1;
-}
-
-.rb-shift-time {
-  font-size: 11px;
-  color: #a0a099;
-}
-
-.rb-loc-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.1s;
-  margin-bottom: 2px;
-}
-
-.rb-loc-item:hover { background: #f7f7f5; }
-
-.rb-loc-swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
-.rb-loc-name {
-  font-size: 13px;
-  color: #1a1a18;
-  flex: 1;
-}
-
-.rb-loc-count {
-  font-size: 11px;
-  color: #a0a099;
-  background: #f7f7f5;
-  padding: 1px 6px;
-  border-radius: 10px;
-}
-
-/* Main area */
-.rb-main {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
 }
+
+.rota-card:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.rb-rota-card-active { background: var(--g5); border-color: var(--g); }
+
+.rota-card-accent { width: 3px; flex-shrink: 0; }
+.rota-card-body { flex: 1; min-width: 0; padding: 10px 12px; }
+.rota-card-title { font-size: 13.5px; font-weight: 600; color: var(--text); padding-right: 22px; }
+.rota-card-date { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.rota-card-footer { margin-top: 7px; }
+
+.rota-status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rota-status-published { background: var(--g3); color: var(--g2); }
+.rota-status-draft { background: var(--amber-bg); color: var(--amber); }
+
+.rota-card-arrow { display: flex; align-items: center; padding-right: 8px; color: var(--border-strong); }
+.rota-card:hover .rota-card-arrow { color: var(--text-3); }
+
+.rota-card-del,
+.rb-shift-col-del,
+.rb-shift-staff-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.12s, color 0.12s;
+}
+
+.rota-card-del { position: absolute; top: 7px; right: 7px; z-index: 2; padding: 4px; }
+.rb-shift-col-del { padding: 3px; }
+.rb-shift-staff-remove { padding: 2px; }
+
+.rota-card-del:hover,
+.rb-shift-col-del:hover,
+.rb-shift-staff-remove:hover { background: var(--red-bg); color: var(--red); }
+
+.rota-empty-state,
+.rb-rota-list-message { padding: 16px 8px; text-align: center; color: var(--text-3); font-size: 12.5px; }
+.rota-empty-title { font-size: 13.5px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.rota-empty-sub { font-size: 12px; color: var(--text-3); }
+.rb-rota-list-error,
+.rb-error-note { color: var(--red); }
+
+.rb-loc-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius); }
+.rb-loc-item:hover { background: var(--surface-2); }
+.rb-loc-swatch { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.rb-loc-name { flex: 1; min-width: 0; font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-loc-count { font-size: 11px; color: var(--text-3); background: var(--gray-bg); padding: 1px 7px; border-radius: var(--radius-pill); }
+
+/* ── MAIN WORKSPACE & TOOLBAR ──────────────────────────────────── */
+
+.rb-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 
 .rb-toolbar {
-  padding: 10px 1.25rem;
-  background: #fff;
-  border-bottom: 0.5px solid rgba(0,0,0,0.08);
+  padding: 10px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -402,137 +199,66 @@
 }
 
 .rb-tabs {
-  display: flex;
+  display: inline-flex;
   gap: 2px;
-  background: #f7f7f5;
-  border: 0.5px solid rgba(0,0,0,0.08);
-  border-radius: 8px;
   padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
 }
 
 .rb-tab {
-  padding: 5px 14px;
-  font-size: 13px;
-  cursor: pointer;
-  border-radius: 6px;
-  color: #6b6b65;
-  transition: background 0.1s, color 0.1s;
-  font-weight: 400;
+  padding: 5px 13px;
   border: none;
+  border-radius: 6px;
   background: transparent;
-  font-family: inherit;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
 }
 
-.rb-tab.active {
-  background: #fff;
-  color: var(--g);
-  font-weight: 600;
-  box-shadow: 0 0 0 0.5px rgba(0,0,0,0.08);
-}
+.rb-tab:hover { color: var(--text); }
+.rb-tab.active { background: var(--surface); color: var(--g); font-weight: 600; box-shadow: var(--shadow-sm); }
 
-.rb-summary-pills {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
+.rb-summary-pills { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .rb-sum-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-2);
   font-size: 12px;
-  color: #6b6b65;
-  background: #f7f7f5;
-  border: 0.5px solid rgba(0,0,0,0.08);
-  border-radius: 20px;
-  padding: 3px 10px;
 }
 
-.rb-sum-pill strong { color: var(--g); font-weight: 700; }
+.rb-sum-pill strong { color: var(--text); font-weight: 600; }
 
-.rb-main-content {
-  flex: 1;
-  min-height: 0;  /* flex children default to min-height:auto, which lets this
-                     grow past its parent's overflow:hidden instead of
-                     scrolling internally — this is what was clipping the
-                     bottom of the grid instead of letting it scroll */
-  overflow: auto;
-  /* No padding here — it lives on #rb-rota-grid/#rb-staff-grid instead
-     (with zero top padding), so the sticky Mon–Sun header row sits flush
-     against the toolbar above with nothing to bleed through. */
-}
-
-/* View panels */
+.rb-main-content { flex: 1; min-height: 0; overflow: auto; }
 .rb-view { display: none; }
 .rb-view-active { display: block; }
 
-/* ── ROTA GRID ─────────────────────────────────────────── */
+/* ── GRID, STICKY WEEK HEADER & BLOCKS ─────────────────────────── */
 
-.rb-rota-grid {
-  background: #fff;
-  border: 0.5px solid rgba(0,0,0,0.08);
-  border-radius: 12px;
-  overflow: hidden;
-  min-width: 800px;
-}
+#rb-rota-grid,
+#rb-staff-grid { display: flex; flex-direction: column; gap: 14px; padding: 0 20px 64px; }
+#rb-staff-grid { padding-top: 16px; }
 
-/* ── WEEKLY ROTA + STAFF VIEW — location/staff blocks + shift-column
-   strips ─────────────────────────────────────────────────────────
-   Overrides the shared .rb-rota-grid card-wrapper look above: each
-   location (or, on the Staff view tab, each person) is now its own
-   independent block (see .rb-loc-block), so the outer element just
-   stacks them with gaps instead of being one bordered table. */
-#rb-rota-grid, #rb-staff-grid {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  overflow: visible;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  /* Zero top padding — the sticky header row (first child) needs to sit
-     flush against the toolbar above; left/right keep the same breathing
-     room .rb-main-content used to provide directly. Generous bottom
-     padding so the last location block always has clear space below it
-     once scrolled all the way down, instead of ending flush against the
-     bottom of the scroll area. */
-  padding: 0 1.25rem 7rem;
-}
-
-/* Mon–Sun date reference row — always the first thing inside #rb-rota-grid,
-   above every location block, sticky while the grid area scrolls.
-   Bleeds out through .rb-main-content's own padding on all three open
-   sides (negative margin) so it reads as a flush toolbar tacked to the top
-   of the scroll area and spanning its full width, not a floating card with
-   gaps around it — the matching positive padding restores breathing room
-   for the day pills inside it. The bottom bleed also closes #rb-rota-grid's
-   14px flex gap so nothing scrolling up underneath flashes through before
-   this box's background actually covers it. Top bleed is handled by giving
-   #rb-rota-grid/#rb-staff-grid zero top padding (see below) instead of a
-   negative top margin here — sticky positioning + negative margins on the
-   sticky axis itself can be finicky across browsers, so this only relies
-   on that trick for the horizontal/bottom bleed, not the vertical one. */
 .rb-week-header-row {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
-  background: #fff;
-  border: none;
-  border-bottom: 0.5px solid rgba(0,0,0,0.08);
-  border-radius: 0;
-  margin: 0 -1.25rem -14px;
-  padding: 14px 1.25rem 24px;
   position: sticky;
   top: 0;
   z-index: 5;
-}
-
-/* Extra clearance specifically between the sticky header and the first
-   location block — more breathing room than the plain 14px flex gap shared
-   by every other pair of blocks. */
-.rb-week-header-row + .rb-loc-block {
-  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  margin: 0 -20px 4px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 
 .rb-week-header-day {
@@ -540,133 +266,79 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 4px 0;
-  border-radius: 6px;
-  background: var(--g5);
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
 }
 
-.rb-week-header-dow {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--g);
-}
+.rb-week-header-dow { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
+.rb-week-header-date { font-size: 12px; font-weight: 600; color: var(--text); }
 
-.rb-week-header-date {
-  font-size: 12px;
-  font-weight: 600;
-  color: #1a1a18;
-}
-
-/* Day cell with ≥1 shift starting on it — solid accent so it's unmissable
-   at a glance which days of the week actually have coverage. */
-.rb-week-header-day.rb-week-header-has-shift {
-  background: var(--g);
-}
-
-.rb-week-header-has-shift .rb-week-header-dow,
-.rb-week-header-has-shift .rb-week-header-date {
-  color: #fff;
-}
+.rb-week-header-day.rb-week-header-has-shift { background: var(--g5); border-color: var(--g4); }
+.rb-week-header-has-shift .rb-week-header-dow { color: var(--g); }
+.rb-week-header-has-shift .rb-week-header-date { color: var(--text); }
 
 .rb-week-header-count {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--g);
-  background: #fff;
-  border-radius: 10px;
-  padding: 1px 7px;
   margin-top: 2px;
-}
-
-/* Weekday pill on a shift card (see _shiftHeaderHtml) — separates "which
-   day(s) this shift is on" from the plain calendar date next to it. */
-.rb-shift-day-tag {
-  display: inline-block;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--g);
+  color: #fff;
   font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--g);
-  background: var(--g5);
-  border-radius: 4px;
-  padding: 1px 5px;
-  margin-right: 4px;
+  font-weight: 600;
 }
 
 .rb-loc-block {
-  background: #fff;
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--loc-color, var(--g));
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
 
 .rb-loc-block-header {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   padding: 10px 14px;
-  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 12.5px;
   font-weight: 600;
 }
 
-.rb-loc-block-name { text-transform: uppercase; letter-spacing: 0.04em; }
-.rb-loc-block-count { margin-left: auto; font-size: 10px; font-weight: 400; color: #a0a099; }
+.rb-loc-block-name { color: var(--text); text-transform: uppercase; letter-spacing: 0.04em; }
+.rb-loc-block-count { margin-left: auto; font-size: 11px; font-weight: 500; color: var(--text-3); }
 
 .rb-shift-strip {
   display: flex;
-  align-items: stretch;   /* every column matches the tallest one's height */
+  align-items: stretch;
   gap: 10px;
-  padding: 12px 14px 14px;
+  padding: 12px 14px;
   overflow-x: auto;
-  overflow-y: hidden; /* unset would compute to auto too, capturing the page's
-                          vertical wheel scroll whenever the cursor is over a
-                          shift strip — this was cutting scroll off partway
-                          down the grid */
+  overflow-y: hidden;
 }
+
+/* ── SHIFT CARDS ───────────────────────────────────────────────── */
 
 .rb-shift-col {
-  flex: 0 0 200px;
+  flex: 0 0 206px;
   display: flex;
   flex-direction: column;
-  background: #fbfbfa;
-  border: 0.5px solid rgba(0,0,0,0.08);
+  padding: 11px;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 10px;
+  background: var(--surface-2);
   cursor: pointer;
-  transition: border-color 0.1s, box-shadow 0.1s;
+  transition: border-color 0.15s, background 0.15s;
 }
 
-.rb-shift-col:hover {
-  border-color: var(--g4);
-  box-shadow: 0 0 0 1px var(--g4);
-}
-
-/* Published-rota "cancel" keeps the shift on record (status change, not a
-   delete) — muted + struck-through so it still reads as history, not an
-   active shift, without disappearing like a draft delete would. */
-.rb-shift-col-cancelled {
-  background: #f7f7f5;
-  opacity: 0.65;
-}
-
+.rb-shift-col:hover { border-color: var(--g4); background: var(--surface); }
+.rb-shift-col-cancelled { opacity: 0.55; }
 .rb-shift-col-cancelled .rb-shift-time-pop,
-.rb-shift-col-cancelled .rb-shift-date-sub {
-  text-decoration: line-through;
-}
-
-.rb-cancelled-badge {
-  display: inline-block;
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--red);
-  background: var(--red-bg);
-  border-radius: 4px;
-  padding: 1px 6px;
-  margin-top: 4px;
-}
+.rb-shift-col-cancelled .rb-shift-date-sub { text-decoration: line-through; }
 
 .rb-shift-col-header {
   display: flex;
@@ -675,608 +347,206 @@
   gap: 6px;
   padding-bottom: 8px;
   margin-bottom: 8px;
-  border-bottom: 0.5px solid rgba(0,0,0,0.08);
+  border-bottom: 1px solid var(--border);
 }
 
-.rb-shift-col-times { line-height: 1.3; }
+.rb-shift-col-times { line-height: 1.3; min-width: 0; }
 
 .rb-shift-ordinal {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: 9px;
-  font-weight: 700;
-  color: #a0a099;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-3);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin-bottom: 3px;
 }
 
-/* The actual start–end time is the whole point of a shift card — make it
-   unmissable: big, bold, and in the app's accent green. */
-.rb-shift-time-pop {
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--g);
-  letter-spacing: -0.01em;
-  line-height: 1.15;
-  white-space: nowrap;
-}
+.rb-shift-time-pop { font-size: 15.5px; font-weight: 700; color: var(--g); white-space: nowrap; }
+.rb-shift-time-sep { color: var(--text-3); font-weight: 500; font-size: 12.5px; margin: 0 4px; }
+.rb-shift-date-sub { font-size: 11.5px; font-weight: 500; color: var(--text-2); margin-top: 4px; }
 
-.rb-shift-time-sep {
-  color: #6B9E9E;
-  font-weight: 500;
-  font-size: 13px;
-  margin: 0 4px;
-}
-
-.rb-shift-date-sub {
-  font-size: 12px;
+.rb-shift-day-tag,
+.rb-cancelled-badge {
+  display: inline-block;
+  border-radius: 4px;
+  font-size: 10px;
   font-weight: 700;
-  color: #1a1a18;
-  margin-top: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.rb-shift-col-del {
-  flex-shrink: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #a0a099;
-  padding: 2px;
-  display: flex;
-  transition: color 0.1s;
-}
-.rb-shift-col-del:hover { color: #c0392b; }
+.rb-shift-day-tag { padding: 1px 5px; margin-right: 4px; background: var(--g3); color: var(--g2); }
+.rb-cancelled-badge { padding: 1px 6px; margin-top: 4px; background: var(--red-bg); color: var(--red); }
 
-.rb-shift-col-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
+.rb-shift-col-body { flex: 1; display: flex; flex-direction: column; gap: 5px; }
 
 .rb-shift-staff-name {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 12px;
-  color: #1a1a18;
-  background: #fff;
-  border: 0.5px solid rgba(0,0,0,0.08);
-  border-radius: 6px;
   padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
 }
 
-/* A cancelled shift can't have staff (un)assigned — the name stays visible
-   for history but reads as no-longer-active. */
-.rb-shift-staff-cancelled {
-  background: #f7f7f5;
-  color: #a0a099;
-}
-
-.rb-shift-staff-cancelled span {
-  text-decoration: line-through;
-}
-
-.rb-shift-staff-name span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Quick-remove on a grid card — no need to open the Assign panel just to
-   unassign someone. Still confirms (see rbRemoveStaff) before it fires. */
-.rb-shift-staff-remove {
-  flex-shrink: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #c2c2ba;
-  padding: 2px;
-  display: flex;
-  border-radius: 4px;
-  transition: color 0.1s, background 0.1s;
-}
-
-.rb-shift-staff-remove:hover {
-  color: var(--red);
-  background: var(--red-bg);
-}
+.rb-shift-staff-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-shift-staff-cancelled { color: var(--text-3); background: var(--gray-bg); }
+.rb-shift-staff-cancelled span { text-decoration: line-through; }
 
 .rb-assign-btn-v {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  background: var(--g5);
-  border: 1.5px solid var(--g4);
+  gap: 5px;
+  margin-top: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--g4);
   border-radius: 6px;
-  cursor: pointer;
-  padding: 6px;
+  background: var(--g5);
   color: var(--g);
-  font-size: 11px;
-  font-weight: 700;
-  font-family: inherit;
-  margin-top: auto;   /* trails below any assigned names, at the bottom */
-  transition: background 0.1s, color 0.1s, border-color 0.1s;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
+.rb-assign-btn-v:not(.rb-assign-btn-disabled):hover { background: var(--g3); border-color: var(--g); }
+.rb-assign-btn-disabled { cursor: not-allowed; background: transparent; border-color: var(--border); color: var(--text-3); font-weight: 500; }
+
 .rb-shift-col-add {
-  flex: 0 0 120px;
+  flex: 0 0 116px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  background: transparent;
-  border: 1.5px dashed rgba(0,0,0,0.14);
+  border: 1.5px dashed var(--border-strong);
   border-radius: 10px;
-  cursor: pointer;
-  color: #a0a099;
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
   font-size: 12px;
   font-weight: 500;
-  font-family: inherit;
-  transition: background 0.1s, color 0.1s, border-color 0.1s;
+  cursor: pointer;
 }
 
-.rb-shift-col-add:hover {
-  background: var(--g5);
-  border-color: var(--g4);
-  color: var(--g);
-}
+.rb-shift-col-add:hover { background: var(--g5); border-color: var(--g4); color: var(--g); }
 
-/* End date in the Create Rota modal is always the computed Sunday that
-   follows the chosen Monday — read-only, visibly non-interactive. */
-#cr-end-date[readonly] {
-  background: #f5f5f3;
-  color: #6b6b65;
-  cursor: not-allowed;
-}
+/* ── AVATAR & SLIDE-IN PANEL ───────────────────────────────────── */
 
-/* Staff assignment isn't wired up yet — visibly inert, distinct from the
-   enabled "+ add" button (dashed border, muted, no hover-to-blue). Paired
-   with .rb-assign-btn-v (see above) on both the Weekly rota and Staff
-   view tabs. */
-.rb-assign-btn-v:not(.rb-assign-btn-disabled):hover {
-  background: var(--g3);
-  border-color: var(--g);
-}
-
-.rb-assign-btn-disabled {
-  cursor: not-allowed;
-  background: transparent;
-  border-color: rgba(0,0,0,0.14);
-  color: #c2c2ba;
-  font-weight: 500;
-}
-
-.rb-assign-btn-disabled:hover {
-  background: transparent;
-  border-color: rgba(0,0,0,0.14);
-  color: #c2c2ba;
-}
-
-/* Staff avatar */
 .rb-avatar {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: #f7f7f5;
-  border: 0.5px solid rgba(0,0,0,0.08);
+  background: var(--gray-bg);
+  border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 10px;
   font-weight: 600;
-  color: #6b6b65;
+  color: var(--text-2);
   flex-shrink: 0;
 }
 
-/* Staff-view day blocks */
-/* ── ASSIGN PANEL ──────────────────────────────────────── */
-
 .rb-assign-panel {
   position: fixed;
-  right: -460px;
   top: 0;
+  right: -440px;
   bottom: 0;
-  width: 440px;
-  background: #fff;
-  border-left: 0.5px solid rgba(0,0,0,0.08);
+  width: 420px;
+  max-width: 100vw;
   z-index: 9999;
   display: flex;
   flex-direction: column;
-  transition: right 0.25s ease;
-  box-shadow: -4px 0 20px rgba(0,0,0,0.06);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 28px rgba(17, 24, 39, 0.1);
+  transition: right 0.22s ease;
 }
 
 .rb-assign-panel.rb-panel-open { right: 0; }
 
 .rb-panel-head {
-  padding: 1rem 1.25rem;
-  border-bottom: 0.5px solid rgba(0,0,0,0.08);
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-shrink: 0;
 }
 
-.rb-panel-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: #1a1a18;
-}
+.rb-panel-title { font-size: 15px; font-weight: 700; color: var(--text); }
 
-.rb-panel-meta {
-  padding: 10px 1.25rem;
-  border-bottom: 0.5px solid rgba(0,0,0,0.08);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  flex-shrink: 0;
-}
+.rb-panel-meta { padding: 10px 20px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px; flex-shrink: 0; }
+.rb-panel-meta:empty { display: none; }
+.rb-meta-tag { padding: 3px 9px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-2); font-size: 11.5px; }
 
-.rb-meta-tag {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: #6b6b65;
-  background: #f7f7f5;
-  border: 0.5px solid rgba(0,0,0,0.08);
-  border-radius: 20px;
-  padding: 3px 8px;
-}
-
-.rb-panel-assigned {
-  padding: 10px 1.25rem;
-  border-bottom: 0.5px solid rgba(0,0,0,0.08);
-  flex-shrink: 0;
-  max-height: 180px;
-  overflow-y: auto;
-}
-
-.rb-panel-section-lbl {
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #a0a099;
-  margin-bottom: 8px;
-}
-
-.rb-assigned-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 0;
-  border-bottom: 0.5px solid rgba(0,0,0,0.08);
-}
-
+.rb-panel-assigned { padding: 12px 20px; border-bottom: 1px solid var(--border); max-height: 180px; overflow-y: auto; flex-shrink: 0; }
+.rb-assigned-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .rb-assigned-row:last-child { border-bottom: none; }
+.rb-assigned-name { flex: 1; min-width: 0; font-size: 13px; color: var(--text); }
 
-.rb-panel-search-wrap {
-  padding: 10px 1.25rem;
-  border-bottom: 0.5px solid rgba(0,0,0,0.08);
-  position: relative;
-  flex-shrink: 0;
-}
+.rb-panel-search-wrap { position: relative; padding: 12px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.rb-search-icon { position: absolute; left: 30px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+.rb-panel-search { padding: 8px 12px 8px 34px; font-size: 13px; }
 
-.rb-search-icon {
-  position: absolute;
-  left: calc(1.25rem + 10px);
-  top: 50%;
-  transform: translateY(-50%);
-  color: #a0a099;
-  pointer-events: none;
-}
-
-.rb-panel-search {
-  width: 100%;
-  padding: 7px 10px 7px 32px;
-  font-size: 13px;
-  border: 0.5px solid rgba(0,0,0,0.14);
-  border-radius: 8px;
-  background: #f7f7f5;
-  color: #1a1a18;
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-  font-family: inherit;
-}
-
-.rb-panel-search:focus {
-  border-color: var(--g);
-  box-shadow: 0 0 0 2px rgba(3,137,146,0.16);
-  background: #fff;
-}
-
-.rb-staff-list-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 8px 1.25rem;
-}
+.rb-staff-list-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 20px; }
 
 .rb-staff-item {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
   cursor: pointer;
-  transition: background 0.1s;
   margin-bottom: 2px;
 }
 
-.rb-staff-item:hover { background: #f7f7f5; }
-
-.rb-staff-item.rb-is-assigned {
-  background: var(--g5);
-  border: 0.5px solid var(--g4);
-}
-
-.rb-staff-item.rb-is-assigned .rb-avatar {
-  background: var(--g5);
-  border-color: var(--g4);
-  color: var(--g2);
-}
+.rb-staff-item:hover { background: var(--surface-2); }
+.rb-staff-item.rb-is-assigned { background: var(--g5); border-color: var(--g4); }
+.rb-staff-item.rb-is-assigned .rb-avatar { background: var(--g3); border-color: var(--g4); color: var(--g2); }
 
 .rb-staff-info { flex: 1; min-width: 0; }
+.rb-staff-name { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-staff-sub { font-size: 11px; color: var(--text-3); }
+.rb-check { color: var(--g); flex-shrink: 0; }
 
-.rb-staff-name {
-  font-size: 13px;
-  color: #1a1a18;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+.rb-panel-footer { padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface-2); display: flex; gap: 8px; flex-shrink: 0; }
+.rb-panel-footer .rb-btn { padding: 10px 14px; font-size: 13.5px; font-weight: 600; }
 
-.rb-staff-sub { font-size: 11px; color: #a0a099; }
+/* ── FORM FIELDS, LOCATION SEARCH & EMPTY STATES ───────────────── */
 
-.rb-check {
-  color: var(--g);
-  flex-shrink: 0;
-  opacity: 0;
-}
+.rb-field { margin-bottom: 14px; }
+.rb-field label { display: block; margin-bottom: 5px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.rb-shift-desc-area { min-height: 100px; }
 
-.rb-staff-item.rb-is-assigned .rb-check { opacity: 1; }
-
-.rb-panel-footer {
-  padding: 1rem 1.25rem;
-  border-top: 0.5px solid rgba(0,0,0,0.08);
+.rb-loc-selected {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  flex-shrink: 0;
-}
-
-/* Footer buttons (Add shift / Cancel) get more visual weight than the
-   compact header/toolbar buttons — this is the form's main call to action. */
-.rb-panel-footer .rb-btn {
-  padding: 13px 16px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 10px;
-}
-
-/* Scrollbar */
-.rb-main-content::-webkit-scrollbar,
-.rb-staff-list-scroll::-webkit-scrollbar,
-.rb-rota-library::-webkit-scrollbar,
-.rb-sidebar-locations::-webkit-scrollbar { width: 5px; }
-.rb-main-content::-webkit-scrollbar-track,
-.rb-staff-list-scroll::-webkit-scrollbar-track,
-.rb-rota-library::-webkit-scrollbar-track,
-.rb-sidebar-locations::-webkit-scrollbar-track { background: transparent; }
-.rb-main-content::-webkit-scrollbar-thumb,
-.rb-staff-list-scroll::-webkit-scrollbar-thumb,
-.rb-rota-library::-webkit-scrollbar-thumb,
-.rb-sidebar-locations::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.14); border-radius: 4px; }
-
-/* ── Template-builder form (assign panel form mode) ─────────────── */
-.rb-field { margin-bottom: 1rem; }
-
-.rb-field label {
-  font-size: 12px;
-  color: #6b6b65;
-  display: block;
-  margin-bottom: 5px;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--g4);
+  border-radius: var(--radius);
+  background: var(--g5);
+  color: var(--text);
+  font-size: 13px;
   font-weight: 500;
 }
 
-.rb-field input,
-.rb-field select {
-  width: 100%;
-  padding: 8px 10px;
-  font-size: 13px;
-  border: 0.5px solid rgba(0,0,0,0.14);
-  border-radius: 8px;
-  background: #ffffff;
-  color: #1a1a18;
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-  font-family: inherit;
-}
+.rb-loc-selected-clear { border: none; background: none; color: var(--text-3); font-size: 16px; line-height: 1; padding: 0 4px; cursor: pointer; }
+.rb-loc-selected-clear:hover { color: var(--text); }
 
-.rb-field input:focus,
-.rb-field select:focus {
-  border-color: var(--g);
-  box-shadow: 0 0 0 2px rgba(3,137,146,0.16);
-}
-
-.rb-shift-desc-area {
-  width: 100%;
-  padding: 10px 12px;
-  font-size: 13px;
-  line-height: 1.5;
-  border: 0.5px solid rgba(0,0,0,0.14);
-  border-radius: 8px;
-  background: #ffffff;
-  color: #1a1a18;
-  outline: none;
-  resize: vertical;
-  min-height: 110px;
-  font-family: inherit;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.rb-shift-desc-area:focus {
-  border-color: var(--g);
-  box-shadow: 0 0 0 2px rgba(3,137,146,0.16);
-}
-
-.rb-day-toggles { display: flex; gap: 5px; flex-wrap: wrap; }
-
-.rb-day-toggle {
-  padding: 5px 10px;
-  font-size: 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  border: 0.5px solid rgba(0,0,0,0.14);
-  background: #ffffff;
-  color: #6b6b65;
-  transition: all 0.1s;
-  font-family: inherit;
-}
-
-.rb-day-toggle.on {
-  background: var(--g);
-  border-color: var(--g);
-  color: #fff;
-}
-
-/* ── Delete button (template card) ─────────────────────────────── */
-
-.rb-tpl-del {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #a0a099;
-  padding: 5px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.12s, background 0.12s, color 0.12s;
-}
-
-.rb-tpl-card:hover .rb-tpl-del { opacity: 1; }
-
-.rb-tpl-del:hover {
-  background: #fdecea;
-  color: #c0392b;
-}
-
-/* ── SHIFT DETAIL MODAL ───────────────────────────────────────────── */
-
-.sd-modal {
-  width: min(1040px, 94vw);
-  max-width: 1040px;
-  height: 80vh;
-  max-height: 80vh;
-}
-
-/* Colored per-location badge — same color the location gets everywhere
-   else in the builder (grid block outline, sidebar swatch), set inline via
-   JS in rbOpenShiftDetail so it's the one true source of that color. */
-.sd-loc-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 700;
-  padding: 7px 14px;
-  border-radius: 20px;
-  margin-bottom: 18px;
-}
-
-.sd-columns {
-  display: flex;
-  gap: 28px;
-  align-items: flex-start;
-}
-
-.sd-col-main  { flex: 1.3; min-width: 0; }
-.sd-col-staff { flex: 1;   min-width: 0; }
-
-.sd-section-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 8px;
-}
-
-/* Shift-time block gets its own tinted card so the two most important
-   fields (start/end) read as the headline of the modal, not just two more
-   form inputs among many. */
-.sd-time-card {
-  background: var(--g5);
-  border: 1px solid var(--g4);
-  border-radius: 12px;
-  padding: 14px 16px 6px;
-}
-
-.sd-time-card-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--g);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 10px;
-}
-
-.sd-time-card .form-row {
-  gap: 18px;
-}
-
-.sd-time-card .form-group {
-  min-width: 0; /* let the grid track shrink instead of the input forcing overflow */
-}
-
-.sd-time-card .form-group label {
-  color: var(--g);
-  font-weight: 600;
-}
-
-.sd-time-card input[type="datetime-local"] {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 12px 12px;
-  font-size: 15px;
-  border-color: var(--g4);
-  background: #fff;
-  font-weight: 600;
-  color: #1a1a18;
-}
-
-.sd-time-card input[type="datetime-local"]:focus {
-  border-color: var(--g);
-  box-shadow: 0 0 0 2px rgba(3,137,146,0.16);
-}
-
-.sd-staff-list {
-  max-height: 220px;
-  overflow-y: auto;
-  border: 0.5px solid rgba(0,0,0,0.08);
-  border-radius: 8px;
-  padding: 4px;
-}
-
-@media (max-width: 640px) {
-  .sd-columns { flex-direction: column; }
-}
-
-/* ── LOCATION SEARCH RESULTS ────────────────────────────── */
 .rb-loc-search-results {
   position: absolute;
   top: 100%;
@@ -1285,25 +555,56 @@
   z-index: 100;
   max-height: 220px;
   overflow-y: auto;
-  background: #fff;
-  border: 1px solid rgba(0,0,0,0.15);
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
   margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
 }
 
-.rb-loc-search-item {
-  padding: 10px 12px;
-  cursor: pointer;
-  border-bottom: 1px solid rgba(0,0,0,0.05);
-  transition: background 0.15s ease;
-}
+.rb-loc-search-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--border); }
+.rb-loc-search-item:last-child { border-bottom: none; }
+.rb-loc-search-item:hover { background: var(--surface-2); }
+.rb-loc-search-name { font-weight: 600; font-size: 13px; color: var(--text); }
+.rb-loc-search-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
 
-.rb-loc-search-item:last-child {
-  border-bottom: none;
-}
+.rb-empty-note { padding: 36px 16px; text-align: center; color: var(--text-3); font-size: 13px; }
 
-.rb-loc-search-item:hover {
-  background: #f4f6f4;
-}
+/* ── SCROLLBARS ────────────────────────────────────────────────── */
 
+.rb-main-content::-webkit-scrollbar,
+.rb-staff-list-scroll::-webkit-scrollbar,
+.rb-rota-library::-webkit-scrollbar,
+.rb-sidebar-locations::-webkit-scrollbar { width: 5px; height: 5px; }
+
+.rb-main-content::-webkit-scrollbar-thumb,
+.rb-staff-list-scroll::-webkit-scrollbar-thumb,
+.rb-rota-library::-webkit-scrollbar-thumb,
+.rb-sidebar-locations::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+/* ── MODALS (CREATE ROTA & SHIFT DETAIL) ───────────────────────── */
+
+#cr-end-date[readonly] { background: var(--surface-2); color: var(--text-3); cursor: not-allowed; }
+
+.sd-modal { width: min(960px, 94vw); max-height: 82vh; }
+.sd-loc-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; margin-bottom: 16px; border-radius: var(--radius-pill); font-size: 12.5px; font-weight: 600; }
+
+.sd-columns { display: flex; gap: 24px; align-items: flex-start; }
+.sd-col-main { flex: 1.3; min-width: 0; }
+.sd-col-staff { flex: 1; min-width: 0; }
+
+.sd-time-card { padding: 14px 16px 8px; border: 1px solid var(--g4); border-radius: 10px; background: var(--g5); }
+.sd-time-card-label { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 11px; font-weight: 700; color: var(--g); text-transform: uppercase; letter-spacing: 0.05em; }
+.sd-time-card .form-row { gap: 14px; }
+.sd-time-card .form-group { min-width: 0; }
+.sd-time-card .form-group label { font-size: 12.5px; color: var(--g2); }
+.sd-time-card input[type="datetime-local"] { font-size: 14px; font-weight: 600; border-color: var(--g4); }
+
+.sd-readonly-time { font-size: 15px; font-weight: 600; color: var(--text); padding-bottom: 6px; }
+.sd-readonly-desc { font-size: 13px; line-height: 1.5; color: var(--text-2); white-space: pre-wrap; }
+#sd-staff-search { margin-bottom: 8px; }
+.sd-staff-list { max-height: 220px; overflow-y: auto; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius); }
+
+@media (max-width: 640px) {
+  .sd-columns { flex-direction: column; }
+}

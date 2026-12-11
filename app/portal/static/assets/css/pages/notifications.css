@@ -1,39 +1,47 @@
+#notif-list { display: flex; flex-direction: column; gap: 10px; }
+
 .notif-item {
-  padding: 18px 20px;
   display: flex;
-  gap: 16px;
+  gap: 14px;
   align-items: flex-start;
-  transition: background .18s ease;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  transition: background 0.15s;
 }
-.notif-item:last-child { border-bottom: 0; }
-.notif-item.notif-unread { background: var(--accent-soft); }
-.notif-item.notif-unread:hover { background: var(--container-bg-strong); }
+
+.notif-item.notif-unread { background: var(--g5); border-color: var(--g4); }
 .notif-item.anim-fade { animation: none; opacity: 1; }
-#notif-list { display: flex; flex-direction: column; gap: 12px; }
 .notif-loading-item { pointer-events: none; }
-.notif-loading-lines { flex: 1; display: grid; gap: 9px; padding-top: 3px; }
+.notif-loading-lines { flex: 1; display: grid; gap: 8px; padding-top: 2px; }
+
 .notif-load-error {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  border-radius: var(--radius-row);
-  background: var(--container-bg);
-  color: var(--muted);
+  border: 1px solid #fecaca;
+  border-radius: var(--radius);
+  background: var(--red-bg);
+  color: var(--red);
   font-size: 13px;
 }
+
 .notif-icon {
-  width: 38px; height: 38px; border-radius: 10px;
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0; background: var(--g3);
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--g3);
 }
+
 .notif-icon.warn  { background: var(--amber-bg); }
 .notif-icon.alert { background: var(--red-bg); }
 .notif-text { font-size: 14px; color: var(--text); line-height: 1.5; }
-.notif-body { margin-top: 6px; color: var(--text-2); font-size: 13px; line-height: 1.55; }
-.notif-time { font-size: 12px; color: var(--text-3); margin-top: 8px; }
-
-@media (max-width: 640px) {
-  .notif-item { padding: 16px; gap: 12px; }
-}
+.notif-body { margin-top: 4px; color: var(--text-2); font-size: 13px; line-height: 1.5; }
+.notif-time { font-size: 12px; color: var(--text-3); margin-top: 6px; }

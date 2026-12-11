@@ -466,8 +466,8 @@ function _renderRotaList() {
   }
 
   grid.innerHTML = _apiRotas.map(r => {
-    const { color, bg, label } = _statusStyle(r.status);
-    const accent = r.status === 'published' ? '#038992' : '#BA7517';
+    const { cls, label } = _statusStyle(r.status);
+    const accent = r.status === 'published' ? '#038992' : '#d97706';
     const isSelected = String(r.id) === String(_currentRota?.id);
     // DELETE /rota/rotas/{id} is confirmed draft-only server-side — no
     // delete affordance at all once a rota is published.
@@ -483,7 +483,7 @@ function _renderRotaList() {
           <div class="rota-card-title">${r.name}</div>
           <div class="rota-card-date">${_fmtRange(r.week_start, r.week_end)}</div>
           <div class="rota-card-footer">
-            <span class="rota-status-badge" style="color:${color};background:${bg}">${label}</span>
+            <span class="rota-status-badge ${cls}">${label}</span>
           </div>
         </div>
         <div class="rota-card-arrow">
@@ -540,8 +540,8 @@ window.rbDeleteOpenRota = function() {
 
 // Confirmed: a rota's status is only ever 'draft' or 'published'.
 function _statusStyle(status) {
-  if (status === 'published') return { color:'#0a6640', bg:'#e6f4ee', label:'Published' };
-  return { color:'#8a5c00', bg:'#fff8e1', label:'Draft' };
+  if (status === 'published') return { cls: 'rota-status-published', label: 'Published' };
+  return { cls: 'rota-status-draft', label: 'Draft' };
 }
 
 // ── CREATE ROTA MODAL (real — POST /rota/create-rota) ─────────────
@@ -641,7 +641,7 @@ window.rotaOpenBuilder = async function(rotaId) {
 
   const gridEl = document.getElementById('rb-rota-grid');
   if (gridEl) {
-    gridEl.innerHTML = `<div style="text-align:center;padding:60px 0;color:#6b6b65;font-size:14px">
+    gridEl.innerHTML = `<div class="rb-empty-note">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin .8s linear infinite;margin-right:8px;vertical-align:middle"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>Loading rota…
     </div>`;
   }
@@ -656,7 +656,7 @@ window.rotaOpenBuilder = async function(rotaId) {
   } catch (e) {
     if (requestGen !== _builderRequestGen) return;
     if (tEl) tEl.textContent = 'Failed to load rota';
-    if (gridEl) gridEl.innerHTML = `<div style="text-align:center;padding:60px 0;color:#c0392b;font-size:14px">Failed to load rota — ${e.message}</div>`;
+    if (gridEl) gridEl.innerHTML = `<div class="rb-empty-note rb-error-note">Failed to load rota — ${e.message}</div>`;
     return;
   }
 
@@ -678,9 +678,10 @@ function _applyRotaDetail(detail) {
   if (tEl) tEl.textContent = detail.name || 'Weekly Rota';
   const badgeEl = document.getElementById('rb-title-badge');
   if (badgeEl) {
-    const { color, bg, label } = _statusStyle(detail.status);
+    const { cls, label } = _statusStyle(detail.status);
     badgeEl.textContent = label;
-    badgeEl.style.cssText = `margin-left:8px;color:${color};background:${bg};display:inline-block`;
+    badgeEl.className = `rota-status-badge ${cls}`;
+    badgeEl.style.display = 'inline-block';
   }
 
   _renderBuilderSidebar();
@@ -1077,7 +1078,7 @@ function _renderRotaGrid() {
     const emptyMessage = _currentRota
       ? 'No shifts on this rota yet.'
       : 'Select a rota or create one to start planning this week.';
-    grid.innerHTML = weekRow + `<div style="padding:2.5rem;text-align:center;color:#6b6b65;font-size:13px">${emptyMessage}</div>`;
+    grid.innerHTML = weekRow + `<div class="rb-empty-note">${emptyMessage}</div>`;
     return;
   }
 
@@ -1088,9 +1089,9 @@ function _renderRotaGrid() {
     // after every mutation, so insertion order takes care of itself.
     const shifts = [...(_rota[loc.id] || [])].sort((a, b) => a.startIso.localeCompare(b.startIso));
 
-    let block = `<div class="rb-loc-block-header" style="background:${loc.color}2e">
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="${loc.color}" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-      <span class="rb-loc-block-name" style="color:${loc.color}">${loc.name}</span>
+    let block = `<div class="rb-loc-block-header">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${loc.color}" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span class="rb-loc-block-name">${loc.name}</span>
       <span class="rb-loc-block-count">${shifts.length} shift${shifts.length > 1 ? 's' : ''}</span>
     </div>
     <div class="rb-shift-strip">`;
@@ -1152,16 +1153,7 @@ function _renderRotaGrid() {
         Add shift
       </button></div>`; // close .rb-shift-strip
 
-    // Thick colored bar down the left edge (the block's main visual anchor)
-    // plus a thin ring on the other three sides — via inset box-shadow so
-    // it never eats into the block's own layout width.
-    const outline = [
-      `inset 6px 0 0 0 ${loc.color}`,
-      `inset -1.5px 0 0 0 ${loc.color}70`,
-      `inset 0 1.5px 0 0 ${loc.color}70`,
-      `inset 0 -1.5px 0 0 ${loc.color}70`,
-    ].join(',');
-    html += `<div class="rb-loc-block" style="box-shadow:${outline}">${block}</div>`;
+    html += `<div class="rb-loc-block" style="--loc-color:${loc.color}">${block}</div>`;
   });
 
   grid.innerHTML = html;
@@ -1179,7 +1171,7 @@ function _renderStaffGrid() {
   const scheduled = _allStaff.filter(s => _staffShifts(s.id).shifts > 0);
 
   if (!scheduled.length) {
-    grid.innerHTML = `<div style="padding:2.5rem;text-align:center;color:#6b6b65;font-size:13px">No staff scheduled yet — assign staff from the <strong>Weekly rota</strong> tab.</div>`;
+    grid.innerHTML = `<div class="rb-empty-note">No staff scheduled yet — assign staff from the <strong>Weekly rota</strong> tab.</div>`;
     return;
   }
 
@@ -1195,9 +1187,9 @@ function _renderStaffGrid() {
     });
     items.sort((a, b) => a.startIso.localeCompare(b.startIso));
 
-    let block = `<div class="rb-loc-block-header" style="background:#f5f5f3">
+    let block = `<div class="rb-loc-block-header">
       <div class="rb-avatar" style="width:22px;height:22px;font-size:9px">${_initials(name)}</div>
-      <span class="rb-loc-block-name" style="color:#1a1a18">${name}</span>
+      <span class="rb-loc-block-name">${name}</span>
       <span class="rb-loc-block-count">${shifts} shift${shifts > 1 ? 's' : ''} · ${hours.toFixed(1)}h</span>
     </div>
     <div class="rb-shift-strip">`;
@@ -1213,7 +1205,7 @@ function _renderStaffGrid() {
     });
 
     block += `</div>`;
-    html += `<div class="rb-loc-block" style="border:0.5px solid rgba(0,0,0,0.08)">${block}</div>`;
+    html += `<div class="rb-loc-block">${block}</div>`;
   });
 
   grid.innerHTML = html;
@@ -1368,18 +1360,18 @@ window.rbOnLocationSearchInput = function(val) {
 
   if (query.length < 3) {
     resultsEl.style.display = 'block';
-    resultsEl.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:#71716b">Type at least 3 letters to search…</div>`;
+    resultsEl.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:var(--text-3)">Type at least 3 letters to search…</div>`;
     return;
   }
 
   resultsEl.style.display = 'block';
-  resultsEl.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:#71716b">Searching locations…</div>`;
+  resultsEl.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:var(--text-3)">Searching locations…</div>`;
 
   _locSearchDebounceTimer = setTimeout(async () => {
     try {
       const items = await searchLocations(query);
       if (!items || items.length === 0) {
-        resultsEl.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:#71716b">No locations found matching "${_escapeHtml(query)}"</div>`;
+        resultsEl.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:var(--text-3)">No locations found matching "${_escapeHtml(query)}"</div>`;
         return;
       }
       resultsEl.innerHTML = items.map(loc => {
@@ -1387,13 +1379,13 @@ window.rbOnLocationSearchInput = function(val) {
         const sub = [loc.company, loc.address, loc.postcode].filter(Boolean).join(' · ');
         return `
           <div class="rb-loc-search-item" onclick="window.rbSelectShiftLocation('${loc.id}', '${_escapeJsStr(name)}')">
-            <div style="font-weight:600;font-size:13.5px;color:#1a1a18">${_escapeHtml(name)}</div>
-            ${sub ? `<div style="font-size:12px;color:#71716b;margin-top:2px">${_escapeHtml(sub)}</div>` : ''}
+            <div class="rb-loc-search-name">${_escapeHtml(name)}</div>
+            ${sub ? `<div class="rb-loc-search-sub">${_escapeHtml(sub)}</div>` : ''}
           </div>
         `;
       }).join('');
     } catch (e) {
-      resultsEl.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:#c0392b">Error searching locations</div>`;
+      resultsEl.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:var(--red)">Error searching locations</div>`;
     }
   }, 250);
 };
@@ -1468,12 +1460,12 @@ window.rbOpenAddShift = function(locId) {
     listEl.innerHTML = `
       <div style="padding:0 0 1rem">
         <div class="rb-field">
-          <label>Location <span style="color:#c0392b">*</span></label>
+          <label>Location <span style="color:var(--red)">*</span></label>
           <input type="hidden" id="rb-shift-loc" value="${preselected ? preselected.id : ''}">
           
-          <div id="rb-shift-loc-selected" style="${preselected ? 'display:flex;' : 'display:none;'}margin-bottom:8px;padding:8px 12px;background:#f5f5f0;border:1px solid #e0e0d8;border-radius:6px;align-items:center;justify-content:space-between">
-            <span style="font-weight:500;font-size:13.5px" id="rb-shift-loc-selected-name">${preselected ? _escapeHtml(preselected.name) : ''}</span>
-            <button type="button" onclick="window.rbClearShiftLocation()" style="background:none;border:none;color:#888;cursor:pointer;font-size:16px;line-height:1;padding:0 4px" title="Change location">&times;</button>
+          <div id="rb-shift-loc-selected" class="rb-loc-selected" style="${preselected ? 'display:flex' : 'display:none'}">
+            <span id="rb-shift-loc-selected-name">${preselected ? _escapeHtml(preselected.name) : ''}</span>
+            <button type="button" class="rb-loc-selected-clear" onclick="window.rbClearShiftLocation()" title="Change location">&times;</button>
           </div>
 
           <div id="rb-shift-loc-search-wrap" style="${preselected ? 'display:none;' : ''}position:relative">
@@ -1490,11 +1482,11 @@ window.rbOpenAddShift = function(locId) {
           <input type="datetime-local" id="rb-shift-end" min="${minEnd}" max="${maxEnd}">
         </div>
         <div class="rb-field">
-          <label>Description <span style="color:#c0392b">*</span></label>
+          <label>Description <span style="color:var(--red)">*</span></label>
           <textarea id="rb-shift-desc" class="rb-shift-desc-area" rows="5" maxlength="2000"
             placeholder="e.g. Late night door security 🌙 — check ID at entrance, radio check every hour..."></textarea>
         </div>
-        <div id="rb-shift-error" style="display:none;color:#c0392b;font-size:12px;margin-top:4px"></div>
+        <div id="rb-shift-error" style="display:none;color:var(--red);font-size:12px;margin-top:4px"></div>
       </div>`;
   }
 
@@ -1731,7 +1723,7 @@ function _renderAssigned() {
       return `
       <div class="rb-assigned-row">
         <div class="rb-avatar">${_initials(name)}</div>
-        <span style="flex:1;font-size:13px;color:#1a1a18">${name}</span>
+        <span class="rb-assigned-name">${name}</span>
         <button class="rb-btn rb-btn-ghost rb-btn-sm" onclick="window.rbRemoveStaff(${id})">Remove</button>
       </div>`;
     }).join('')}`;

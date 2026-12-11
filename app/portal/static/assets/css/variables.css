@@ -1,23 +1,40 @@
 :root {
-  --g: var(--accent);
+  color-scheme: light;
+
+  /* Brand teal */
+  --g: #038992;
   --g2: #026d75;
-  --g3: rgba(3, 137, 146, .16);
-  --g4: rgba(3, 137, 146, .34);
-  --g5: rgba(3, 137, 146, .09);
-  --g-mid: var(--accent-bright);
-  --amber: #f5b942;
-  --amber-bg: rgba(245, 185, 66, .16);
-  --red: #f06b6b;
-  --red-bg: rgba(240, 107, 107, .16);
-  --blue: #70a9ee;
-  --blue-bg: rgba(112, 169, 238, .16);
-  --gray-bg: rgba(255, 255, 255, .09);
-  --gray-txt: var(--titanium);
-  --border: rgba(255, 255, 255, .13);
-  --bg-page: var(--bg-deep);
-  --text: var(--white);
-  --text-2: var(--titanium);
-  --text-3: var(--muted);
-  --radius: var(--radius-row);
-  --radius-lg: var(--radius-card);
+  --g3: #e6f4f5;
+  --g4: #b5dfe2;
+  --g5: #f2f9fa;
+  --g-mid: #05a8b3;
+
+  /* Surfaces & neutrals */
+  --bg-page: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f9fafb;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+
+  /* Text */
+  --text: #111827;
+  --text-2: #4b5563;
+  --text-3: #6b7280;
+
+  /* Semantic status */
+  --amber: #b45309;
+  --amber-bg: #fef3c7;
+  --red: #dc2626;
+  --red-bg: #fee2e2;
+  --blue: #1d4ed8;
+  --blue-bg: #dbeafe;
+  --gray-bg: #f3f4f6;
+  --gray-txt: #4b5563;
+
+  /* Radii & elevation */
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+  --shadow-md: 0 8px 24px rgba(17, 24, 39, 0.08);
 }

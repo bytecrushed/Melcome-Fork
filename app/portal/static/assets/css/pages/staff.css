@@ -1,19 +1,24 @@
-/* ── Staff card grid ─────────────────────── */
 .staff-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-  gap: 14px; margin-bottom: 4px;
+  gap: 14px;
+  margin-bottom: 4px;
 }
+
 .staff-card {
-  background: #fff; border: 1px solid var(--border);
-  border-radius: var(--radius-lg); padding: 20px 16px;
-  cursor: pointer; transition: all .18s;
-  display: flex; flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
+
 .staff-card:hover {
-  border-color: var(--g-mid);
-  box-shadow: 0 4px 16px rgba(26,107,46,.1);
-  transform: translateY(-2px);
+  border-color: var(--g4);
+  box-shadow: var(--shadow-md);
 }

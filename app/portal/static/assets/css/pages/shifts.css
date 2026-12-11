@@ -1,72 +1,39 @@
-/* ── Horizontal table scroll controls ─────────────────────────── */
 .tab-scroll-arrow {
   flex-shrink: 0;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
-  border: 1.5px solid var(--border);
-  background: #fff;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--text-2);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background .15s, border-color .15s, color .15s;
-}
-.tab-scroll-arrow:hover {
-  background: var(--g3);
-  border-color: var(--g);
-  color: var(--g);
-}
-.tab-scroll-arrow:active {
-  background: var(--g);
-  color: #fff;
 }
 
-/* ── Date selector layout ────────────────────────────────────── */
-.date-selector-wrap {
-  margin-bottom: 16px;
-  width: 100%;
-}
+.tab-scroll-arrow:hover { background: var(--g5); border-color: var(--g4); color: var(--g); }
+.tab-scroll-arrow:active { background: var(--g); color: #fff; }
+
+.date-selector-wrap { margin-bottom: 16px; width: 100%; }
 
 .shift-date-picker-row {
   display: flex;
-  align-items: flex-end;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 10px 16px;
-  margin-bottom: 10px;
-}
-
-.shift-date-picker-row label {
-  display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-3);
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
-/* ── Infinite-scroll loader ───────────────────────────────────── */
-.shifts-load-more-spinner {
-  display: none;
-  padding: 18px;
-  text-align: center;
-  color: var(--text-3);
-  font-size: 13px;
-}
+.shift-date-picker-row label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--text-3); }
+.shift-date-picker-row select { width: auto; min-width: 170px; padding: 6px 30px 6px 10px; font-size: 13px; }
+.shift-date-picker-row select[id$="-day"] { min-width: 84px; }
 
-.shifts-spinner-icon {
-  animation: shifts-spin 0.8s linear infinite;
-  will-change: transform;
-  vertical-align: -3px;
-  margin-right: 6px;
-}
-
-@keyframes shifts-spin {
-  to { transform: rotate(360deg); }
-}
-
-.shifts-scroll-sentinel {
-  height: 1px;
-}
+.shifts-load-more-spinner { display: none; padding: 18px; text-align: center; color: var(--text-3); font-size: 13px; }
+.shifts-spinner-icon { animation: spin 0.8s linear infinite; vertical-align: -3px; margin-right: 6px; }
+.shifts-scroll-sentinel { height: 1px; }

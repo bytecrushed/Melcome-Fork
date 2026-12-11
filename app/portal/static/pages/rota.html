@@ -3,7 +3,7 @@
      ══════════════════════════════════════════════ -->
 
 <!-- ── BUILDER VIEW ───────────────────────────── -->
-<div id="rota-builder-view" style="display:flex; position:absolute; inset:0; flex-direction:column; overflow:hidden; font-size:14px;">
+<div id="rota-builder-view">
 
   <!-- Builder header -->
   <header class="rb-app-header">
@@ -43,7 +43,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         Export
       </button>
-      <button class="rb-btn rb-btn-ghost" onclick="window.rbDeleteOpenRota()" id="rb-header-delete-btn" style="display:none;color:#c0392b" title="Permanently delete this draft rota">
+      <button class="rb-btn rb-btn-ghost rb-btn-danger" onclick="window.rbDeleteOpenRota()" id="rb-header-delete-btn" style="display:none" title="Permanently delete this draft rota">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
         Delete
       </button>
@@ -210,13 +210,13 @@
                 <input type="datetime-local" id="sd-end">
               </div>
             </div>
-            <div id="sd-time-view" style="display:none;font-size:15px;font-weight:600;color:#1a1a18"></div>
+            <div id="sd-time-view" class="sd-readonly-time" style="display:none"></div>
           </div>
 
           <div class="form-group" style="margin-top:14px">
             <label for="sd-desc">Description</label>
             <textarea id="sd-desc" class="rb-shift-desc-area" rows="5" maxlength="2000"></textarea>
-            <div id="sd-desc-view" style="display:none;font-size:13px;line-height:1.5;color:#1a1a18;white-space:pre-wrap"></div>
+            <div id="sd-desc-view" class="sd-readonly-desc" style="display:none"></div>
           </div>
 
           <div id="sd-error" class="form-error" style="display:none;color:var(--red);font-size:13px;margin-top:8px"></div>
@@ -227,9 +227,7 @@
           <div id="sd-assigned-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
 
           <div id="sd-staff-manage">
-            <div style="position:relative;margin-bottom:8px">
-              <input type="text" id="sd-staff-search" placeholder="Search staff to add…" autocomplete="off" oninput="window.rbDetailFilterStaff()" style="width:100%;padding:7px 10px;font-size:13px;border:0.5px solid rgba(0,0,0,0.14);border-radius:8px">
-            </div>
+            <input type="text" id="sd-staff-search" placeholder="Search staff to add…" autocomplete="off" oninput="window.rbDetailFilterStaff()">
             <div id="sd-staff-list" class="sd-staff-list"></div>
             <button class="btn btn-primary btn-sm" id="sd-assign-btn" onclick="window.rbDetailSubmitAssign()" disabled style="margin-top:10px;width:100%">Assign selected</button>
           </div>

@@ -1,147 +1,96 @@
-/* ── Login screen overlay ─────────────────────────────────────── */
-/* display is controlled entirely by JS (showLogin sets flex, hide sets none) */
+/* ── LOGIN SCREEN ──────────────────────────────────────────────── */
+
 #login-screen {
-  position: fixed; inset: 0; z-index: 1000;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
   background: var(--bg-page);
-  align-items: center; justify-content: center;
-  transition: opacity .4s ease;
+  align-items: center;
+  justify-content: center;
   padding: 24px;
   overflow-y: auto;
-}
-#login-screen.fade-out {
-  opacity: 0;
-  pointer-events: none;
+  transition: opacity 0.25s ease;
 }
 
-/* ── Login card ───────────────────────────────────────────────── */
+#login-screen.fade-out { opacity: 0; pointer-events: none; }
+
 .login-card {
-  background: #fff;
-  border-radius: 20px;
-  border: 1px solid var(--border);
-  box-shadow: 0 4px 6px rgba(0,0,0,.04), 0 12px 40px rgba(0,0,0,.10);
   width: 100%;
-  max-width: 480px;
-  animation: scaleIn .35s cubic-bezier(.34,1.56,.64,1);
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  animation: scaleIn 0.22s ease;
 }
 
-/* ── Card brand header ────────────────────────────────────────── */
 .login-brand {
-  background: var(--g);
-  border-radius: 20px 20px 0 0;
-  padding: 32px 40px 28px;
+  padding: 28px 32px 20px;
+  border-bottom: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-}
-.login-brand-logo {
-  width: 80px; height: 80px;
-  object-fit: contain;
-  margin-bottom: 10px;
-  filter: brightness(0) invert(1);
-}
-.login-brand-text  { text-align: center; }
-.login-brand-name  { font-size: 26px; font-weight: 700; color: #fff; letter-spacing: .1px; }
-.login-brand-sub   { font-size: 15px; color: rgba(255,255,255,.6); margin-top: 2px; letter-spacing: .2px; }
-
-/* ── Card body ────────────────────────────────────────────────── */
-.login-body {
-  padding: 32px 40px 40px;
-}
-.login-title {
-  font-size: 22px; font-weight: 700;
-  color: var(--text); margin-bottom: 6px;
-}
-.login-sub {
-  font-size: 15.5px; color: var(--text-3);
-  margin-bottom: 28px; line-height: 1.5;
+  text-align: center;
 }
 
-/* ── Form fields ──────────────────────────────────────────────── */
-.login-field { margin-bottom: 18px; }
+.login-brand-logo { width: 48px; height: 48px; object-fit: contain; margin-bottom: 4px; }
+.login-brand-name { font-size: 18px; font-weight: 800; color: var(--text); letter-spacing: 0.02em; text-transform: uppercase; }
+.login-brand-sub { font-size: 13px; color: var(--text-3); }
+
+.login-body { padding: 24px 32px 32px; }
+.login-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.login-sub { font-size: 13.5px; color: var(--text-3); margin-bottom: 22px; }
+
+.login-field { margin-bottom: 16px; }
+.login-field label { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
 .login-pass-wrap { position: relative; }
-.login-pass-wrap input { padding-right: 44px; }
-.login-pass-toggle {
-  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-  background: none; border: none; cursor: pointer;
-  color: var(--text-3); padding: 4px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 6px; transition: color .15s;
-}
-.login-pass-toggle:hover { color: var(--g); }
-.login-field label {
-  display: block;
-  font-size: 16px; font-weight: 600;
-  color: var(--text-2); margin-bottom: 8px;
-}
-.login-field input {
-  width: 100%;
-  padding: 14px 17px;
-  border: 1.5px solid #ccdcd0;
-  border-radius: var(--radius);
-  font-size: 17px; font-family: var(--font-sans);
-  background: #f9fcf9; color: var(--text);
-  outline: none;
-  transition: border-color .2s, box-shadow .2s, background .2s;
-}
-.login-field input:focus {
-  border-color: var(--g); background: #fff;
-  box-shadow: 0 0 0 3px rgba(3,137,146,.16);
-}
-.login-field input::placeholder { color: #b8c8bc; }
+.login-pass-wrap input { padding-right: 40px; }
 
-/* ── Error message ────────────────────────────────────────────── */
+.login-pass-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  padding: 4px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.login-pass-toggle:hover { color: var(--g); }
+
 .login-error {
   display: none;
-  font-size: 13px; color: #b71c1c;
-  background: var(--red-bg);
-  border: 1px solid #ffcdd2;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  border: 1px solid #fecaca;
   border-radius: var(--radius);
-  padding: 10px 14px;
-  margin-bottom: 18px;
-  animation: fadeInUp .2s ease;
+  background: var(--red-bg);
+  color: var(--red);
+  font-size: 13px;
 }
+
 .login-error.visible { display: flex; align-items: center; gap: 8px; }
 
-/* ── Submit button ────────────────────────────────────────────── */
 .login-btn {
-  width: 100%; padding: 15px;
-  background: var(--g); color: #fff;
-  border: none; border-radius: var(--radius);
-  font-size: 17px; font-weight: 600;
-  font-family: var(--font-sans);
-  cursor: pointer; letter-spacing: .1px;
-  transition: background .18s, transform .12s, box-shadow .18s;
-  box-shadow: 0 2px 8px rgba(3,137,146,.25);
+  width: 100%;
+  padding: 11px 16px;
   margin-top: 6px;
-  position: relative; overflow: hidden;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--g);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
 }
-.login-btn:hover  { background: var(--g2); box-shadow: 0 4px 14px rgba(3,137,146,.32); }
-.login-btn:active { transform: scale(.98); }
 
-/* ── Portal fade-in ───────────────────────────────────────────── */
-.portal {
-  opacity: 0;
-  transition: opacity .4s ease;
-}
+.login-btn:hover { background: var(--g2); }
+
+.portal { opacity: 0; transition: opacity 0.25s ease; }
 .portal.visible { opacity: 1; }
-
-/* ── Logout buttons ───────────────────────────────────────────── */
-.logout-btn {
-  background: transparent; border: none;
-  cursor: pointer; color: rgba(255,255,255,.45);
-  display: flex; align-items: center; justify-content: center;
-  padding: 10px; border-radius: 10px;
-  transition: background .15s, color .15s;
-  flex-shrink: 0;
-}
-.logout-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
-
-.topbar-logout {
-  background: transparent; border: none;
-  cursor: pointer; color: var(--text-3);
-  display: flex; align-items: center; justify-content: center;
-  padding: 10px; border-radius: 10px;
-  transition: background .15s, color .15s;
-}
-.topbar-logout:hover { background: var(--red-bg); color: var(--red); }

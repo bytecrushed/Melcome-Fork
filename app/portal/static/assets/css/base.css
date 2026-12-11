@@ -6,16 +6,24 @@ html, body {
 }
 
 body {
-  font-family: var(--font-sans);
-  background: var(--bg-deep);
-  color: var(--white);
-  font-size: 17px;
-  line-height: 1.6;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  background: var(--bg-page);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+button, input, select, textarea { font: inherit; }
+
+::selection { background: var(--g); color: #fff; }
+:focus-visible { outline: 2px solid var(--g); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
 }

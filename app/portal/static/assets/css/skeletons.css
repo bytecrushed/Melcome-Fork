@@ -1,109 +1,49 @@
-/* ═══════════════════════════════════════════
-   SHIMMER KEYFRAME
-═══════════════════════════════════════════ */
 @keyframes sk-shimmer {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
 
-/* ═══════════════════════════════════════════
-   BASE SKELETON ELEMENT
-═══════════════════════════════════════════ */
 .sk {
-  background: linear-gradient(90deg, #e8ede9 25%, #f4f7f4 50%, #e8ede9 75%);
-  background-size: 200% 100%;
-  animation: sk-shimmer 1.6s infinite linear;
-  border-radius: 6px;
   display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eceef1 25%, #f5f6f8 50%, #eceef1 75%);
+  background-size: 200% 100%;
+  animation: sk-shimmer 1.5s infinite linear;
 }
 
-/* ── Skeleton size variants ──────────────── */
-.sk-text-sm  { height: 11px; }
-.sk-text     { height: 13px; }
-.sk-text-lg  { height: 18px; }
-.sk-title    { height: 20px; border-radius: 8px; }
+.sk-text-sm { height: 11px; }
+.sk-text { height: 13px; }
+.sk-text-lg { height: 18px; }
+.sk-title { height: 20px; border-radius: 6px; }
 .sk-subtitle { height: 13px; border-radius: 5px; margin-top: 6px; }
-.sk-avatar   { border-radius: 50% !important; }
-.sk-avatar-sm  { width: 34px; height: 34px; }
-.sk-avatar-md  { width: 42px; height: 42px; }
-.sk-avatar-lg  { width: 64px; height: 64px; }
-.sk-btn      { height: 34px; border-radius: var(--radius); }
-.sk-pill     { height: 22px; width: 64px; border-radius: 20px; }
-.sk-icon     { width: 48px; height: 48px; border-radius: 13px; }
-.sk-bar      { height: 8px; border-radius: 6px; }
+.sk-avatar { border-radius: 50% !important; }
+.sk-avatar-sm { width: 34px; height: 34px; }
+.sk-avatar-md { width: 42px; height: 42px; }
+.sk-avatar-lg { width: 64px; height: 64px; }
+.sk-btn { height: 34px; border-radius: var(--radius); }
+.sk-pill { height: 22px; width: 64px; border-radius: var(--radius-pill); }
+.sk-icon { width: 44px; height: 44px; border-radius: 10px; }
+.sk-bar { height: 8px; border-radius: 6px; }
 
-/* ═══════════════════════════════════════════
-   SKELETON CARD SHELL
-═══════════════════════════════════════════ */
-.sk-card {
-  background: #fff;
+.sk-card,
+.sk-stat-card,
+.sk-staff-card,
+.sk-loc-card {
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 22px 24px;
-  margin-bottom: 18px;
-  box-shadow: 0 1px 4px rgba(0,0,0,.04);
-}
-.sk-card-header {
-  display: flex; justify-content: space-between;
-  align-items: flex-start; margin-bottom: 22px;
 }
 
-/* ═══════════════════════════════════════════
-   SKELETON STAT CARD
-═══════════════════════════════════════════ */
-.sk-stat-card {
-  background: #fff; border: 1px solid var(--border);
-  border-radius: var(--radius-lg); padding: 20px 22px;
-  display: flex; align-items: flex-start; gap: 16px;
-  box-shadow: 0 1px 4px rgba(0,0,0,.04);
-}
+.sk-card { padding: 22px 24px; margin-bottom: 18px; }
+.sk-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+.sk-stat-card { padding: 18px 20px; display: flex; align-items: flex-start; gap: 14px; }
+.sk-staff-card { padding: 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.sk-loc-card { padding: 16px 18px; display: flex; gap: 14px; }
 
-/* ═══════════════════════════════════════════
-   SKELETON TABLE ROWS
-═══════════════════════════════════════════ */
-.sk-table-row {
-  display: flex; align-items: center;
-  gap: 14px; padding: 14px 0;
-  border-bottom: 1px solid #f0f4f1;
-}
+.sk-table-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border); }
 .sk-table-row:last-child { border-bottom: none; }
 
-/* ═══════════════════════════════════════════
-   SKELETON STAFF CARD
-═══════════════════════════════════════════ */
-.sk-staff-card {
-  background: #fff; border: 1px solid var(--border);
-  border-radius: var(--radius-lg); padding: 20px 16px;
-  display: flex; flex-direction: column;
-  align-items: center; gap: 10px;
-  box-shadow: 0 1px 3px rgba(0,0,0,.04);
-}
+.sk-tab-bar { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 18px; }
 
-/* ═══════════════════════════════════════════
-   SKELETON TAB BAR
-═══════════════════════════════════════════ */
-.sk-tab-bar {
-  display: flex; gap: 4px;
-  border-bottom: 2px solid #e0e8e2;
-  padding-bottom: 14px; margin-bottom: 22px;
-}
-
-/* ═══════════════════════════════════════════
-   SKELETON NOTIFICATION ITEM
-═══════════════════════════════════════════ */
-.sk-notif-item {
-  display: flex; gap: 16px; padding: 18px 20px;
-  border: 0; border-radius: var(--radius-row);
-  align-items: flex-start;
-}
-.sk-notif-item + .sk-notif-item { margin-top: 12px; }
-
-/* ═══════════════════════════════════════════
-   SKELETON LOCATION CARD
-═══════════════════════════════════════════ */
-.sk-loc-card {
-  background: #fff; border: 1px solid var(--border);
-  border-radius: var(--radius-lg); padding: 18px 20px;
-  display: flex; gap: 14px;
-  box-shadow: 0 1px 3px rgba(0,0,0,.04);
-}
+.sk-notif-item { display: flex; gap: 14px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); align-items: flex-start; }
+.sk-notif-item + .sk-notif-item { margin-top: 10px; }

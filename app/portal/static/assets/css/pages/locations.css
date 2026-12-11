@@ -1,17 +1,29 @@
 .loc-card {
-  background: #fff; border: 1px solid var(--border);
-  border-radius: var(--radius-lg); padding: 18px 20px;
-  display: flex; align-items: flex-start; gap: 14px;
-  box-shadow: 0 1px 3px rgba(0,0,0,.04);
-  transition: box-shadow .15s;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.loc-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+
+.loc-card:hover { border-color: var(--g4); box-shadow: var(--shadow-md); }
+
 .loc-icon {
-  width: 44px; height: 44px; border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   background: var(--g3);
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
-.loc-name    { font-size: 14.5px; font-weight: 600; color: var(--text); }
-.loc-addr    { font-size: 13px; color: var(--text-2); margin-top: 3px; }
-.loc-meta    { font-size: 12px; color: var(--text-3); margin-top: 6px; line-height: 1.5; }
+
+.loc-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.loc-addr { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+.loc-meta { font-size: 12px; color: var(--text-3); margin-top: 6px; line-height: 1.5; }
 .loc-actions { display: flex; gap: 7px; margin-top: 12px; }
