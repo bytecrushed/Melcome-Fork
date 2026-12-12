@@ -195,7 +195,8 @@ async function fetchAndRenderShifts(dateStr) {
 
   try {
     const data    = await fetchShiftsByDate(dateStr, 1, PAGE_SIZE);
-    const results = Array.isArray(data) ? data : (data?.results ?? data?.items ?? []);
+    const rawResults = Array.isArray(data) ? data : (data?.results ?? data?.items ?? []);
+    const results = rawResults.filter(s => !/^cancell?ed$/i.test(String(s?.status || '').trim()));
     _hasNextPage  = !!(data?.next);
     _totalShifts  = data?.total ?? results.length;
     _allResults   = results;

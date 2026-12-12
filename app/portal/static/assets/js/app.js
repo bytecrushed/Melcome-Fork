@@ -64,6 +64,12 @@ window.closeModal              = closeModal;
 window.exportAllStaff          = exportAllStaff;
 window.filterAttendanceStatus  = filterAttendanceStatus;
 window.showToast               = showToast;
+window.openStaffAccount        = async function (userId) {
+  if (!userId) return;
+  closeModal('modal-shift-detail');
+  await navigate('staff');
+  await openStaffDetail(Number(userId));
+};
 
 /* Wrap openModal so the create-shift modal auto-loads locations */
 window.openModal = function (id) {

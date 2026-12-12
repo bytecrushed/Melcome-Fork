@@ -1,4 +1,3 @@
-import { API } from '../assets/js/config.js';
 import { apiFetch, getAccessToken, setForceLogoutHandler } from '../assets/js/api/client.js';
 import { getSession, logout } from '../assets/js/auth.js';
 import { renderProfileForm, wireProfileForm, EDITABLE_STATUSES } from './profile-form.js';
@@ -41,18 +40,41 @@ async function api(path, opts) {
   return body;
 }
 
+const PILL_CLASS = {
+  accepted: 'pill-green',
+  completed: 'pill-green',
+  confirmed: 'pill-green',
+  pending: 'pill-amber',
+  reviewing: 'pill-amber',
+  ongoing: 'pill-blue',
+  declined: 'pill-red',
+  rejected: 'pill-red',
+  cancelled: 'pill-red',
+  missed: 'pill-red',
+  incomplete: 'pill-red',
+};
+
 function pill(status) {
-  const s = status || 'pending';
-  return `<span class="s-pill ${esc(s)}">${esc(s)}</span>`;
+  const s = String(status || 'pending').toLowerCase();
+  const cls = PILL_CLASS[s] || 'pill-gray';
+  return `<span class="pill ${cls}">${esc(s)}</span>`;
 }
 
 function shiftCard(s, href) {
   const start = parseDt(s.start), end = parseDt(s.end);
   const status = s.attendance_status === 'ongoing' ? 'ongoing' : (s.status || 'pending');
-  return `<a class="s-card" href="${href}">
-    <div class="s-row"><div class="s-title">${esc(s.place_name || s.postcode)}</div>${pill(status)}</div>
-    <div class="s-meta">${fmtDay(start)} · ${fmtTime(start)}–${fmtTime(end)}</div>
-    <div class="s-meta">${esc([s.company, s.postcode].filter(Boolean).join(' · '))}</div>
+  return `<a class="record-tile" href="${href}" style="text-decoration:none;color:inherit">
+    <div class="record-tile-head">
+      <div class="record-tile-identity">
+        <div class="record-tile-title">${esc(s.place_name || s.postcode)}</div>
+        <div class="record-tile-sub">${fmtDay(start)} · ${fmtTime(start)}–${fmtTime(end)}</div>
+      </div>
+      ${pill(status)}
+    </div>
+    <div class="record-tile-meta">
+      <div class="record-tile-row"><span class="record-tile-label">Company</span><span class="record-tile-val">${esc(s.company || '—')}</span></div>
+      <div class="record-tile-row"><span class="record-tile-label">Postcode</span><span class="record-tile-val">${esc(s.postcode || '—')}</span></div>
+    </div>
   </a>`;
 }
 
@@ -85,10 +107,15 @@ async function pageHome() {
     ? `<div class="s-note">Your profile status is <b>${esc(ps)}</b>.${EDITABLE_STATUSES.has(ps)
       ? ` <a href="#complete-profile">${ps === 'incomplete' ? 'Fix the rejected items' : 'Complete your profile'} ›</a>`
       : ' It is being reviewed by your administrator.'}</div>` : '';
-  const list = (a, empty) => a.length ? a.map((s) => shiftCard(s, `#shift/${s.id}`)).join('') : `<div class="s-empty">${empty}</div>`;
-  return `<h2 class="s-h">Hello${first ? ', ' + esc(first) : ''}</h2>${notice}
-    <h3 class="s-sub">Today</h3>${list(live(todays), 'No shifts today')}
-    <h3 class="s-sub">Tomorrow</h3>${list(live(tomorrows), 'No shifts tomorrow')}`;
+  const list = (a, empty) => a.length
+    ? `<div class="tile-grid">${a.map((s) => shiftCard(s, `#shift/${s.id}`)).join('')}</div>`
+    : `<div class="card"><div class="tile-empty" style="padding:18px">${empty}</div></div>`;
+  return `<div class="s-wrap">
+    <div class="s-page-head"><h2>Hello${first ? ', ' + esc(first) : ''}</h2></div>
+    ${notice}
+    <div class="s-section-label">Today</div>${list(live(todays), 'No shifts scheduled today')}
+    <div class="s-section-label">Tomorrow</div>${list(live(tomorrows), 'No shifts scheduled tomorrow')}
+  </div>`;
 }
 
 let weekStart = mondayOf(ukDate());
@@ -103,10 +130,22 @@ async function pageSchedule() {
     const d = addDays(weekStart, i);
     const label = new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short' });
     days += `<div class="s-day ${d === today ? 'today' : ''}">${label}</div>` +
-      (byDay[d] ? byDay[d].map((s) => shiftCard(s, `#shift/${s.id}`)).join('') : '<div class="s-meta">No shifts</div>');
+      (byDay[d]
+        ? `<div class="tile-grid">${byDay[d].map((s) => shiftCard(s, `#shift/${s.id}`)).join('')}</div>`
+        : '<div class="card" style="padding:12px 16px;color:var(--text-3);font-size:13px">No shifts</div>');
   }
   const range = `${new Date(weekStart + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' })} – ${new Date(end + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' })}`;
-  return `<div class="s-week"><button type="button" data-week="-1" aria-label="Previous week">‹</button><b>${range}</b><button type="button" data-week="1" aria-label="Next week">›</button></div>${days}`;
+  return `<div class="s-wrap">
+    <div class="s-page-head">
+      <h2>Schedule</h2>
+      <div class="s-week">
+        <button type="button" class="btn btn-sm" data-week="-1" aria-label="Previous week">‹</button>
+        <b>${range}</b>
+        <button type="button" class="btn btn-sm" data-week="1" aria-label="Next week">›</button>
+      </div>
+    </div>
+    ${days}
+  </div>`;
 }
 
 async function pageShift(id) {
@@ -120,30 +159,38 @@ async function pageShift(id) {
     actions = '<div class="s-note">This shift has been cancelled.</div>';
   } else if (response === 'pending' || response === 'declined') {
     actions = `<div class="s-btns">
-      <button class="s-btn" data-respond="accepted">Accept</button>
-      ${response === 'pending' ? '<button class="s-btn danger" data-respond="declined">Decline</button>' : ''}</div>`;
+      <button class="btn btn-primary" data-respond="accepted">Accept shift</button>
+      ${response === 'pending' ? '<button class="btn btn-danger" data-respond="declined">Decline shift</button>' : ''}</div>`;
   } else if (!att) {
-    actions = `${d.face_validation ? `<label class="s-field">Selfie (required for this shift)<input type="file" id="s-face" accept="image/*" capture="user"></label>` : ''}
-      <button class="s-btn" data-clock="in">Clock in</button>`;
+    actions = `${d.face_validation ? `<div class="form-group" style="margin-top:12px"><label for="s-face">Selfie (required for this shift)</label><input type="file" id="s-face" accept="image/*" capture="user"></div>` : ''}
+      <div class="s-btns"><button class="btn btn-primary" data-clock="in">Clock in</button></div>`;
   } else if (att.status === 'ongoing') {
-    actions = '<button class="s-btn" data-clock="out">Clock out</button>';
+    actions = '<div class="s-btns"><button class="btn btn-primary" data-clock="out">Clock out</button></div>';
   }
   const people = (d.assigned_users || []).filter((u) => u.user_id !== session.user_id)
-    .map((u) => `<div class="s-kv"><span>${esc(u.full_name)}</span><span>${u.phone ? `<a href="tel:${esc(u.phone)}">${esc(u.phone)}</a>` : ''}</span></div>`).join('');
+    .map((u) => `<div class="s-kv"><span>${esc(u.full_name)}</span><span>${u.phone ? `<a href="tel:${esc(u.phone)}" style="color:var(--g)">${esc(u.phone)}</a>` : '—'}</span></div>`).join('');
   const maps = d.latitude && d.longitude
-    ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}" target="_blank" rel="noopener">Open in Maps</a>` : '';
-  return `<p><a href="#schedule">‹ Back</a></p>
-    <div class="s-card"><div class="s-row"><h2 class="s-h" style="margin:0">${esc(d.place_name)}</h2>${pill(att?.status === 'ongoing' ? 'ongoing' : response)}</div>
-      <div class="s-kv"><span>Date</span><span>${fmtDay(start)}</span></div>
-      <div class="s-kv"><span>Time</span><span>${fmtTime(start)} – ${fmtTime(end)}</span></div>
+    ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.latitude + ',' + d.longitude)}" target="_blank" rel="noopener" style="color:var(--g);font-weight:600">Open in Maps</a>` : '';
+  return `<div class="s-wrap">
+    <a class="s-back" href="#schedule">‹ Back to schedule</a>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">${esc(d.place_name)}</div>
+          <div class="card-sub">${fmtDay(start)} · ${fmtTime(start)} – ${fmtTime(end)}</div>
+        </div>
+        ${pill(att?.status === 'ongoing' ? 'ongoing' : response)}
+      </div>
       <div class="s-kv"><span>Company</span><span>${esc(d.company || '—')}</span></div>
-      <div class="s-kv"><span>Address</span><span>${esc([d.address, d.postcode].filter(Boolean).join(', '))}<br>${maps}</span></div>
+      <div class="s-kv"><span>Address</span><span>${esc([d.address, d.postcode].filter(Boolean).join(', '))}${maps ? `<br>${maps}` : ''}</span></div>
       ${d.description ? `<div class="s-kv"><span>Notes</span><span>${esc(d.description)}</span></div>` : ''}
       ${att ? `<div class="s-kv"><span>Clocked in</span><span>${fmtTime(ci)}</span></div>
       <div class="s-kv"><span>Clocked out</span><span>${fmtTime(co)}</span></div>
       <div class="s-kv"><span>Hours</span><span>${hours(ci, co)}</span></div>` : ''}
-    </div>${actions}
-    ${people ? `<h3 class="s-sub">Working with</h3><div class="s-card">${people}</div>` : ''}`;
+      ${actions}
+    </div>
+    ${people ? `<div class="s-section-label">Working with</div><div class="card">${people}</div>` : ''}
+  </div>`;
 }
 
 function wireShift(id, d_refresh) {
@@ -189,11 +236,26 @@ async function pageAttendance() {
     api(`/attendance/staff/${session.user_id}?year=${y}&month=${m}`).catch(() => null),
     api(`/shifts/my_shifts_range?start=${attMonth}-01&end=${attMonth}-${String(last).padStart(2, '0')}`),
   ]);
-  const hist = rows.filter((r) => r.status !== 'cancelled').map((r) => {
+  const tiles = rows.filter((r) => r.status !== 'cancelled').map((r) => {
     const ci = parseDt(r.clock_in_time), co = parseDt(r.clock_out_time), st = parseDt(r.start);
-    return `<a class="s-card" href="#shift/${r.id}"><div class="s-row"><div class="s-title">${esc(r.place_name)}</div>${pill(r.attendance_status || (st < new Date() ? 'missed' : r.status))}</div>
-      <div class="s-meta">${fmtDay(st)} · in ${fmtTime(ci)} · out ${fmtTime(co)} · ${hours(ci, co)}</div></a>`;
-  }).join('') || '<div class="s-empty">No shifts this month</div>';
+    return `<a class="record-tile" href="#shift/${r.id}" style="text-decoration:none;color:inherit">
+      <div class="record-tile-head">
+        <div class="record-tile-identity">
+          <div class="record-tile-title">${esc(r.place_name)}</div>
+          <div class="record-tile-sub">${fmtDay(st)}</div>
+        </div>
+        ${pill(r.attendance_status || (st < new Date() ? 'missed' : r.status))}
+      </div>
+      <div class="record-tile-meta">
+        <div class="record-tile-row"><span class="record-tile-label">Clock in</span><span class="record-tile-val">${fmtTime(ci)}</span></div>
+        <div class="record-tile-row"><span class="record-tile-label">Clock out</span><span class="record-tile-val">${fmtTime(co)}</span></div>
+        <div class="record-tile-row"><span class="record-tile-label">Hours</span><span class="record-tile-val">${hours(ci, co)}</span></div>
+      </div>
+    </a>`;
+  }).join('');
+  const hist = tiles
+    ? `<div class="tile-grid">${tiles}</div>`
+    : '<div class="card"><div class="tile-empty" style="padding:20px">No shifts this month</div></div>';
   const pct = (v) => (v == null ? '—' : Math.round(Number(v)) + '%');
   const statHtml = stats ? `<div class="s-stats">
     <div class="s-stat"><b>${pct(stats.attendance_rate)}</b><small>Attendance rate</small></div>
@@ -201,44 +263,67 @@ async function pageAttendance() {
     <div class="s-stat"><b>${esc(stats.late_count)}</b><small>Late</small></div>
     <div class="s-stat"><b>${esc(stats.absence_count)}</b><small>Absences</small></div></div>` : '';
   const opts = Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); const v = d.toISOString().slice(0, 7); return `<option value="${v}" ${v === attMonth ? 'selected' : ''}>${d.toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' })}</option>`; }).join('');
-  return `<div class="s-row"><h2 class="s-h">Attendance</h2><select class="s-select" id="s-month">${opts}</select></div>${statHtml}${hist}`;
+  return `<div class="s-wrap">
+    <div class="s-page-head"><h2>Attendance</h2><select id="s-month" style="width:auto;min-width:170px">${opts}</select></div>
+    ${statHtml}${hist}
+  </div>`;
 }
 
 async function pageNotifications() {
   const data = await api('/notifications/my_notifications?page=1&limit=50');
   setBadge(data.unread_count);
-  const items = (data.notifications || []).map((n) => `<div class="s-card ${n.is_read ? '' : 's-unread'}" data-nid="${n.id}" data-read="${n.is_read}">
-    <div class="s-title">${esc(n.title)}</div><div>${esc(n.body)}</div><div class="s-meta">${esc(n.created_at_human)}</div></div>`).join('') || '<div class="s-empty">No notifications</div>';
-  return `<div class="s-row"><h2 class="s-h">Notifications</h2>${data.unread_count ? '<button class="s-btn secondary" style="width:auto;padding:8px 12px;margin:0" id="s-readall">Mark all read</button>' : ''}</div>${items}`;
+  const items = (data.notifications || []).map((n) => `<div class="card ${n.is_read ? '' : 's-unread'}" data-nid="${n.id}" data-read="${n.is_read}" style="padding:14px 18px;margin-bottom:10px;cursor:pointer">
+    <div class="record-tile-title">${esc(n.title)}</div>
+    <div style="margin:4px 0;font-size:13.5px;color:var(--text-2)">${esc(n.body)}</div>
+    <div style="font-size:12px;color:var(--text-3)">${esc(n.created_at_human)}</div>
+  </div>`).join('') || '<div class="card"><div class="tile-empty" style="padding:24px">No notifications</div></div>';
+  return `<div class="s-wrap">
+    <div class="s-page-head">
+      <h2>Notifications</h2>
+      ${data.unread_count ? '<button class="btn btn-sm" id="s-readall">Mark all read</button>' : ''}
+    </div>
+    ${items}
+  </div>`;
 }
 
 async function pageCompleteProfile() {
-  return renderProfileForm(await api(`/users/fetch_user/${session.user_id}`));
+  return `<div class="s-wrap">${renderProfileForm(await api(`/users/fetch_user/${session.user_id}`))}</div>`;
 }
 
 async function pageProfile() {
   const r = await api(`/users/fetch_user/${session.user_id}`);
   const u = r.user || {}, d = r.decrypted || {};
   const kv = (k, v) => `<div class="s-kv"><span>${k}</span><span>${esc(v || '—')}</span></div>`;
-  return `<h2 class="s-h">Profile</h2><div class="s-card">
-    ${kv('Name', d.full_name)}${kv('Staff ID', u.staff_id)}${kv('Email', u.email)}${kv('Phone', d.phone)}
-    ${kv('Address', d.address)}${kv('Licence', u.license_type)}${kv('Status', u.profile_status)}
-    ${kv('Emergency contact', [d.emergency_cntact_name, d.emergency_cntact_num].filter(Boolean).join(' · '))}</div>
-    ${EDITABLE_STATUSES.has(u.profile_status)
-      ? `<a class="s-btn" style="display:block;text-align:center;text-decoration:none" href="#complete-profile">${u.profile_status === 'incomplete' ? 'Fix rejected items' : 'Complete your profile'}</a>`
-      : '<div class="s-note">To change personal details or documents, please contact your administrator.</div>'}
-    <h3 class="s-sub">Change password</h3>
-    <form class="s-card" id="s-pw">
-      <label class="s-field">New password<input type="password" id="s-pw1" autocomplete="new-password" minlength="6" required></label>
-      <label class="s-field">Confirm new password<input type="password" id="s-pw2" autocomplete="new-password" minlength="6" required></label>
-      <button class="s-btn" type="submit">Update password</button></form>
-    <button class="s-btn danger" id="s-logout" type="button">Sign out</button>`;
+  return `<div class="s-wrap">
+    <div class="s-page-head"><h2>Profile</h2>${pill(u.profile_status)}</div>
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">${esc(d.full_name || 'Staff Member')}</div><div class="card-sub">${esc(u.staff_id || '')}</div></div></div>
+      ${kv('Email', u.email)}${kv('Phone', d.phone)}${kv('Address', d.address)}${kv('Licence', u.license_type)}
+      ${kv('Emergency contact', [d.emergency_cntact_name, d.emergency_cntact_num].filter(Boolean).join(' · '))}
+      ${EDITABLE_STATUSES.has(u.profile_status)
+        ? `<div style="margin-top:16px"><a class="btn btn-primary" style="width:100%" href="#complete-profile">${u.profile_status === 'incomplete' ? 'Fix rejected items' : 'Complete your profile'}</a></div>`
+        : '<div class="s-note" style="margin-top:14px;margin-bottom:0">To change personal details or documents, please contact your administrator.</div>'}
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Change password</div></div>
+      <form id="s-pw">
+        <div class="form-row">
+          <div class="form-group"><label for="s-pw1">New password</label><input type="password" id="s-pw1" autocomplete="new-password" minlength="6" required></div>
+          <div class="form-group"><label for="s-pw2">Confirm new password</label><input type="password" id="s-pw2" autocomplete="new-password" minlength="6" required></div>
+        </div>
+        <button class="btn btn-primary" type="submit">Update password</button>
+      </form>
+    </div>
+    <button class="btn btn-danger" id="s-logout" type="button" style="width:100%;padding:11px">Sign out</button>
+  </div>`;
 }
 
 /* ── router ──────────────────────────────────────────────────── */
 function setBadge(n) {
   const b = document.getElementById('s-badge');
-  b.textContent = n > 99 ? '99+' : n; b.hidden = !n;
+  if (!b) return;
+  b.textContent = n > 99 ? '99+' : String(n || '');
+  b.style.display = n > 0 ? 'inline-block' : 'none';
 }
 async function refreshBadge() {
   try { const d = await api('/notifications/my_notifications?page=1&limit=1'); setBadge(d.unread_count); } catch { /* ignore */ }
@@ -252,7 +337,7 @@ async function render() {
   const name = TITLES[route] ? route : 'home';
   const token = ++renderToken;
   document.getElementById('s-title').textContent = TITLES[name];
-  document.querySelectorAll('#s-tabs a').forEach((a) => a.classList.toggle('active', a.dataset.tab === (name === 'shift' ? 'schedule' : name === 'complete-profile' ? 'profile' : name)));
+  document.querySelectorAll('#s-tabs .nav-item').forEach((a) => a.classList.toggle('active', a.dataset.tab === (name === 'shift' ? 'schedule' : name === 'complete-profile' ? 'profile' : name)));
   $view.innerHTML = '<div class="s-load">Loading…</div>';
   try {
     const html = await ({ home: pageHome, schedule: pageSchedule, attendance: pageAttendance, notifications: pageNotifications, profile: pageProfile, 'complete-profile': pageCompleteProfile, shift: () => pageShift(arg) }[name])();
@@ -261,7 +346,7 @@ async function render() {
     wire(name, arg);
   } catch (e) {
     if (token !== renderToken) return;
-    $view.innerHTML = `<div class="s-empty">${esc(e.message)}<br><button class="s-btn secondary" id="s-retry">Retry</button></div>`;
+    $view.innerHTML = `<div class="s-wrap"><div class="card"><div class="tile-error">${esc(e.message)}</div><div style="text-align:center"><button class="btn" id="s-retry">Retry</button></div></div></div>`;
     document.getElementById('s-retry').addEventListener('click', render);
   }
 }
@@ -310,6 +395,7 @@ if (!getAccessToken() || !session) {
 } else {
   setForceLogoutHandler(() => location.replace('../'));
   document.getElementById('s-bell').addEventListener('click', () => { location.hash = '#notifications'; });
+  document.getElementById('s-top-logout')?.addEventListener('click', signOut);
   window.addEventListener('hashchange', render);
   render();
   refreshBadge();

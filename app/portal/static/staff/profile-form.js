@@ -75,7 +75,7 @@ export function renderProfileForm(me) {
       reviewing: 'Your details have been submitted and are being reviewed. You will be notified when the review is complete.',
       confirmed: 'Your profile is verified. Contact your administrator if something needs to change.',
     }[status] || 'Your profile cannot be edited right now. Please contact your administrator.';
-    return `<p><a href="#profile">‹ Back</a></p><h2 class="s-h">Complete profile</h2><div class="s-note">${esc(msg)}</div>`;
+    return `<a class="s-back" href="#profile">‹ Back to profile</a><div class="s-page-head"><h2>Complete profile</h2></div><div class="s-note">${esc(msg)}</div>`;
   }
 
   const rejectedMode = status === 'incomplete';
@@ -90,30 +90,31 @@ export function renderProfileForm(me) {
       count++;
       const v = currentValue(f, me);
       const attrs = `name="${f.key}"${f.req && !rejectedMode ? ' data-req="1"' : ''}`;
-      const star = f.req && !rejectedMode ? ' *' : '';
+      const star = f.req && !rejectedMode ? ' <span style="color:var(--red)">*</span>' : '';
       const wrapAttr = f.sia && !rejectedMode ? ' data-sia="1"' : '';
       if (f.type === 'select') {
-        inner += `<label class="s-field"${wrapAttr}>${f.label}${star}<select class="s-select" style="display:block;width:100%;margin-top:4px" ${attrs}>
-          <option value="">Select…</option>${f.options.map(([o, l]) => `<option value="${o}" ${String(v).toLowerCase() === o ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+        inner += `<div class="form-group" style="margin-bottom:12px"${wrapAttr}><label>${f.label}${star}</label><select ${attrs}>
+          <option value="">Select…</option>${f.options.map(([o, l]) => `<option value="${o}" ${String(v).toLowerCase() === o ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
       } else if (f.type === 'bool') {
-        inner += `<label class="s-field" style="display:flex;gap:10px;align-items:flex-start;color:#172326"><input type="checkbox" style="margin-top:3px" ${attrs} ${v === true ? 'checked' : ''}><span>${f.label}${star}</span></label>`;
+        inner += `<label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;font-size:13.5px;color:var(--text)"><input type="checkbox" style="margin-top:3px;width:auto" ${attrs} ${v === true ? 'checked' : ''}><span>${f.label}${star}</span></label>`;
       } else if (f.type === 'file') {
-        inner += `<label class="s-field"${wrapAttr}>${f.label}${star}<input type="file" accept="${f.accept}" ${attrs}></label>`;
+        inner += `<div class="form-group" style="margin-bottom:12px"${wrapAttr}><label>${f.label}${star}</label><input type="file" accept="${f.accept}" ${attrs}></div>`;
       } else {
         const val = f.type === 'date' ? String(v).slice(0, 10) : v;
-        inner += `<label class="s-field"${wrapAttr}>${f.label}${star}<input type="${f.type}" value="${esc(val)}" ${attrs}></label>`;
+        inner += `<div class="form-group" style="margin-bottom:12px"${wrapAttr}><label>${f.label}${star}</label><input type="${f.type}" value="${esc(val)}" ${attrs}></div>`;
       }
     }
-    if (inner) body += `<h3 class="s-sub">${sec.title}</h3><div class="s-card">${inner}</div>`;
+    if (inner) body += `<div class="card"><div class="card-header"><div class="card-title">${sec.title}</div></div>${inner}</div>`;
   }
 
-  if (!count) return `<p><a href="#profile">‹ Back</a></p><div class="s-note">Nothing to update. Please contact your administrator.</div>`;
+  if (!count) return `<a class="s-back" href="#profile">‹ Back to profile</a><div class="s-note">Nothing to update. Please contact your administrator.</div>`;
   const intro = rejectedMode
     ? 'Your administrator asked you to correct the items below. Only these items need to be resubmitted.'
     : 'Please complete your details and upload the required documents. Fields marked * are required. Files must be under 10 MB.';
-  return `<p><a href="#profile">‹ Back</a></p><h2 class="s-h">${rejectedMode ? 'Update rejected items' : 'Complete your profile'}</h2>
+  return `<a class="s-back" href="#profile">‹ Back to profile</a>
+    <div class="s-page-head"><h2>${rejectedMode ? 'Update rejected items' : 'Complete your profile'}</h2></div>
     <div class="s-note">${intro}</div>
-    <form id="s-onboard" data-mode="${rejectedMode ? 'rejected' : 'full'}">${body}<button class="s-btn" type="submit">Submit for review</button></form>`;
+    <form id="s-onboard" data-mode="${rejectedMode ? 'rejected' : 'full'}">${body}<button class="btn btn-primary" style="width:100%;padding:11px" type="submit">Submit for review</button></form>`;
 }
 
 /* Wire the form. `submit(FormData)` should PUT it; `onDone()` runs after success. */

@@ -296,6 +296,7 @@ async function fetchAndRender(dateStr) {
     else if (Array.isArray(data?.items))   _allRecords = data.items;
     else if (Array.isArray(data?.data))    _allRecords = data.data;
     else { console.error('[attendance] unexpected response shape:', data); _allRecords = []; }
+    _allRecords = _allRecords.filter(r => !/^cancell?ed$/i.test(String(r?.shift_status || r?.status || '').trim()));
     _searchQ      = document.getElementById('attendance-search')?.value.trim() || '';
     _statusFilter = document.getElementById('attendance-status-filter')?.value || 'all';
     applyFilters();

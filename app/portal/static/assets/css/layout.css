@@ -354,29 +354,74 @@
 
 @media (max-width: 720px) {
   .topbar {
-    gap: 8px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: auto;
+    min-height: 52px;
     padding: max(8px, env(safe-area-inset-top)) 12px 8px;
   }
 
   .portal-brand span { display: none; }
 
+  .page-title {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    margin-right: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Bottom navigation bar on mobile */
   .portal-nav {
-    justify-content: space-between;
-    gap: 4px;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 2px;
     width: 100%;
+    padding: 4px 6px max(6px, env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -2px 12px rgba(17, 24, 39, 0.06);
   }
 
   .nav-item {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    flex-direction: column;
     justify-content: center;
-    padding: 7px 8px;
-    font-size: 12px;
-    gap: 5px;
+    gap: 3px;
+    padding: 6px 4px;
+    border: none;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-3);
+    font-size: 11px;
+    font-weight: 600;
+    min-height: 48px;
   }
 
-  .topbar-right { gap: 6px; }
+  .nav-item svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+    opacity: 0.85;
+  }
+
+  .nav-item:hover { background: var(--g5); color: var(--g); }
+  .nav-item.active { background: var(--g5); color: var(--g); box-shadow: none; }
+  .nav-item.active svg { color: var(--g); opacity: 1; }
+
+  .topbar-right { gap: 6px; flex: 1; justify-content: flex-end; min-width: 0; }
   .topbar-search input[type="text"] {
-    width: clamp(135px, 42vw, 220px);
+    width: clamp(120px, 36vw, 200px);
     padding: 6px 10px 6px 30px;
     font-size: 14px;
   }
@@ -384,11 +429,21 @@
   .logout-btn { padding: 7px 9px; }
   .logout-btn span { display: none; }
 
-  .content {
-    padding: 12px 12px max(24px, env(safe-area-inset-bottom));
+  .main {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
   }
 
-  .toast-container { top: 10px; right: 10px; left: 10px; width: auto; }
+  .content {
+    padding: 12px 12px 24px;
+  }
+
+  .toast-container {
+    top: auto;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    right: 10px;
+    left: 10px;
+    width: auto;
+  }
 }
 
 @media (max-width: 560px) {
@@ -416,6 +471,5 @@
 }
 
 @media (max-width: 420px) {
-  .nav-item svg { display: none; }
-  .nav-item { font-size: 11.5px; padding: 7px 6px; }
+  .nav-item { font-size: 10.5px; padding: 6px 2px; }
 }

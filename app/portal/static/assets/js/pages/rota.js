@@ -303,6 +303,19 @@ function _staffDotClass(derived) {
   }
 }
 
+/* Staff name chip colour on weekly rota:
+   - rejected / declined -> red (no strikethrough)
+   - before publish (no liveShiftId) -> white
+   - accepted / clocked in -> green
+   - after publish, not yet accepted -> yellow */
+function _staffChipClass(st, shift) {
+  const rawSt = String(st?.status || st?.assignment_status || '').trim().toLowerCase();
+  if (rawSt === 'declined' || rawSt === 'rejected') return 'rb-staff-rejected';
+  if (!shift?.liveShiftId) return 'rb-staff-draft';
+  if (rawSt === 'accepted' || st?.clockIn || st?.clockOut) return 'rb-staff-accepted';
+  return 'rb-staff-pending';
+}
+
 function _deriveShiftStatus(shift) {
   if (_isCancelled(shift.shiftStatus)) return 'cancelled';
   const now     = new Date();
@@ -540,6 +553,7 @@ function _buildUnifiedGrid(detail) {
 
   /* 2. Add standalone One-off live shifts not already represented by a published rota shift */
   _liveWeekShifts.forEach(s => {
+    if (_isCancelled(s.status)) return;
     const sid = Number(s.id);
     if (linkedPublishedIds.has(sid)) return;
 
@@ -551,7 +565,7 @@ function _buildUnifiedGrid(detail) {
     const uid = `live:${sid}`;
     const removedIds = _locallyRemovedStaff.get(uid);
     const liveAssigs = (_liveAssignmentsByShift.get(sid) || [])
-      .filter(a => !removedIds?.has(Number(a.userId)));
+      .filter(a => !removedIds?.has(Number(a.userId)) && !_isStaffCancelled(a));
 
     const staff = liveAssigs.map(a => ({
       id:           a.userId,
@@ -565,6 +579,7 @@ function _buildUnifiedGrid(detail) {
     grid[locObj.id].push({
       uid,
       kind:             'oneoff',
+      isRecurring:      Boolean(s.is_recurring || s.parent_id),
       rotaShiftId:      null,
       publishedShiftId: null,
       liveShiftId:      sid,
@@ -635,7 +650,10 @@ function _matchesToolbarFilters(shift, loc) {
         if (shStatus !== 'cancelled' && !staffStatuses.includes('Cancelled')) return false;
         break;
       case 'oneoff':
-        if (shift.kind !== 'oneoff') return false;
+        if (shift.isRecurring) return false;
+        break;
+      case 'recurring':
+        if (!shift.isRecurring) return false;
         break;
     }
   }
@@ -712,8 +730,7 @@ export async function renderRotaPage() {
 
   _builderRequestGen += 1;
   _showBuilder();
-  _renderMonthPicker();
-  _applyReadOnlyState();
+  _renderWeekSelect();
 
   const gridEl = document.getElementById('rb-rota-grid');
   if (gridEl) {
@@ -730,13 +747,7 @@ export async function renderRotaPage() {
 
   _loadStaff().catch(e => console.error('Failed to load staff list', e));
 
-  const rotas = await _loadAndRenderMonth();
-  const currentWeekRota = rotas.find(r => r.week_start === _weekStartIso);
-  if (currentWeekRota) {
-    await window.rotaOpenBuilder(currentWeekRota.id);
-  } else {
-    await _openStandaloneWeek(_weekStartIso);
-  }
+  await _openWeekByStart(_weekStartIso);
 }
 
 function _showBuilder() {
@@ -751,33 +762,7 @@ function _showBuilder() {
   }
 }
 
-function _applyReadOnlyState() {
-  const hasRota = !!_currentRota;
-  const pub = _isPublished();
-
-  const pubBtn = document.getElementById('rb-header-publish-btn');
-  if (pubBtn) {
-    pubBtn.style.display = hasRota ? '' : 'none';
-    pubBtn.disabled      = pub;
-    pubBtn.style.opacity = pub ? '0.5' : '';
-    pubBtn.style.cursor  = pub ? 'not-allowed' : '';
-    pubBtn.innerHTML = pub
-      ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Published`
-      : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Publish`;
-  }
-
-  const exportBtn = document.getElementById('rb-header-export-btn');
-  if (exportBtn) exportBtn.style.display = pub ? '' : 'none';
-
-  /* Add shift is ALWAYS available (adds to rota if open, or creates a live one-off shift) */
-  const addShiftBtn = document.getElementById('rb-header-add-shift-btn');
-  if (addShiftBtn) addShiftBtn.style.display = '';
-
-  const deleteBtn = document.getElementById('rb-header-delete-btn');
-  if (deleteBtn) deleteBtn.style.display = hasRota && !pub ? '' : 'none';
-}
-
-// ── WEEK STEPPER + MONTH & ROTA PICKERS ───────────────────────────
+// ── SINGLE WEEK SELECTOR ──────────────────────────────────────────
 window.rbStepWeek = async function(deltaWeeks) {
   const nextMonIso = _addDaysIso(_activeWeekBounds().weekStart, deltaWeeks * 7);
   await _openWeekByStart(nextMonIso);
@@ -788,114 +773,40 @@ window.rbJumpToday = async function() {
   await _openWeekByStart(todayMonIso);
 };
 
-async function _openWeekByStart(monIso) {
-  _weekStartIso = monIso;
-  const monDate = new Date(monIso + 'T00:00:00');
-  const targetOffset = _monthOffsetForDate(monDate);
-  if (targetOffset !== _monthOffset) {
-    _monthOffset = targetOffset;
-    _renderMonthPicker();
-    await _loadAndRenderMonth();
-  }
-  const matching = _apiRotas.find(r => r.week_start === monIso);
-  if (matching) await window.rotaOpenBuilder(matching.id);
-  else          await _openStandaloneWeek(monIso);
-}
-
-function _renderMonthPicker() {
-  const monthPicker = document.getElementById('rota-month-picker');
-  if (!monthPicker) return;
-  const today = new Date();
-  const options = [];
-  const firstOffset = Math.min(-MONTH_BEFORE, _monthOffset);
-  const lastOffset  = Math.max(MONTH_AFTER, _monthOffset);
-  for (let i = firstOffset; i <= lastOffset; i++) {
-    const date = new Date(today.getFullYear(), today.getMonth() + i, 1);
-    options.push(`<option value="${i}">${MONTHS_FUL[date.getMonth()]} ${date.getFullYear()}</option>`);
-  }
-  monthPicker.innerHTML = options.join('');
-  monthPicker.value = String(_monthOffset);
-  monthPicker.onchange = () => window.rotaSetMonth(Number(monthPicker.value), true);
-}
-
-window.rotaSetMonth = async function(offset, autoOpenFirst = false) {
-  _monthOffset = offset;
-  _renderMonthPicker();
-  const rotas = await _loadAndRenderMonth();
-  if (autoOpenFirst) {
-    if (rotas.length) {
-      const currentWeekStart = _isoDate(_mondayOf(new Date()));
-      const pick = rotas.find(r => r.week_start === currentWeekStart) || rotas[0];
-      await window.rotaOpenBuilder(pick.id);
-    } else {
-      const { year, month } = _monthYearForOffset(offset);
-      const firstMon = _isoDate(_mondayOf(new Date(year, month - 1, 1)));
-      await _openStandaloneWeek(firstMon);
-    }
-  }
-  return rotas;
+window.rbSelectWeek = async function(monIso) {
+  if (!monIso) return;
+  await _openWeekByStart(monIso);
 };
 
-async function _loadAndRenderMonth() {
-  const gen = ++_listReqGen;
-  const picker = document.getElementById('rota-picker');
-  if (picker) {
-    picker.innerHTML = `<option value="">Loading rotas…</option>`;
-    picker.disabled = true;
-  }
+function _renderWeekSelect() {
+  const sel = document.getElementById('rb-week-select');
+  if (!sel) return;
+  const anchorMon = _isoDate(_mondayOf(new Date()));
+  const selectedMon = _weekStartIso || anchorMon;
 
-  const { month, year } = _monthYearForOffset(_monthOffset);
-  let rotas;
-  try {
-    rotas = await fetchRotasByMonth(month, year);
-  } catch (e) {
-    if (gen !== _listReqGen) return [];
-    if (picker) {
-      picker.innerHTML = `<option value="">Failed to load rotas</option>`;
-      picker.disabled = true;
-    }
-    return [];
+  const weeks = new Set();
+  for (let i = -12; i <= 16; i++) {
+    weeks.add(_addDaysIso(anchorMon, i * 7));
   }
-  if (gen !== _listReqGen) return [];
+  weeks.add(selectedMon);
 
-  _apiRotas = (Array.isArray(rotas) ? rotas : []).sort((a, b) => a.week_start.localeCompare(b.week_start));
-  _renderRotaPicker();
-  return _apiRotas;
+  const sorted = [...weeks].sort();
+  sel.innerHTML = sorted.map(monIso => {
+    const sunIso = _addDaysIso(monIso, 6);
+    const yr = new Date(sunIso + 'T00:00:00').getFullYear();
+    const tag = monIso === anchorMon ? ' (This week)' : '';
+    return `<option value="${monIso}">${_fmtRange(monIso, sunIso)} ${yr}${tag}</option>`;
+  }).join('');
+  sel.value = selectedMon;
 }
 
-function _renderRotaPicker() {
-  const picker = document.getElementById('rota-picker');
-  if (!picker) return;
-
-  if (!_apiRotas.length) {
-    const d = new Date(new Date().getFullYear(), new Date().getMonth() + _monthOffset, 1);
-    picker.innerHTML = `<option value="">No rotas in ${MONTHS[d.getMonth()]} ${d.getFullYear()}</option>`;
-    picker.disabled = true;
-    return;
-  }
-
-  picker.disabled = false;
-  const options = [];
-  if (!_currentRota) {
-    options.push(`<option value="">One-off schedule (${_getWeekLabel()})</option>`);
-  }
-  _apiRotas.forEach(r => {
-    const tag = r.status === 'published' ? 'Published' : 'Draft';
-    options.push(`<option value="${r.id}">${_escapeHtml(r.name)} (${_fmtRange(r.week_start, r.week_end)}) · ${tag}</option>`);
-  });
-  picker.innerHTML = options.join('');
-
-  if (_currentRota && _apiRotas.some(r => String(r.id) === String(_currentRota.id))) {
-    picker.value = String(_currentRota.id);
-  } else {
-    picker.value = '';
-  }
-  picker.onchange = () => {
-    if (picker.value) window.rotaOpenBuilder(picker.value);
-  };
+async function _openWeekByStart(monIso) {
+  _weekStartIso = monIso;
+  _renderWeekSelect();
+  await _openStandaloneWeek(monIso);
 }
 
-// ── OPEN WEEK (WITH OR WITHOUT A ROTA) ────────────────────────────
+// ── OPEN WEEK ─────────────────────────────────────────────────────
 async function _openStandaloneWeek(monIso) {
   const requestGen = ++_builderRequestGen;
   window.rbClosePanel();
@@ -904,23 +815,12 @@ async function _openStandaloneWeek(monIso) {
   _weekStartIso    = monIso;
   _rota            = {};
 
-  const tEl = document.getElementById('rb-title-text');
-  if (tEl) tEl.textContent = 'Weekly Schedule';
-  const badgeEl = document.getElementById('rb-title-badge');
-  if (badgeEl) {
-    badgeEl.textContent = 'No rota';
-    badgeEl.className = 'rota-status-badge pill-gray';
-    badgeEl.style.display = 'inline-block';
-  }
-
   const gridEl = document.getElementById('rb-rota-grid');
   if (gridEl) {
     gridEl.innerHTML = `<div class="rb-empty-note">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin .8s linear infinite;margin-right:8px;vertical-align:middle"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>Loading shifts…
     </div>`;
   }
-  _applyReadOnlyState();
-  _renderRotaPicker();
 
   await _loadLiveWeekData(monIso);
   if (requestGen !== _builderRequestGen) return;
@@ -1245,7 +1145,8 @@ function _renderRotaGrid() {
         const locIdJs   = _escapeJsStr(String(loc.id));
 
         const tags = [];
-        if (s.kind === 'oneoff') tags.push(`<span class="rb-mini-tag rb-tag-oneoff">One-off</span>`);
+        if (s.isRecurring) tags.push(`<span class="rb-mini-tag rb-tag-recurring">Recurring</span>`);
+        else               tags.push(`<span class="rb-mini-tag rb-tag-oneoff">One-off</span>`);
         if (cancelled)           tags.push(`<span class="rb-cancelled-badge">Cancelled</span>`);
         else if (shStatus === 'ongoing') tags.push(`<span class="rb-mini-tag rb-tag-ongoing">Ongoing</span>`);
 
@@ -1254,15 +1155,25 @@ function _renderRotaGrid() {
               const stId = Number(_staffId(st));
               const staffCancelled = cancelled || _isStaffCancelled(st);
               const derived = _deriveStaffStatus(st, s);
+              const chipCls = _staffChipClass(st, s);
               const dotHtml = s.liveShiftId
                 ? `<span class="rb-staff-dot ${_staffDotClass(derived)}" title="${_escapeHtml(derived)}${st.clockIn ? ` · In ${_fmtClockIso(st.clockIn)}` : ''}${st.clockOut ? ` · Out ${_fmtClockIso(st.clockOut)}` : ''}"></span>`
                 : '';
+              const clockHtml = (st.clockIn || st.clockOut)
+                ? `<div class="rb-staff-clock-times">In ${_fmtClockIso(st.clockIn)} · Out ${_fmtClockIso(st.clockOut)}</div>`
+                : '';
+              const nameHtml = stId
+                ? `<button type="button" class="rb-staff-link" onclick="event.stopPropagation(); window.openStaffAccount(${stId})" title="Open staff account">${_escapeHtml(_staffName(st))}</button>`
+                : `<span>${_escapeHtml(_staffName(st))}</span>`;
               const removeBtn = staffCancelled ? '' : `
                 <button class="rb-shift-staff-remove" title="Remove from shift" onclick="event.stopPropagation(); window.rbRemoveStaff(${stId}, '${uidJs}')">
                   <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>`;
-              return `<div class="rb-shift-staff-name${staffCancelled ? ' rb-shift-staff-cancelled' : ''}">
-                <span class="rb-staff-label-wrap">${dotHtml}<span>${_escapeHtml(_staffName(st))}</span></span>${removeBtn}
+              return `<div class="rb-shift-staff-name ${chipCls}">
+                <div class="rb-staff-main">
+                  <span class="rb-staff-label-wrap">${dotHtml}${nameHtml}</span>
+                  ${clockHtml}
+                </div>${removeBtn}
               </div>`;
             }).join('')
           : `<div class="rb-shift-unassigned">Unassigned</div>`;
@@ -1470,27 +1381,15 @@ function _populateAddShiftLocations(company, preselectedLocId = null, searchQuer
 }
 
 window.rbSetAddShiftMode = function(mode) {
-  if (mode === 'rota' && !_currentRota) return;
-  _addShiftMode = mode;
+  _addShiftMode = mode === 'recurring' ? 'recurring' : 'oneoff';
   document.querySelectorAll('.rb-mode-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.mode === mode);
+    b.classList.toggle('active', b.dataset.mode === _addShiftMode);
   });
   const noteEl = document.getElementById('rb-shift-mode-note');
   if (noteEl) {
-    noteEl.textContent = mode === 'rota'
-      ? (_isPublished()
-          ? 'Added to this published rota — goes live for staff immediately.'
-          : 'Added to this draft rota — goes live when you publish.')
-      : 'Creates a standalone live shift immediately (outside the weekly rota).';
-  }
-  const startEl = document.getElementById('rb-shift-start');
-  const endEl   = document.getElementById('rb-shift-end');
-  if (mode === 'rota' && _currentRota) {
-    if (startEl) { startEl.min = `${_currentRota.weekStart}T00:00`; startEl.max = `${_currentRota.weekEnd}T23:59`; }
-    if (endEl)   { endEl.min   = `${_currentRota.weekStart}T00:00`; endEl.max   = `${_addDaysIso(_currentRota.weekEnd, 1)}T23:59`; }
-  } else {
-    if (startEl) { startEl.removeAttribute('min'); startEl.removeAttribute('max'); }
-    if (endEl)   { endEl.removeAttribute('min');   endEl.removeAttribute('max'); }
+    noteEl.textContent = _addShiftMode === 'recurring'
+      ? 'Repeats weekly on this day and time (future weeks are generated automatically).'
+      : 'Creates a single shift on the selected date.';
   }
 };
 
@@ -1509,7 +1408,7 @@ window.rbOnShiftLocFilterInput = function(val) {
 window.rbOpenAddShift = function(locId = null, companyName = null, dayIso = null) {
   window.rbClosePanel();
 
-  _addShiftMode = _currentRota ? 'rota' : 'oneoff';
+  _addShiftMode = 'oneoff';
 
   const titleEl = document.getElementById('rb-panel-title');
   if (titleEl) titleEl.textContent = 'Add shift';
@@ -1528,11 +1427,7 @@ window.rbOpenAddShift = function(locId = null, companyName = null, dayIso = null
   const searchWrap = document.querySelector('.rb-panel-search-wrap');
   if (searchWrap) searchWrap.style.display = 'none';
 
-  const { weekStart, weekEnd } = _activeWeekBounds();
-  const minStart = _currentRota ? `${weekStart}T00:00` : '';
-  const maxStart = _currentRota ? `${weekEnd}T23:59` : '';
-  const minEnd   = _currentRota ? minStart : '';
-  const maxEnd   = _currentRota ? `${_addDaysIso(weekEnd, 1)}T23:59` : '';
+  const { weekStart } = _activeWeekBounds();
 
   const preselectedLoc = locId != null ? _locations.find(l => String(l.id) === String(locId) && !l.synthetic) : null;
   const companies = _getCompanies().filter(c => _locationsForCompany(c, true).length > 0);
@@ -1551,10 +1446,10 @@ window.rbOpenAddShift = function(locId = null, companyName = null, dayIso = null
     listEl.innerHTML = `
       <div style="padding:0 0 1rem">
         <div class="rb-field">
-          <label>Shift type</label>
+          <label>Repeat</label>
           <div class="rb-mode-toggle">
-            <button type="button" class="rb-mode-btn${_addShiftMode === 'rota' ? ' active' : ''}" data-mode="rota" ${!_currentRota ? 'disabled title="Create a weekly rota first"' : ''} onclick="window.rbSetAddShiftMode('rota')">Weekly rota</button>
-            <button type="button" class="rb-mode-btn${_addShiftMode === 'oneoff' ? ' active' : ''}" data-mode="oneoff" onclick="window.rbSetAddShiftMode('oneoff')">One-off live shift</button>
+            <button type="button" class="rb-mode-btn active" data-mode="oneoff" onclick="window.rbSetAddShiftMode('oneoff')">One-off</button>
+            <button type="button" class="rb-mode-btn" data-mode="recurring" onclick="window.rbSetAddShiftMode('recurring')">Recurring (weekly)</button>
           </div>
           <div id="rb-shift-mode-note" class="rb-field-hint"></div>
         </div>
@@ -1572,11 +1467,11 @@ window.rbOpenAddShift = function(locId = null, companyName = null, dayIso = null
         </div>
         <div class="rb-field">
           <label for="rb-shift-start">Start date &amp; time <span style="color:var(--red)">*</span></label>
-          <input type="datetime-local" id="rb-shift-start" ${minStart ? `min="${minStart}" max="${maxStart}"` : ''} value="${defaultStart}">
+          <input type="datetime-local" id="rb-shift-start" value="${defaultStart}">
         </div>
         <div class="rb-field">
           <label for="rb-shift-end">End date &amp; time <span style="color:var(--red)">*</span></label>
-          <input type="datetime-local" id="rb-shift-end" ${minEnd ? `min="${minEnd}" max="${maxEnd}"` : ''} value="${defaultEnd}">
+          <input type="datetime-local" id="rb-shift-end" value="${defaultEnd}">
         </div>
         <div class="rb-field">
           <label for="rb-shift-desc">Description / notes <span style="color:var(--red)">*</span></label>
@@ -1586,7 +1481,7 @@ window.rbOpenAddShift = function(locId = null, companyName = null, dayIso = null
         <div id="rb-shift-error" style="display:none;color:var(--red);font-size:12px;margin-top:4px"></div>
       </div>`;
     _populateAddShiftLocations(initialCompany, preselectedLoc?.id ?? null, '');
-    window.rbSetAddShiftMode(_addShiftMode);
+    window.rbSetAddShiftMode('oneoff');
   }
 
   const footerEl = document.getElementById('rb-panel-footer');
@@ -1614,20 +1509,6 @@ window.rbSubmitAddShift = async function() {
   if (endDT <= startDT) { showErr('End date & time must be after the start.'); return; }
   if (!desc)    { showErr('Please enter a description.'); return; }
 
-  const [startDate] = startDT.split('T');
-  const [endDate]   = endDT.split('T');
-
-  if (_addShiftMode === 'rota' && _currentRota) {
-    if (startDate < _currentRota.weekStart || startDate > _currentRota.weekEnd) {
-      showErr(`Start date must fall within this rota's week (${_fmtDayDate(new Date(_currentRota.weekStart + 'T00:00:00'))} – ${_fmtDayDate(new Date(_currentRota.weekEnd + 'T00:00:00'))}).`);
-      return;
-    }
-    if (endDate < _currentRota.weekStart || endDate > _addDaysIso(_currentRota.weekEnd, 1)) {
-      showErr(`End date is too far outside this rota's week (${_fmtDayDate(new Date(_currentRota.weekStart + 'T00:00:00'))} – ${_fmtDayDate(new Date(_currentRota.weekEnd + 'T00:00:00'))}).`);
-      return;
-    }
-  }
-
   const startDateObj = parseUKDate(startDT);
   const endDateObj   = parseUKDate(endDT);
   const startIso = startDateObj ? startDateObj.toISOString() : null;
@@ -1639,38 +1520,31 @@ window.rbSubmitAddShift = async function() {
 
   try {
     const locObj = _locations.find(l => String(l.id) === String(locId));
-    if (_addShiftMode === 'rota' && _currentRota) {
-      const payload = { location_id: Number(locId), description: desc, start: startIso, end: endIso };
-      const created = _isPublished()
-        ? await createRotaShiftPublished(_currentRota.id, payload)
-        : await createRotaShift(_currentRota.id, payload);
-      const newId = created?.rota_shift_id ?? created?.id;
-      _rememberShiftDesc(newId, desc);
-    } else {
-      if (!locObj) throw new Error('Selected location not found.');
-      const session = getSession();
-      const picture = locObj.picture ? locObj.picture.replace(`${API_BASE}/`, '') : null;
-      await createShift({
-        place_name: locObj.name,
-        address:    locObj.address || '',
-        postcode:   locObj.postcode || '',
-        company:    locObj.rawCompany || locObj.company || '',
-        latitude:   String(locObj.latitude ?? ''),
-        longitude:  String(locObj.longitude ?? ''),
-        date:       startDate,
-        start:      startIso,
-        end:        endIso,
-        created_by: session?.user_id,
-        description: desc,
-        ...(picture ? { picture } : {}),
-      });
-    }
+    if (!locObj) throw new Error('Selected location not found.');
+    const session = getSession();
+    const picture = locObj.picture ? locObj.picture.replace(`${API_BASE}/`, '') : null;
+    const isRecurring = _addShiftMode === 'recurring';
+
+    await createShift({
+      place_name:   locObj.name,
+      address:      locObj.address || '',
+      postcode:     locObj.postcode || '',
+      company:      locObj.rawCompany || locObj.company || '',
+      latitude:     String(locObj.latitude ?? ''),
+      longitude:    String(locObj.longitude ?? ''),
+      start:        startIso,
+      end:          endIso,
+      created_by:   session?.user_id,
+      description:  desc,
+      is_recurring: isRecurring,
+      ...(picture ? { picture } : {}),
+    });
 
     /* Expand the company dropdown where the shift was added so the user sees it immediately */
     if (locObj?.company) _collapsedCompanies.set(locObj.company, false);
 
     window.rbClosePanel();
-    if (window.showToast) window.showToast(_addShiftMode === 'rota' ? 'Shift added to rota ✓' : 'One-off shift created ✓');
+    if (window.showToast) window.showToast(isRecurring ? 'Recurring shift created ✓' : 'One-off shift created ✓');
     await _refreshCurrentWeek();
   } catch (e) {
     showErr(e.message || 'Failed to add shift. Please try again.');
@@ -1978,15 +1852,12 @@ window.rbOpenShiftDetail = function(uid, locId) {
   const sourceBadge = document.getElementById('sd-source-badge');
   if (sourceBadge) {
     sourceBadge.style.display = '';
-    if (shift.kind === 'oneoff') {
-      sourceBadge.textContent = 'One-off shift';
-      sourceBadge.className = 'pill pill-blue';
-    } else if (_isPublished()) {
-      sourceBadge.textContent = 'Published rota';
+    if (shift.isRecurring) {
+      sourceBadge.textContent = 'Recurring shift';
       sourceBadge.className = 'pill pill-green';
     } else {
-      sourceBadge.textContent = 'Draft rota';
-      sourceBadge.className = 'pill pill-amber';
+      sourceBadge.textContent = 'One-off shift';
+      sourceBadge.className = 'pill pill-blue';
     }
   }
 
@@ -2169,7 +2040,7 @@ function _renderDetailAssigned() {
     return `
       <div class="sd-staff-card">
         <div class="sd-staff-card-top">
-          <span class="sd-staff-card-name${staffCancelled ? ' rb-shift-staff-cancelled' : ''}">${_escapeHtml(name)}</span>
+          <button type="button" class="rb-staff-link sd-staff-card-name" onclick="window.openStaffAccount(${id})" title="Open staff account">${_escapeHtml(name)}</button>
           ${pill(derived)}
         </div>
         ${timesHtml}
@@ -2435,11 +2306,6 @@ function _buildPayrollHrSheet(wb, rows, profileById) {
 }
 
 window.rbExportRota = async function() {
-  if (!_currentRota) return;
-  if (!_isPublished()) {
-    if (window.showToast) window.showToast('Only published rotas can be exported.');
-    return;
-  }
   const btn = document.getElementById('rb-header-export-btn');
   const origHtml = btn?.innerHTML || '';
   if (btn) { btn.disabled = true; btn.textContent = 'Exporting…'; }
@@ -2468,7 +2334,8 @@ window.rbExportRota = async function() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${(_currentRota.name || 'rota').replace(/[^a-z0-9_-]+/gi, '_')}.xlsx`;
+    const { weekStart } = _activeWeekBounds();
+    a.download = `rota_${weekStart}.xlsx`;
     document.body.appendChild(a);
     a.click();
     a.remove();
