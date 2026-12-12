@@ -65,7 +65,14 @@ export async function deleteRotaShift(rotaShiftId) {
   return true;
 }
 
-/* ── POST /rota/rota-shifts/{rotaShiftId}/staff ──────────────────── */
+export async function unpublishRota(rotaId) {
+  const res = await apiFetch(API.rotaUnpublish(rotaId), { method: 'POST', headers: {} });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || err.msg || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
 export async function assignStaffToRotaShift(rotaShiftId, userId) {
   const res = await apiFetch(API.rotaShiftAssignStaff(rotaShiftId), {
     method: 'POST',

@@ -70,6 +70,7 @@ export const API = {
   rotaShiftAssignStaff:   (rotaShiftId)          => `/rota/rota-shifts/${rotaShiftId}/staff`,
   rotaShiftUnassignStaff: (rotaShiftId, userId)  => `/rota/rota-shifts/${rotaShiftId}/staff/${userId}`,
   rotaPublish:            (id)                   => `/rota/${id}/publish`,
+  rotaUnpublish:          (id)                   => `/rota/${id}/unpublish`,
   staffScheduleCalendar:  (userId, start, end)   => `/shifts/staff/${userId}/calendar?start=${start}&end=${end}`,
 
   /* ── Rota — published-rota mutations (separate namespace: cancel, not

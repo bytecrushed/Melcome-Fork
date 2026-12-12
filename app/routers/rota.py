@@ -294,6 +294,67 @@ def publish_rota(
         )
 
 
+@router.post("/{rota_id}/unpublish")
+def unpublish_rota(
+    rota_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorised to carry out this operation."
+        )
+
+    try:
+        rota = db.query(models.Rota).filter(models.Rota.id == rota_id).first()
+        if not rota:
+            raise HTTPException(status_code=404, detail="Rota not found.")
+
+        if rota.status != "published":
+            raise HTTPException(status_code=400, detail="This rota is not published.")
+
+        published_ids = [rs.published_shift_id for rs in rota.shifts if rs.published_shift_id]
+        if published_ids:
+            has_attendance = (
+                db.query(models.Attendance.id)
+                .join(models.ShiftAssignment, models.Attendance.assign_id == models.ShiftAssignment.id)
+                .filter(models.ShiftAssignment.shift_id.in_(published_ids))
+                .first()
+            )
+            if has_attendance:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Cannot unpublish: staff have already clocked in on one or more shifts."
+                )
+
+            db.query(models.ShiftAssignment).filter(
+                models.ShiftAssignment.shift_id.in_(published_ids)
+            ).delete(synchronize_session=False)
+            db.query(models.Shift).filter(
+                models.Shift.id.in_(published_ids)
+            ).delete(synchronize_session=False)
+
+        for rs in rota.shifts:
+            rs.published_shift_id = None
+            if rs.status != "cancelled":
+                rs.status = "planned"
+
+        rota.status = "draft"
+        db.commit()
+        return {"message": "Rota unpublished successfully."}
+
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to unpublish rota: {str(e)}"
+        )
+
+
 
 #delete staff from rota shift
 @router.delete("/rota-shifts/{rota_shift_id}/staff/{user_id}")

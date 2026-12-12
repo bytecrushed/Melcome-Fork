@@ -8,7 +8,7 @@ import { fetchAllStaff, fetchUserById } from '../api/staff-api.js';
 import { normaliseFullProfile } from '../staff/staff-detail.js';
 import {
   fetchRotasByMonth, createRota, fetchRotaDetail, deleteRota, createRotaShift, deleteRotaShift,
-  assignStaffToRotaShift, unassignStaffFromRotaShift, publishRota,
+  assignStaffToRotaShift, unassignStaffFromRotaShift, publishRota, unpublishRota,
   createRotaShiftPublished, cancelRotaShiftPublished, editRotaShiftPublished,
   assignStaffToRotaShiftPublished, cancelStaffFromRotaShiftPublished,
 } from '../api/rota-api.js';
@@ -491,8 +491,11 @@ function _buildUnifiedGrid(detail) {
       locsChanged = true;
     }
 
+    if (_isCancelled(entry.status)) return;
     const pubId = entry.published_shift_id ? Number(entry.published_shift_id) : null;
     if (pubId) linkedPublishedIds.add(pubId);
+    const liveShiftObj = pubId ? _liveWeekShifts.find(s => Number(s.id) === pubId) : null;
+    if (liveShiftObj && _isCancelled(liveShiftObj.status)) return;
 
     const liveAssigs = pubId ? (_liveAssignmentsByShift.get(pubId) || []) : [];
     const liveByUser = new Map(liveAssigs.filter(a => a.userId).map(a => [a.userId, a]));
@@ -503,7 +506,7 @@ function _buildUnifiedGrid(detail) {
     const seenUserIds = new Set();
 
     const mergedStaff = rawStaff
-      .filter(st => !removedIds?.has(Number(_staffId(st))))
+      .filter(st => !removedIds?.has(Number(_staffId(st))) && !_isStaffCancelled(st))
       .map(st => {
         const sid  = Number(_staffId(st));
         seenUserIds.add(sid);
@@ -530,8 +533,6 @@ function _buildUnifiedGrid(detail) {
         clockOut:     a.clockOut,
       });
     });
-
-    const liveShiftObj = pubId ? _liveWeekShifts.find(ls => Number(ls.id) === pubId) : null;
 
     grid[loc.id].push({
       uid,
@@ -800,10 +801,41 @@ function _renderWeekSelect() {
   sel.value = selectedMon;
 }
 
+function _applyReadOnlyState() {
+  const pub = _isPublished();
+  const hasDraftRota = !!_currentRota && !pub;
+
+  const pubBtn = document.getElementById('rb-header-publish-btn');
+  if (pubBtn) {
+    pubBtn.style.display = pub ? 'none' : '';
+    pubBtn.disabled = !hasDraftRota;
+    pubBtn.title = hasDraftRota
+      ? 'Send this week\'s shifts to staff'
+      : 'Add a shift to this week first';
+  }
+
+  const unpubBtn = document.getElementById('rb-header-unpublish-btn');
+  if (unpubBtn) {
+    unpubBtn.style.display = (_currentRota && pub) ? '' : 'none';
+  }
+}
+
 async function _openWeekByStart(monIso) {
   _weekStartIso = monIso;
   _renderWeekSelect();
-  await _openStandaloneWeek(monIso);
+
+  const monDate = new Date(monIso + 'T00:00:00');
+  let matching = null;
+  try {
+    const rotas = await fetchRotasByMonth(monDate.getMonth() + 1, monDate.getFullYear());
+    _apiRotas = Array.isArray(rotas) ? rotas : [];
+    matching = _apiRotas.find(r => r.week_start === monIso) || null;
+  } catch {
+    matching = null;
+  }
+
+  if (matching) await window.rotaOpenBuilder(matching.id);
+  else          await _openStandaloneWeek(monIso);
 }
 
 // ── OPEN WEEK ─────────────────────────────────────────────────────
@@ -814,6 +846,16 @@ async function _openStandaloneWeek(monIso) {
   _rotaDetailCache = null;
   _weekStartIso    = monIso;
   _rota            = {};
+
+  const tEl = document.getElementById('rb-title-text');
+  if (tEl) tEl.textContent = 'Weekly Rota';
+  const badgeEl = document.getElementById('rb-title-badge');
+  if (badgeEl) {
+    badgeEl.textContent = 'Draft';
+    badgeEl.className = 'rota-status-badge rota-status-draft';
+    badgeEl.style.display = 'inline-block';
+  }
+  _applyReadOnlyState();
 
   const gridEl = document.getElementById('rb-rota-grid');
   if (gridEl) {
@@ -841,7 +883,7 @@ window.rotaOpenBuilder = async function(rotaId) {
   _showBuilder();
 
   const tEl = document.getElementById('rb-title-text');
-  if (tEl) tEl.textContent = 'Loading…';
+  if (tEl) tEl.textContent = 'Weekly Rota';
   const badgeEl = document.getElementById('rb-title-badge');
   if (badgeEl) badgeEl.style.display = 'none';
 
@@ -860,13 +902,13 @@ window.rotaOpenBuilder = async function(rotaId) {
     detail = await fetchRotaDetail(rotaId);
   } catch (e) {
     if (requestGen !== _builderRequestGen) return;
-    if (tEl) tEl.textContent = 'Failed to load rota';
     if (gridEl) gridEl.innerHTML = `<div class="rb-empty-note rb-error-note">Failed to load rota — ${e.message}</div>`;
     return;
   }
   if (requestGen !== _builderRequestGen) return;
 
   _weekStartIso = detail.week_start;
+  _renderWeekSelect();
   await _loadLiveWeekData(detail.week_start);
   if (requestGen !== _builderRequestGen) return;
 
@@ -883,7 +925,7 @@ function _applyRotaDetail(detail) {
   _rota = _buildUnifiedGrid(detail);
 
   const tEl = document.getElementById('rb-title-text');
-  if (tEl) tEl.textContent = detail.name || 'Weekly Rota';
+  if (tEl) tEl.textContent = 'Weekly Rota';
   const badgeEl = document.getElementById('rb-title-badge');
   if (badgeEl) {
     const { cls, label } = _statusStyle(detail.status);
@@ -896,7 +938,6 @@ function _applyRotaDetail(detail) {
   _renderSummary();
   _renderRotaGrid();
   _applyReadOnlyState();
-  _renderRotaPicker();
 }
 
 async function _refreshCurrentWeek({ keepPanel = false, keepModal = false } = {}) {
@@ -1162,9 +1203,7 @@ function _renderRotaGrid() {
               const clockHtml = (st.clockIn || st.clockOut)
                 ? `<div class="rb-staff-clock-times">In ${_fmtClockIso(st.clockIn)} · Out ${_fmtClockIso(st.clockOut)}</div>`
                 : '';
-              const nameHtml = stId
-                ? `<button type="button" class="rb-staff-link" onclick="event.stopPropagation(); window.openStaffAccount(${stId})" title="Open staff account">${_escapeHtml(_staffName(st))}</button>`
-                : `<span>${_escapeHtml(_staffName(st))}</span>`;
+              const nameHtml = `<span>${_escapeHtml(_staffName(st))}</span>`;
               const removeBtn = staffCancelled ? '' : `
                 <button class="rb-shift-staff-remove" title="Remove from shift" onclick="event.stopPropagation(); window.rbRemoveStaff(${stId}, '${uidJs}')">
                   <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -1521,30 +1560,58 @@ window.rbSubmitAddShift = async function() {
   try {
     const locObj = _locations.find(l => String(l.id) === String(locId));
     if (!locObj) throw new Error('Selected location not found.');
-    const session = getSession();
-    const picture = locObj.picture ? locObj.picture.replace(`${API_BASE}/`, '') : null;
     const isRecurring = _addShiftMode === 'recurring';
 
-    await createShift({
-      place_name:   locObj.name,
-      address:      locObj.address || '',
-      postcode:     locObj.postcode || '',
-      company:      locObj.rawCompany || locObj.company || '',
-      latitude:     String(locObj.latitude ?? ''),
-      longitude:    String(locObj.longitude ?? ''),
-      start:        startIso,
-      end:          endIso,
-      created_by:   session?.user_id,
-      description:  desc,
-      is_recurring: isRecurring,
-      ...(picture ? { picture } : {}),
-    });
+    if (isRecurring) {
+      const session = getSession();
+      const picture = locObj.picture ? locObj.picture.replace(`${API_BASE}/`, '') : null;
+      await createShift({
+        place_name:   locObj.name,
+        address:      locObj.address || '',
+        postcode:     locObj.postcode || '',
+        company:      locObj.rawCompany || locObj.company || '',
+        latitude:     String(locObj.latitude ?? ''),
+        longitude:    String(locObj.longitude ?? ''),
+        start:        startIso,
+        end:          endIso,
+        created_by:   session?.user_id,
+        description:  desc,
+        is_recurring: true,
+        ...(picture ? { picture } : {}),
+      });
+    } else {
+      if (!_currentRota) {
+        const { weekStart, weekEnd } = _activeWeekBounds();
+        const createdRota = await createRota({
+          name:       `Week of ${weekStart}`,
+          week_start: weekStart,
+          week_end:   weekEnd,
+        });
+        _currentRota = {
+          id:        createdRota.id,
+          name:      createdRota.name,
+          status:    createdRota.status || 'draft',
+          weekStart: createdRota.week_start || weekStart,
+          weekEnd:   createdRota.week_end   || weekEnd,
+        };
+      }
+      const payload = { location_id: Number(locId), description: desc, start: startIso, end: endIso };
+      const created = _isPublished()
+        ? await createRotaShiftPublished(_currentRota.id, payload)
+        : await createRotaShift(_currentRota.id, payload);
+      const newId = created?.rota_shift_id ?? created?.id;
+      if (newId) _rememberShiftDesc(newId, desc);
+    }
 
     /* Expand the company dropdown where the shift was added so the user sees it immediately */
     if (locObj?.company) _collapsedCompanies.set(locObj.company, false);
 
     window.rbClosePanel();
-    if (window.showToast) window.showToast(isRecurring ? 'Recurring shift created ✓' : 'One-off shift created ✓');
+    if (window.showToast) {
+      window.showToast(isRecurring
+        ? 'Recurring shift created ✓'
+        : (_isPublished() ? 'Shift added & sent to staff ✓' : 'Shift saved to draft — publish when ready ✓'));
+    }
     await _refreshCurrentWeek();
   } catch (e) {
     showErr(e.message || 'Failed to add shift. Please try again.');
@@ -1562,7 +1629,7 @@ window.rbDeleteShift = function(uid) {
   showConfirm({
     title: isCancel ? 'Cancel shift?' : 'Remove shift?',
     message: isCancel
-      ? 'This live shift will be cancelled and marked as cancelled.'
+      ? 'This shift will be cancelled and removed from the portal.'
       : 'This shift will be permanently removed from the draft rota.',
     confirmLabel: isCancel ? 'Cancel shift' : 'Remove shift',
     variant: 'danger',
@@ -1575,7 +1642,7 @@ window.rbDeleteShift = function(uid) {
         } else {
           await deleteRotaShift(shift.rotaShiftId);
         }
-        if (window.showToast) window.showToast(isCancel ? 'Shift cancelled' : 'Shift removed');
+        if (window.showToast) window.showToast(isCancel ? 'Shift removed' : 'Shift removed');
         closeModal('modal-shift-detail');
         await _refreshCurrentWeek();
       } catch (e) {
@@ -1585,25 +1652,44 @@ window.rbDeleteShift = function(uid) {
   });
 };
 
-// ── PUBLISH ROTA ──────────────────────────────────────────────────
+// ── PUBLISH / UNPUBLISH ROTA ──────────────────────────────────────
 window.rbPublish = function() {
   if (!_currentRota) return;
   if (_isPublished()) {
-    if (window.showToast) window.showToast('This rota is already published.');
+    if (window.showToast) window.showToast('This week is already published.');
     return;
   }
   showConfirm({
-    title: 'Publish this rota?',
-    message: `"${_currentRota.name}" will be published and become visible to staff. Any further changes you make will go live immediately.`,
-    confirmLabel: 'Publish rota',
+    title: 'Publish this week?',
+    message: 'All draft shifts and assigned staff for this week will be sent to staff on their apps.',
+    confirmLabel: 'Publish week',
     variant: 'primary',
     onConfirm: async () => {
       try {
         await publishRota(_currentRota.id);
-        if (window.showToast) window.showToast('Rota published ✓');
+        if (window.showToast) window.showToast('Week published & sent to staff ✓');
         await window.rotaOpenBuilder(_currentRota.id);
       } catch (e) {
         if (window.showToast) window.showToast('Failed to publish — ' + (e.message || ''));
+      }
+    },
+  });
+};
+
+window.rbUnpublish = function() {
+  if (!_currentRota || !_isPublished()) return;
+  showConfirm({
+    title: 'Unpublish this week?',
+    message: 'Published shifts will be withdrawn from staff apps and this week will return to Draft.',
+    confirmLabel: 'Unpublish week',
+    variant: 'danger',
+    onConfirm: async () => {
+      try {
+        await unpublishRota(_currentRota.id);
+        if (window.showToast) window.showToast('Week unpublished — returned to Draft');
+        await window.rotaOpenBuilder(_currentRota.id);
+      } catch (e) {
+        if (window.showToast) window.showToast('Failed to unpublish — ' + (e.message || ''));
       }
     },
   });
