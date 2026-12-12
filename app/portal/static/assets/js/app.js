@@ -1526,6 +1526,7 @@ function wireLoginForm() {
 
     try {
       await loginAsync(emailEl.value, passEl.value);
+      if (redirectStaffIfNeeded()) return;
       showPortal();
       await initPortal();
     } catch (e) {
@@ -1739,6 +1740,16 @@ async function initPortal() {
   });
 }
 
+/* Non-admin users use the mobile-first staff app instead of the admin portal. */
+function redirectStaffIfNeeded() {
+  const session = getSession();
+  if (session && session.role !== 'admin') {
+    window.location.replace('staff/');
+    return true;
+  }
+  return false;
+}
+
 async function initApp() {
   setForceLogoutHandler(showLogin);
 
@@ -1746,6 +1757,7 @@ async function initApp() {
   wireLogoutButtons();
 
   if (isLoggedIn()) {
+    if (redirectStaffIfNeeded()) return;
     showPortal();
     await initPortal();
   } else {

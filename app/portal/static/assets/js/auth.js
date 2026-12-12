@@ -35,9 +35,10 @@ export async function loginAsync(identifier, password) {
   /* Store display data from response for use in UI */
   localStorage.setItem(USER_KEY, JSON.stringify({
     user_id:   data.user_id,
-    full_name: data.full_name?.trim() || 'Admin',
-    role:      data.role || 'admin',
-    pic:       data.pic || null
+    full_name: data.full_name?.trim() || 'User',
+    role:      data.role || 'staff',
+    pic:       data.pic || null,
+    profile_status: data.profile_status || null
   }));
 }
 

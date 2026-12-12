@@ -20,7 +20,7 @@ DEFAULT_PORTAL_HOSTS = frozenset(
 
 # Static top-level prefixes owned exclusively by the portal frontend.
 # These do not collide with any backend API or public website routes.
-PORTAL_STATIC_PREFIXES = ("/assets/", "/pages/", "/modals/")
+PORTAL_STATIC_PREFIXES = ("/assets/", "/pages/", "/modals/", "/staff/")
 PORTAL_ROOT_FILES = frozenset({"/", "/index.html", "/rota_builder.html"})
 
 

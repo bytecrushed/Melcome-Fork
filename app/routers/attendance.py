@@ -30,7 +30,11 @@ async def staff_monthly_analytics(
     year: int | None = None,
     month: int | None = None,
     db: AsyncSession = Depends(get_async_db),
+    current_user=Depends(get_current_user),
 ):
+    if current_user.id != user_id and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+
     # default to current month
     today = datetime.utcnow()
     if not year:

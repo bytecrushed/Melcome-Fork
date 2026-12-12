@@ -159,10 +159,13 @@ def login_user(data: schemas.LoginInput, db: Session = Depends(get_db)):
     access_token = create_access_token(data={"sub": str(user.id)})
     refresh_token = create_refresh_token(data={"sub": str(user.id)})
 
-    # Update only the fields that were actually provided
-    if data.user_os is not None:
+    # Update only the fields that were actually provided.
+    # A web sign-in by a non-admin must not overwrite the device/push token
+    # registered by their mobile app.
+    is_web_staff_login = data.user_os == "web" and user.role != "admin"
+    if data.user_os is not None and not is_web_staff_login:
         user.user_os = data.user_os
-    if data.user_token is not None:
+    if data.user_token is not None and not is_web_staff_login:
         user.fcm_token = data.user_token
     if user.first_login_at is None:
         user.first_login_at = models.utc_now()
@@ -238,6 +241,12 @@ async def change_password(
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    if current_user.id != user_id and current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to change this password"
+        )
+
     user = db.query(models.User).filter(models.User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=400, detail="User Not Found")

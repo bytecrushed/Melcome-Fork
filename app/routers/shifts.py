@@ -88,6 +88,52 @@ def fetch_user_shifts(
 
 
 
+#staff role: own shifts (with attendance) across a date range, newest first
+@router.get("/my_shifts_range")
+def fetch_user_shifts_range(
+    start: date = Query(..., description="Range start (inclusive), YYYY-MM-DD"),
+    end: date = Query(..., description="Range end (inclusive), YYYY-MM-DD"),
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    if end < start or (end - start).days > 92:
+        raise HTTPException(status_code=400, detail="Invalid date range (max 92 days)")
+
+    rows = (
+        db.query(models.ShiftAssignment, models.Shift, models.Attendance)
+        .join(models.Shift, models.ShiftAssignment.shift_id == models.Shift.id)
+        .outerjoin(
+            models.Attendance,
+            (models.Attendance.assign_id == models.ShiftAssignment.id)
+            & (models.Attendance.user_id == current_user.id),
+        )
+        .filter(
+            models.ShiftAssignment.user_id == current_user.id,
+            func.date(models.Shift.start) >= start,
+            func.date(models.Shift.start) <= end,
+        )
+        .order_by(models.Shift.start.desc())
+        .all()
+    )
+
+    return [
+        {
+            "id": shift.id,
+            "assign_id": assignment.id,
+            "place_name": shift.place_name,
+            "company": shift.company,
+            "postcode": shift.postcode,
+            "start": shift.start,
+            "end": shift.end,
+            "status": assignment.status,
+            "clock_in_time": attendance.clock_in_time if attendance else None,
+            "clock_out_time": attendance.clock_out_time if attendance else None,
+            "attendance_status": attendance.status if attendance else None,
+        }
+        for assignment, shift, attendance in rows
+    ]
+
+
 #staff role
 @router.get("/my_shift_detail")
 def get_shift(shift_id: int, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
@@ -96,7 +142,7 @@ def get_shift(shift_id: int, db: Session = Depends(get_db), current_user = Depen
     staff_assignment = db.query(models.ShiftAssignment).filter(models.ShiftAssignment.shift_id == shift_id, models.ShiftAssignment.user_id == current_user.id).first()
     
 
-    if not shift:
+    if not shift or not staff_assignment:
         raise HTTPException(status_code=404, detail="Shift not found")
 
     # ---- 2. Query assigned users ----
