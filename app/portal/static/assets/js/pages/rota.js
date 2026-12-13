@@ -1072,7 +1072,7 @@ function _renderSummary() {
     </div>`;
 }
 
-// ── 7-DAY COLUMN ROTA GRID (COLLAPSED BY DEFAULT PER SUB-COMPANY) ─
+// ── 8-COLUMN VENUE × DAY ROTA GRID (COLLAPSED BY DEFAULT PER SUB-COMPANY) ─
 function _renderRotaGrid() {
   const wl = document.getElementById('rb-week-label');
   if (wl) wl.textContent = _getWeekLabel();
@@ -1086,27 +1086,42 @@ function _renderRotaGrid() {
 
   const allCompanies  = _getCompanies();
   const hasAnyFilters = _activeLocFilter !== 'ALL' || _activeStatusFilter !== 'ALL' || !!_rotaSearchQ;
+  const q             = _rotaSearchQ.toLowerCase();
 
   const companyMap = new Map();
   const ensureComp = c => {
     if (!companyMap.has(c)) {
       const byDay = {};
       weekIsos.forEach(iso => { byDay[iso] = []; });
-      companyMap.set(c, { byDay, extra: [], totalShifts: 0, totalHours: 0, alertCount: 0 });
+      companyMap.set(c, { byDay, byLoc: new Map(), extra: [], totalShifts: 0, totalHours: 0, alertCount: 0 });
     }
     return companyMap.get(c);
+  };
+  const ensureLocBucket = (compBucket, locId) => {
+    const key = String(locId);
+    if (!compBucket.byLoc.has(key)) {
+      const byDay = {};
+      weekIsos.forEach(iso => { byDay[iso] = []; });
+      compBucket.byLoc.set(key, { byDay, totalShifts: 0, totalHours: 0 });
+    }
+    return compBucket.byLoc.get(key);
   };
 
   _locations.forEach(loc => {
     const comp = loc.company || 'Other';
     (_rota[loc.id] || []).forEach(s => {
       if (!_matchesToolbarFilters(s, loc)) return;
-      const bucket = ensureComp(comp);
-      const dayIso = _isoToDateStr(s.startIso);
+      const bucket    = ensureComp(comp);
+      const locBucket = ensureLocBucket(bucket, loc.id);
+      const dayIso    = _isoToDateStr(s.startIso);
+      const hrs       = _calcHours(s.start, s.end);
       if (bucket.byDay[dayIso]) bucket.byDay[dayIso].push({ shift: s, loc });
       else bucket.extra.push({ shift: s, loc });
+      if (locBucket.byDay[dayIso]) locBucket.byDay[dayIso].push(s);
       bucket.totalShifts++;
-      bucket.totalHours += _calcHours(s.start, s.end);
+      bucket.totalHours += hrs;
+      locBucket.totalShifts++;
+      locBucket.totalHours += hrs;
       if ((s.staff || []).some(st => ['Missed clock out', 'No show'].includes(_deriveStaffStatus(st, s)))) {
         bucket.alertCount++;
       }
@@ -1115,14 +1130,18 @@ function _renderRotaGrid() {
 
   let companiesToShow = [];
   if (hasAnyFilters) {
-    const q = _rotaSearchQ.toLowerCase();
     companiesToShow = allCompanies.filter(c => {
       if (companyMap.has(c) && companyMap.get(c).totalShifts > 0) return true;
       if (_activeLocFilter !== 'ALL') {
         const picked = _locations.find(l => String(l.id) === String(_activeLocFilter));
         return picked && (picked.company || 'Other') === c;
       }
-      return !(_activeStatusFilter !== 'ALL') && q && c.toLowerCase().includes(q);
+      if (_activeStatusFilter !== 'ALL') return false;
+      if (q) {
+        if (c.toLowerCase().includes(q)) return true;
+        return _locationsForCompany(c, false).some(l => l.name.toLowerCase().includes(q));
+      }
+      return false;
     });
     companiesToShow.forEach(ensureComp);
   } else {
@@ -1163,107 +1182,168 @@ function _renderRotaGrid() {
       </div>`
     : '';
 
+  const renderShiftCard = (s, loc) => {
+    const cancelled = _isCancelled(s.shiftStatus);
+    const shStatus  = _deriveShiftStatus(s);
+    const startDay  = _isoToDateStr(s.startIso);
+    const endDay    = _isoToDateStr(s.endIso);
+    const overnight = endDay && startDay && endDay !== startDay;
+    const uidJs     = _escapeJsStr(s.uid);
+    const locIdJs   = _escapeJsStr(String(loc.id));
+
+    const tags = [];
+    if (s.isRecurring) tags.push(`<span class="rb-mini-tag rb-tag-recurring">Recurring</span>`);
+    else               tags.push(`<span class="rb-mini-tag rb-tag-oneoff">One-off</span>`);
+    if (cancelled)                   tags.push(`<span class="rb-cancelled-badge">Cancelled</span>`);
+    else if (shStatus === 'ongoing') tags.push(`<span class="rb-mini-tag rb-tag-ongoing">Ongoing</span>`);
+
+    const staffRows = (s.staff || []).length
+      ? (s.staff || []).map(st => {
+          const stId = Number(_staffId(st));
+          const staffCancelled = cancelled || _isStaffCancelled(st);
+          const derived = _deriveStaffStatus(st, s);
+          const chipCls = _staffChipClass(st, s);
+          const dotHtml = s.liveShiftId
+            ? `<span class="rb-staff-dot ${_staffDotClass(derived)}" title="${_escapeHtml(derived)}${st.clockIn ? ` · In ${_fmtClockIso(st.clockIn)}` : ''}${st.clockOut ? ` · Out ${_fmtClockIso(st.clockOut)}` : ''}"></span>`
+            : '';
+          const clockHtml = (st.clockIn || st.clockOut)
+            ? `<div class="rb-staff-clock-times">In ${_fmtClockIso(st.clockIn)} · Out ${_fmtClockIso(st.clockOut)}</div>`
+            : '';
+          const nameHtml = `<span>${_escapeHtml(_staffName(st))}</span>`;
+          const removeBtn = staffCancelled ? '' : `
+            <button class="rb-shift-staff-remove" title="Remove from shift" onclick="event.stopPropagation(); window.rbRemoveStaff(${stId}, '${uidJs}')">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>`;
+          return `<div class="rb-shift-staff-name ${chipCls}">
+            <div class="rb-staff-main">
+              <span class="rb-staff-label-wrap">${dotHtml}${nameHtml}</span>
+              ${clockHtml}
+            </div>${removeBtn}
+          </div>`;
+        }).join('')
+      : `<div class="rb-shift-unassigned">Unassigned</div>`;
+
+    const canDelete = !cancelled;
+    const delTitle  = s.kind === 'oneoff' || _isPublished() ? 'Cancel shift' : 'Remove shift';
+    const delBtn = !canDelete ? '' : `
+      <button class="rb-shift-col-del" title="${delTitle}" onclick="event.stopPropagation(); window.rbDeleteShift('${uidJs}')">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>`;
+
+    const assignBtn = cancelled
+      ? `<button class="rb-assign-btn-v rb-assign-btn-disabled" disabled title="This shift is cancelled">Assign</button>`
+      : `<button class="rb-assign-btn-v" onclick="event.stopPropagation(); window.rbOpenAssignPanel('${uidJs}', '${locIdJs}')">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Assign
+        </button>`;
+
+    return `
+      <div class="rb-shift-card${cancelled ? ' rb-shift-card-cancelled' : ''}" onclick="window.rbOpenShiftDetail('${uidJs}', '${locIdJs}')" title="View shift & attendance details">
+        <div class="rb-shift-card-top">
+          <div class="rb-shift-time-pop">
+            ${_fmt12h(s.start)}<span class="rb-shift-time-sep">→</span>${_fmt12h(s.end)}${overnight ? `<span class="rb-overnight-tag">+1d</span>` : ''}
+          </div>
+          ${delBtn}
+        </div>
+        ${tags.length ? `<div class="rb-card-tags">${tags.join('')}</div>` : ''}
+        <div class="rb-shift-staff-list">${staffRows}</div>
+        ${assignBtn}
+      </div>`;
+  };
+
   const sectionsHtml = companiesToShow.map(company => {
     const data = companyMap.get(company);
-    const companyLocCount = _locationsForCompany(company, false).length;
+    const companyLocs = _locationsForCompany(company, false);
+    const companyLocCount = companyLocs.length;
     const compJs = _escapeJsStr(company);
     const isCollapsed = isCompanyCollapsed(company);
 
-    const dayColumnsHtml = isCollapsed ? '' : weekDates.map((d, i) => {
-      const dayIso = weekIsos[i];
-      const dayItems = [...(data.byDay[dayIso] || [])].sort((a, b) =>
-        a.shift.startIso.localeCompare(b.shift.startIso) || a.loc.name.localeCompare(b.loc.name)
-      );
-      const isToday = dayIso === todayIso;
+    let gridBodyHtml = '';
+    if (!isCollapsed) {
+      let venuesToShow = companyLocs.filter(loc => {
+        const locBucket = data.byLoc.get(String(loc.id));
+        const hasShifts = locBucket && locBucket.totalShifts > 0;
+        if (!hasAnyFilters) return true;
+        if (_activeLocFilter !== 'ALL') return String(loc.id) === String(_activeLocFilter);
+        if (_activeStatusFilter !== 'ALL') return hasShifts;
+        if (q) return hasShifts || loc.name.toLowerCase().includes(q) || company.toLowerCase().includes(q);
+        return true;
+      });
 
-      const cardsHtml = dayItems.map(({ shift: s, loc }) => {
-        const cancelled = _isCancelled(s.shiftStatus);
-        const shStatus  = _deriveShiftStatus(s);
-        const startDay  = _isoToDateStr(s.startIso);
-        const endDay    = _isoToDateStr(s.endIso);
-        const overnight = endDay && startDay && endDay !== startDay;
-        const uidJs     = _escapeJsStr(s.uid);
-        const locIdJs   = _escapeJsStr(String(loc.id));
+      venuesToShow = [...venuesToShow].sort((a, b) => {
+        const sa = data.byLoc.get(String(a.id))?.totalShifts || 0;
+        const sb = data.byLoc.get(String(b.id))?.totalShifts || 0;
+        if ((sa > 0) !== (sb > 0)) return sb > 0 ? 1 : -1;
+        return a.name.localeCompare(b.name);
+      });
 
-        const tags = [];
-        if (s.isRecurring) tags.push(`<span class="rb-mini-tag rb-tag-recurring">Recurring</span>`);
-        else               tags.push(`<span class="rb-mini-tag rb-tag-oneoff">One-off</span>`);
-        if (cancelled)           tags.push(`<span class="rb-cancelled-badge">Cancelled</span>`);
-        else if (shStatus === 'ongoing') tags.push(`<span class="rb-mini-tag rb-tag-ongoing">Ongoing</span>`);
+      const headerRowHtml = `
+        <div class="rb-venue-col-head">
+          <span class="rb-day-col-dow">Venue</span>
+          <span class="rb-venue-col-sub">${venuesToShow.length} venue${venuesToShow.length !== 1 ? 's' : ''}</span>
+        </div>
+        ${weekDates.map((d, i) => {
+          const dayIso   = weekIsos[i];
+          const dayCount = (data.byDay[dayIso] || []).length;
+          const isToday  = dayIso === todayIso;
+          return `
+            <div class="rb-day-col-head${isToday ? ' rb-day-today' : ''}${dayCount ? ' rb-day-has-shift' : ''}">
+              <div class="rb-day-col-title">
+                <span class="rb-day-col-dow">${_WEEKDAY_SHORT[d.getDay()]}</span>
+                <span class="rb-day-col-date">${_fmtDate(d)}</span>
+              </div>
+              <span class="rb-day-col-count">${dayCount}</span>
+            </div>`;
+        }).join('')}`;
 
-        const staffRows = (s.staff || []).length
-          ? (s.staff || []).map(st => {
-              const stId = Number(_staffId(st));
-              const staffCancelled = cancelled || _isStaffCancelled(st);
-              const derived = _deriveStaffStatus(st, s);
-              const chipCls = _staffChipClass(st, s);
-              const dotHtml = s.liveShiftId
-                ? `<span class="rb-staff-dot ${_staffDotClass(derived)}" title="${_escapeHtml(derived)}${st.clockIn ? ` · In ${_fmtClockIso(st.clockIn)}` : ''}${st.clockOut ? ` · Out ${_fmtClockIso(st.clockOut)}` : ''}"></span>`
-                : '';
-              const clockHtml = (st.clockIn || st.clockOut)
-                ? `<div class="rb-staff-clock-times">In ${_fmtClockIso(st.clockIn)} · Out ${_fmtClockIso(st.clockOut)}</div>`
-                : '';
-              const nameHtml = `<span>${_escapeHtml(_staffName(st))}</span>`;
-              const removeBtn = staffCancelled ? '' : `
-                <button class="rb-shift-staff-remove" title="Remove from shift" onclick="event.stopPropagation(); window.rbRemoveStaff(${stId}, '${uidJs}')">
-                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                </button>`;
-              return `<div class="rb-shift-staff-name ${chipCls}">
-                <div class="rb-staff-main">
-                  <span class="rb-staff-label-wrap">${dotHtml}${nameHtml}</span>
-                  ${clockHtml}
-                </div>${removeBtn}
+      const rowsHtml = venuesToShow.length
+        ? venuesToShow.map(loc => {
+            const locBucket = data.byLoc.get(String(loc.id)) || { byDay: {}, totalShifts: 0, totalHours: 0 };
+            const locIdJs   = _escapeJsStr(String(loc.id));
+
+            const venueCellHtml = `
+              <div class="rb-venue-cell">
+                <div class="rb-venue-name" title="${_escapeHtml(loc.name)}">${_escapeHtml(loc.name)}</div>
+                <div class="rb-venue-meta">
+                  ${locBucket.totalShifts > 0
+                    ? `<span>${locBucket.totalShifts} shift${locBucket.totalShifts !== 1 ? 's' : ''}</span> · <span>${Math.round(locBucket.totalHours)}h</span>`
+                    : `<span class="rb-venue-meta-empty">No shifts</span>`}
+                </div>
               </div>`;
-            }).join('')
-          : `<div class="rb-shift-unassigned">Unassigned</div>`;
 
-        const canDelete = !cancelled;
-        const delTitle  = s.kind === 'oneoff' || _isPublished() ? 'Cancel shift' : 'Remove shift';
-        const delBtn = !canDelete ? '' : `
-          <button class="rb-shift-col-del" title="${delTitle}" onclick="event.stopPropagation(); window.rbDeleteShift('${uidJs}')">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>`;
+            const dayCellsHtml = weekDates.map((d, i) => {
+              const dayIso     = weekIsos[i];
+              const isToday    = dayIso === todayIso;
+              const cellShifts = [...(locBucket.byDay[dayIso] || [])].sort((a, b) =>
+                a.startIso.localeCompare(b.startIso)
+              );
+              const cardsHtml = cellShifts.map(s => renderShiftCard(s, loc)).join('');
+              const addBtnHtml = loc.synthetic
+                ? ''
+                : `<button type="button" class="rb-day-add-btn rb-cell-add-btn" onclick="window.rbOpenAddShift('${locIdJs}', '${compJs}', '${dayIso}')">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Add
+                  </button>`;
 
-        const assignBtn = cancelled
-          ? `<button class="rb-assign-btn-v rb-assign-btn-disabled" disabled title="This shift is cancelled">Assign</button>`
-          : `<button class="rb-assign-btn-v" onclick="event.stopPropagation(); window.rbOpenAssignPanel('${uidJs}', '${locIdJs}')">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              Assign
-            </button>`;
+              return `
+                <div class="rb-grid-cell${isToday ? ' rb-day-today' : ''}${cellShifts.length ? ' rb-cell-has-shift' : ''}">
+                  ${cardsHtml}
+                  ${addBtnHtml}
+                </div>`;
+            }).join('');
 
-        return `
-          <div class="rb-shift-card${cancelled ? ' rb-shift-card-cancelled' : ''}" onclick="window.rbOpenShiftDetail('${uidJs}', '${locIdJs}')" title="View shift & attendance details">
-            <div class="rb-shift-card-top">
-              <div class="rb-shift-venue">${_escapeHtml(loc.name)}</div>
-              ${delBtn}
-            </div>
-            <div class="rb-shift-time-pop">
-              ${_fmt12h(s.start)}<span class="rb-shift-time-sep">→</span>${_fmt12h(s.end)}${overnight ? `<span class="rb-overnight-tag">+1d</span>` : ''}
-            </div>
-            ${tags.length ? `<div class="rb-card-tags">${tags.join('')}</div>` : ''}
-            <div class="rb-shift-staff-list">${staffRows}</div>
-            ${assignBtn}
-          </div>`;
-      }).join('');
+            return venueCellHtml + dayCellsHtml;
+          }).join('')
+        : `<div class="rb-grid-empty-row">No venues in this sub-company.</div>`;
 
-      return `
-        <div class="rb-day-col${isToday ? ' rb-day-today' : ''}${dayItems.length ? ' rb-day-has-shift' : ''}">
-          <div class="rb-day-col-head">
-            <div class="rb-day-col-title">
-              <span class="rb-day-col-dow">${_WEEKDAY_SHORT[d.getDay()]}</span>
-              <span class="rb-day-col-date">${_fmtDate(d)}</span>
-            </div>
-            <span class="rb-day-col-count">${dayItems.length}</span>
-          </div>
-          <div class="rb-day-col-body">
-            ${cardsHtml || `<div class="rb-day-empty">—</div>`}
-            <button type="button" class="rb-day-add-btn" onclick="window.rbOpenAddShift(null, '${compJs}', '${dayIso}')">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              Add
-            </button>
+      gridBodyHtml = `
+        <div class="rb-week-grid-wrap">
+          <div class="rb-week-grid">
+            ${headerRowHtml}
+            ${rowsHtml}
           </div>
         </div>`;
-    }).join('');
+    }
 
     const alertPill = data.alertCount
       ? `<span class="rb-company-stat-pill" style="background:var(--amber-bg);color:var(--amber);border-color:#fde68a">${data.alertCount} alert${data.alertCount !== 1 ? 's' : ''}</span>`
@@ -1287,7 +1367,7 @@ function _renderRotaGrid() {
             Add shift
           </button>
         </div>
-        ${isCollapsed ? '' : `<div class="rb-week-columns">${dayColumnsHtml}</div>`}
+        ${gridBodyHtml}
       </section>`;
   }).join('');
 

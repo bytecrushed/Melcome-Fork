@@ -317,7 +317,7 @@
   border-bottom: none;
 }
 
-.rb-company-collapsed .rb-week-columns {
+.rb-company-collapsed .rb-week-grid-wrap {
   display: none;
 }
 
@@ -368,24 +368,38 @@
   font-weight: 500;
 }
 
-/* 7 equal columns — all 7 days visible at once */
-.rb-week-columns {
+/* 8-column Venue × Day grid: Venue column before Mon–Sun */
+.rb-week-grid-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rb-week-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: minmax(150px, 180px) repeat(7, minmax(0, 1fr));
   background: var(--border);
   gap: 1px;
 }
 
-.rb-day-col {
+.rb-venue-col-head {
+  position: sticky;
+  left: 0;
+  z-index: 3;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  min-height: 220px;
-  background: var(--surface);
+  justify-content: center;
+  gap: 1px;
+  padding: 9px 12px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 1px 0 0 var(--border);
 }
 
-.rb-day-col.rb-day-today {
-  background: #f9fdfd;
+.rb-venue-col-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-2);
 }
 
 .rb-day-col-head {
@@ -396,9 +410,10 @@
   padding: 9px 10px;
   background: var(--surface-2);
   border-bottom: 1px solid var(--border);
+  min-width: 0;
 }
 
-.rb-day-col.rb-day-today .rb-day-col-head {
+.rb-day-col-head.rb-day-today {
   background: var(--g5);
   border-bottom-color: var(--g4);
 }
@@ -417,7 +432,7 @@
   color: var(--text-3);
 }
 
-.rb-day-col.rb-day-today .rb-day-col-dow { color: var(--g); }
+.rb-day-col-head.rb-day-today .rb-day-col-dow { color: var(--g); }
 
 .rb-day-col-date {
   font-size: 12.5px;
@@ -435,27 +450,63 @@
   flex-shrink: 0;
 }
 
-.rb-day-col.rb-day-has-shift .rb-day-col-count {
+.rb-day-col-head.rb-day-has-shift .rb-day-col-count {
   background: var(--g3);
   color: var(--g2);
 }
 
-.rb-day-col-body {
-  flex: 1;
+.rb-venue-cell {
+  position: sticky;
+  left: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  background: var(--surface);
+  box-shadow: 1px 0 0 var(--border);
+  min-width: 0;
 }
 
-.rb-day-empty {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px 6px;
-  font-size: 11.5px;
+.rb-venue-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.rb-venue-meta {
+  font-size: 11px;
+  color: var(--text-2);
+  line-height: 1.3;
+}
+
+.rb-venue-meta-empty {
   color: var(--text-3);
+}
+
+.rb-grid-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px;
+  min-width: 0;
+  min-height: 62px;
+  background: var(--surface);
+}
+
+.rb-grid-cell.rb-day-today {
+  background: #f9fdfd;
+}
+
+.rb-grid-empty-row {
+  grid-column: 1 / -1;
+  padding: 18px 16px;
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: 12.5px;
   text-align: center;
 }
 
@@ -466,22 +517,32 @@
   gap: 4px;
   width: 100%;
   margin-top: auto;
-  padding: 6px 8px;
+  padding: 5px 8px;
   border: 1px dashed var(--border-strong);
   border-radius: 7px;
   background: transparent;
   color: var(--text-3);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  transition: background 0.12s, border-color 0.12s, color 0.12s, opacity 0.12s;
+}
+
+.rb-cell-add-btn {
+  opacity: 0.55;
+}
+
+.rb-grid-cell:hover .rb-cell-add-btn,
+.rb-cell-add-btn:focus-visible {
+  opacity: 1;
 }
 
 .rb-day-add-btn:hover {
   background: var(--g5);
   border-color: var(--g4);
   color: var(--g);
+  opacity: 1;
 }
 
 /* ── NEUTRAL SHIFT CARDS (NO COLOR CODING) ─────────────────────── */
@@ -921,13 +982,11 @@
 }
 
 @media (max-width: 1100px) {
-  .rb-week-columns {
-    min-width: 980px;
-    scroll-snap-type: x proximity;
+  .rb-week-grid {
+    min-width: 1120px;
   }
-  .rb-company-section {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+  .rb-week-grid-wrap {
+    scroll-snap-type: x proximity;
   }
 }
 
@@ -1003,18 +1062,18 @@
 
   .rb-company-title { font-size: 14px; }
 
-  /* Swipeable snap columns on phones so Mon–Sun stays column-based without squishing */
-  .rb-week-columns {
-    min-width: 0;
-    grid-template-columns: repeat(7, minmax(225px, 74vw));
-    overflow-x: auto;
+  /* Swipeable snap columns on phones with sticky Venue column */
+  .rb-week-grid-wrap {
     scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
   }
 
-  .rb-day-col {
+  .rb-week-grid {
+    min-width: 0;
+    grid-template-columns: 130px repeat(7, minmax(195px, 64vw));
+  }
+
+  .rb-grid-cell {
     scroll-snap-align: start;
-    min-height: 170px;
   }
 
   .sd-columns {
