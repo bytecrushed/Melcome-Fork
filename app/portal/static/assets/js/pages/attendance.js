@@ -28,7 +28,7 @@ function toDateStr(d) {
 function fmtTime(isoStr) {
   if (!isoStr) return '—';
   const d = parseUKDate(isoStr);
-  return d ? d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : '—';
+  return d ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
 }
 
 function calcDuration(inIso, outIso) {

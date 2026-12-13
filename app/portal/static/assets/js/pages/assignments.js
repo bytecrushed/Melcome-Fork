@@ -92,19 +92,16 @@ function fmtTime(t) {
   if (!t) return '—';
   const parts = t.split(':');
   if (parts.length < 2) return t;
-  let hour = parseInt(parts[0], 10);
+  const hour = parseInt(parts[0], 10);
   const minute = parts[1].padStart(2, '0');
   if (isNaN(hour)) return t;
-  const ampm = hour >= 12 ? 'PM' : 'AM';
-  hour = hour % 12;
-  hour = hour ? hour : 12;
-  return `${String(hour).padStart(2, '0')}:${minute} ${ampm}`;
+  return `${String(hour).padStart(2, '0')}:${minute}`;
 }
 
 function fmtClock(isoStr) {
   if (!isoStr) return '—';
   const d = parseUKDate(isoStr);
-  return d ? d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : '—';
+  return d ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
 }
 
 function fmtDateTime(isoStr) {
@@ -112,7 +109,7 @@ function fmtDateTime(isoStr) {
   const d = parseUKDate(isoStr);
   if (!d) return '—';
   const date = d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
-  const time = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
   return `${date}, ${time}`;
 }
 
@@ -228,10 +225,10 @@ function tileHTML(a) {
     }
   }
   const startT  = startDt
-    ? startDt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+    ? startDt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
     : fmtTime(a.start_time);
   const endT    = endDt
-    ? endDt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+    ? endDt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
     : fmtTime(a.end_time);
   const timeStr = (startT !== '—' || endT !== '—') ? `${startT} – ${endT}` : '—';
 

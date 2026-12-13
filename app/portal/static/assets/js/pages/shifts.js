@@ -115,7 +115,7 @@ function toDateStr(d) {
 
 function fmtTime(dt) {
   if (!dt) return '—';
-  return dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+  return dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
 function escHtml(str) {

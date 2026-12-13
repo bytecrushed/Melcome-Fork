@@ -16,7 +16,7 @@ function escHtml(str) {
 function fmtTime(isoStr) {
   if (!isoStr) return '—';
   const d = parseUKDate(isoStr);
-  return d ? d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : '—';
+  return d ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
 }
 
 function fmtDate(isoStr) {
@@ -30,14 +30,14 @@ function fmtDateTime(isoStr) {
   const d = parseUKDate(isoStr);
   if (!d) return '—';
   const date = d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
-  const time = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
   return `${date}, ${time}`;
 }
 
 function fmtClock(isoStr) {
   if (!isoStr) return '—';
   const d = parseUKDate(isoStr);
-  return d ? d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : '—';
+  return d ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
 }
 
 function avatarDiv(name, size = 36) {

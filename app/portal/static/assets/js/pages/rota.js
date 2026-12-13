@@ -178,19 +178,17 @@ function _fmtRange(weekStartIso, weekEndIso) {
   return `${d1.getDate()} ${MONTHS[d1.getMonth()]} – ${d2.getDate()} ${MONTHS[d2.getMonth()]}`;
 }
 
-function _fmt12h(hhmm) {
+function _fmt24h(hhmm) {
   if (!hhmm) return '';
   const [h, m] = hhmm.split(':').map(Number);
-  const period = h >= 12 ? 'PM' : 'AM';
-  const h12    = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 function _fmtClockIso(iso) {
   if (!iso) return '—';
   const d = parseUKDate(iso);
   if (!d) return '—';
-  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Europe/London' });
+  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/London' });
 }
 
 function _getWeekLabel() {
@@ -1241,7 +1239,7 @@ function _renderRotaGrid() {
       <div class="rb-shift-card${cancelled ? ' rb-shift-card-cancelled' : ''}" onclick="window.rbOpenShiftDetail('${uidJs}', '${locIdJs}')" title="View shift & attendance details">
         <div class="rb-shift-card-top">
           <div class="rb-shift-time-pop">
-            ${_fmt12h(s.start)}<span class="rb-shift-time-sep">→</span>${_fmt12h(s.end)}${overnight ? `<span class="rb-overnight-tag">+1d</span>` : ''}
+            ${_fmt24h(s.start)}<span class="rb-shift-time-sep">→</span>${_fmt24h(s.end)}${overnight ? `<span class="rb-overnight-tag">+1d</span>` : ''}
           </div>
           ${delBtn}
         </div>
@@ -1799,7 +1797,7 @@ window.rbOpenAssignPanel = async function(uid, locId) {
     metaEl.innerHTML = `
       ${loc?.company ? `<span class="rb-meta-tag">${_escapeHtml(loc.company)}</span>` : ''}
       <span class="rb-meta-tag">${_escapeHtml(loc ? loc.name : 'Location')}</span>
-      <span class="rb-meta-tag">${_fmt12h(shift.start)} → ${_fmt12h(shift.end)}</span>`;
+      <span class="rb-meta-tag">${_fmt24h(shift.start)} → ${_fmt24h(shift.end)}</span>`;
   }
 
   const searchWrap = document.querySelector('.rb-panel-search-wrap');
@@ -2065,7 +2063,7 @@ window.rbOpenShiftDetail = function(uid, locId) {
   if (timeViewEl) {
     timeViewEl.style.display = editable ? 'none' : 'block';
     const dStr = shift.startIso ? _fmtDayDate(new Date(_isoToDateStr(shift.startIso) + 'T00:00:00')) : '';
-    timeViewEl.textContent = `${dStr ? dStr + ' · ' : ''}${_fmt12h(shift.start)} → ${_fmt12h(shift.end)}`;
+    timeViewEl.textContent = `${dStr ? dStr + ' · ' : ''}${_fmt24h(shift.start)} → ${_fmt24h(shift.end)}`;
   }
 
   const descViewEl = document.getElementById('sd-desc-view');

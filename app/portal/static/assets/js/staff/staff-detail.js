@@ -290,7 +290,7 @@ async function loadStaffScheduleSection(staffId) {
     weekday: 'short', day: '2-digit', month: 'short', timeZone: TZ
   });
   const fmtTime = d => d.toLocaleTimeString('en-GB', {
-    hour: '2-digit', minute: '2-digit', hour12: true, timeZone: TZ
+    hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ
   });
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
