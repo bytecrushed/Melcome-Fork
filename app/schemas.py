@@ -500,3 +500,7 @@ class CreateRotaShiftSchema(BaseModel):
 
 class AssignStaffSchema(BaseModel):
     user_id: int
+
+class AdminAttendanceUpdateSchema(BaseModel):
+    clock_in_time: Optional[datetime] = None
+    clock_out_time: Optional[datetime] = None

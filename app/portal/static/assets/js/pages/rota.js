@@ -14,7 +14,7 @@ import {
 } from '../api/rota-api.js';
 import {
   fetchShiftsByDate, fetchAssignmentsByDate, createShift, editShift, cancelShift,
-  assignStaff, unassignStaff, clockInJSON, clockOutJSON,
+  assignStaff, unassignStaff, clockInJSON, clockOutJSON, setAdminAttendance,
 } from '../api/shifts-api.js';
 
 /* ══════════════════════════════════════════════════════════════════
@@ -2164,6 +2164,72 @@ window.rbDetailClockAction = async function(action, assignId, userId) {
   }
 };
 
+function _toLocalInputValue(iso) {
+  if (!iso) return '';
+  const dStr = _isoToDateStr(iso);
+  const tStr = _isoToHHMM(iso);
+  return (dStr && tStr) ? `${dStr}T${tStr}` : '';
+}
+
+window.rbDetailFillShiftTimes = function(assignId) {
+  const shift = _detailShift();
+  if (!shift) return;
+  const inEl  = document.getElementById(`sd-att-in-${assignId}`);
+  const outEl = document.getElementById(`sd-att-out-${assignId}`);
+  if (inEl)  inEl.value  = `${_isoToDateStr(shift.startIso)}T${shift.start}`;
+  if (outEl) outEl.value = `${_isoToDateStr(shift.endIso)}T${shift.end}`;
+};
+
+window.rbDetailSaveAttendance = async function(assignId) {
+  const shift = _detailShift();
+  if (!shift || !assignId) return;
+  const inVal  = document.getElementById(`sd-att-in-${assignId}`)?.value?.trim() || '';
+  const outVal = document.getElementById(`sd-att-out-${assignId}`)?.value?.trim() || '';
+
+  if (outVal && !inVal) {
+    if (window.showToast) window.showToast('Please enter a clock-in time before clock-out');
+    return;
+  }
+
+  const inDt  = inVal ? parseUKDate(inVal) : null;
+  const outDt = outVal ? parseUKDate(outVal) : null;
+  if (inVal && !inDt) {
+    if (window.showToast) window.showToast('Invalid clock-in date/time');
+    return;
+  }
+  if (outVal && !outDt) {
+    if (window.showToast) window.showToast('Invalid clock-out date/time');
+    return;
+  }
+  if (inDt && outDt && outDt < inDt) {
+    if (window.showToast) window.showToast('Clock-out cannot be earlier than clock-in');
+    return;
+  }
+
+  const btn = document.getElementById(`sd-att-save-${assignId}`);
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  try {
+    await setAdminAttendance(assignId, inDt ? inDt.toISOString() : null, outDt ? outDt.toISOString() : null);
+    if (window.showToast) window.showToast('Attendance times saved ✓');
+    await _refreshCurrentWeek({ keepModal: true });
+  } catch (e) {
+    if (window.showToast) window.showToast('Failed to save times — ' + (e.message || ''));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Save times'; }
+  }
+};
+
+window.rbDetailClearAttendance = async function(assignId) {
+  if (!assignId) return;
+  try {
+    await setAdminAttendance(assignId, null, null);
+    if (window.showToast) window.showToast('Attendance cleared ✓');
+    await _refreshCurrentWeek({ keepModal: true });
+  } catch (e) {
+    if (window.showToast) window.showToast('Failed to clear times — ' + (e.message || ''));
+  }
+};
+
 function _renderDetailAssigned() {
   const shift = _detailShift();
   const el = document.getElementById('sd-assigned-list');
@@ -2183,23 +2249,45 @@ function _renderDetailAssigned() {
     const staffCancelled = cancelled || _isStaffCancelled(st);
     const derived        = _deriveStaffStatus(st, shift);
     const isLive         = !!shift.liveShiftId && !staffCancelled;
+    const assignId       = st.assignmentId ? Number(st.assignmentId) : null;
 
-    const clockInBtn = (isLive && st.assignmentId && !st.clockIn)
-      ? `<button type="button" class="btn btn-sm btn-primary" onclick="window.rbDetailClockAction('in', ${Number(st.assignmentId)}, ${id})">Clock in</button>`
+    const clockInBtn = (isLive && assignId && !st.clockIn)
+      ? `<button type="button" class="btn btn-sm" onclick="window.rbDetailClockAction('in', ${assignId}, ${id})" title="Clock in using current time">Clock in now</button>`
       : '';
-    const clockOutBtn = (isLive && st.assignmentId && st.clockIn && !st.clockOut)
-      ? `<button type="button" class="btn btn-sm" onclick="window.rbDetailClockAction('out', ${Number(st.assignmentId)}, ${id})">Clock out</button>`
+    const clockOutBtn = (isLive && assignId && st.clockIn && !st.clockOut)
+      ? `<button type="button" class="btn btn-sm" onclick="window.rbDetailClockAction('out', ${assignId}, ${id})" title="Clock out using current time">Clock out now</button>`
+      : '';
+    const clearBtn = (isLive && assignId && (st.clockIn || st.clockOut))
+      ? `<button type="button" class="btn btn-sm" onclick="window.rbDetailClearAttendance(${assignId})" title="Clear clock-in and clock-out times">Clear</button>`
       : '';
     const removeBtn = !staffCancelled
       ? `<button type="button" class="btn btn-sm btn-danger" onclick="window.rbRemoveStaff(${id}, '${uidJs}')">Remove</button>`
       : '';
 
-    const timesHtml = shift.liveShiftId
-      ? `<div class="sd-staff-card-times">
-          <span>In: <strong>${_fmtClockIso(st.clockIn)}</strong></span>
-          <span>Out: <strong>${_fmtClockIso(st.clockOut)}</strong></span>
+    const attEditorHtml = (isLive && assignId)
+      ? `<div class="sd-attendance-edit">
+          <div class="sd-att-grid">
+            <label class="sd-att-field">
+              <span>Clock in</span>
+              <input type="datetime-local" id="sd-att-in-${assignId}" class="sd-att-input" value="${_toLocalInputValue(st.clockIn)}">
+            </label>
+            <label class="sd-att-field">
+              <span>Clock out</span>
+              <input type="datetime-local" id="sd-att-out-${assignId}" class="sd-att-input" value="${_toLocalInputValue(st.clockOut)}">
+            </label>
+          </div>
+          <div class="sd-att-row-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="sd-att-save-${assignId}" onclick="window.rbDetailSaveAttendance(${assignId})">Save times</button>
+            <button type="button" class="btn btn-sm" onclick="window.rbDetailFillShiftTimes(${assignId})" title="Fill with scheduled shift start and end times">Use shift</button>
+            ${clearBtn}
+          </div>
         </div>`
-      : '';
+      : (shift.liveShiftId
+          ? `<div class="sd-staff-card-times">
+              <span>In: <strong>${_fmtClockIso(st.clockIn)}</strong></span>
+              <span>Out: <strong>${_fmtClockIso(st.clockOut)}</strong></span>
+            </div>`
+          : '');
 
     return `
       <div class="sd-staff-card">
@@ -2207,7 +2295,7 @@ function _renderDetailAssigned() {
           <button type="button" class="rb-staff-link sd-staff-card-name" onclick="window.openStaffAccount(${id})" title="Open staff account">${_escapeHtml(name)}</button>
           ${pill(derived)}
         </div>
-        ${timesHtml}
+        ${attEditorHtml}
         ${(clockInBtn || clockOutBtn || removeBtn) ? `<div class="sd-staff-card-actions">${clockInBtn}${clockOutBtn}${removeBtn}</div>` : ''}
       </div>`;
   }).join('');

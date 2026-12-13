@@ -193,6 +193,22 @@ export async function adminClockOut(assignId, userId, lat, lon) {
   return res.json();
 }
 
+/* ── PUT /shifts/admin/attendance/{assignId} ───────────────────── */
+export async function setAdminAttendance(assignId, clockInIso, clockOutIso) {
+  const res = await apiFetch(API.adminAttendance(assignId), {
+    method: 'PUT',
+    body:   JSON.stringify({
+      clock_in_time:  clockInIso || null,
+      clock_out_time: clockOutIso || null,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || err.msg || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
 /* ── PATCH /shifts/{id}/admin-cancel ────────────────────────────── */
 export async function cancelShift(shiftId) {
   const res = await apiFetch(API.cancelShift(shiftId), { method: 'PATCH' });

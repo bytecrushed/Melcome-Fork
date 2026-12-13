@@ -47,6 +47,7 @@ export const API = {
   usersNotAssigned: (id, page, size)   => `/shifts/${id}/users_not_assigned?page=${page}&page_size=${size}`,
   clockIn:                                 '/shifts/admin/staff-clock-in',
   clockOut:                                '/shifts/admin/staff-clock-out',
+  adminAttendance:    (assignId)          => `/shifts/admin/attendance/${assignId}`,
   cancelShift:      (id)                => `/shifts/${id}/admin-cancel`,
   assignmentDetail: (shiftId, assignId) => `/shifts/admin/${shiftId}/${assignId}`,
   allAssignedShifts:                       '/all_assigned_shifts',

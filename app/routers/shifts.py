@@ -1591,6 +1591,79 @@ async def admin_clock_out_staff(
         return {"message": "Staff clocked out successfully by admin"}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.put("/admin/attendance/{assign_id}")
+async def admin_set_attendance(
+    assign_id: int,
+    payload: schemas.AdminAttendanceUpdateSchema,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    shift_assigned = db.query(models.ShiftAssignment).filter(
+        models.ShiftAssignment.id == assign_id
+    ).first()
+    if not shift_assigned:
+        raise HTTPException(status_code=404, detail="Shift assignment not found")
+
+    clock_in = payload.clock_in_time
+    clock_out = payload.clock_out_time
+
+    if clock_in and clock_in.tzinfo is None:
+        clock_in = clock_in.replace(tzinfo=timezone.utc)
+    if clock_out and clock_out.tzinfo is None:
+        clock_out = clock_out.replace(tzinfo=timezone.utc)
+
+    if clock_out and not clock_in:
+        raise HTTPException(status_code=400, detail="Clock-in time is required when setting a clock-out time")
+    if clock_in and clock_out and clock_out < clock_in:
+        raise HTTPException(status_code=400, detail="Clock-out time cannot be earlier than clock-in time")
+
+    attendance = db.query(models.Attendance).filter(
+        models.Attendance.assign_id == assign_id
+    ).first()
+
+    if not clock_in and not clock_out:
+        if attendance:
+            db.delete(attendance)
+        if shift_assigned.status in ("ongoing", "completed"):
+            shift_assigned.status = "pending"
+        db.commit()
+        return {
+            "message": "Attendance cleared",
+            "clock_in_time": None,
+            "clock_out_time": None,
+            "status": shift_assigned.status,
+        }
+
+    new_status = "completed" if clock_out else "ongoing"
+    if not attendance:
+        attendance = models.Attendance(
+            assign_id=assign_id,
+            user_id=shift_assigned.user_id,
+            clock_in_time=clock_in,
+            clock_out_time=clock_out,
+            status=new_status,
+        )
+        db.add(attendance)
+    else:
+        attendance.clock_in_time = clock_in
+        attendance.clock_out_time = clock_out
+        attendance.status = new_status
+
+    shift_assigned.status = new_status
+    db.commit()
+    db.refresh(attendance)
+
+    return {
+        "message": "Attendance updated successfully",
+        "clock_in_time": attendance.clock_in_time.isoformat() if attendance.clock_in_time else None,
+        "clock_out_time": attendance.clock_out_time.isoformat() if attendance.clock_out_time else None,
+        "status": shift_assigned.status,
+    }
     
 
 
