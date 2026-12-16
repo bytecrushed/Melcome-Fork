@@ -17,7 +17,6 @@ const SECTIONS = [
     { key: 'emergency_contact', label: 'Emergency contact name', type: 'text', req: true },
     { key: 'emergency_number', label: 'Emergency contact number', type: 'tel', req: true },
     { key: 'relationship_wit_cntat', label: 'Relationship to emergency contact', type: 'text', req: true },
-    { key: 'profile_pic', label: 'Profile photo', type: 'file', accept: 'image/*', req: true },
   ] },
   { title: 'Licence & identification', fields: [
     { key: 'license_type', check: 'licence_type', label: 'Licence type', type: 'select', req: true,

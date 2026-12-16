@@ -456,7 +456,8 @@ def get_rota(
                 "postcode": rota_shift.location.postcode,
                 "latitude": rota_shift.location.latitude,
                 "longitude": rota_shift.location.longitude,
-                "picture": rota_shift.location.picture
+                "picture": rota_shift.location.picture,
+                "color": rota_shift.location.color
             },
 
             "start": rota_shift.start,
@@ -842,6 +843,44 @@ def assign_staff_to_published_shift(
             status_code=500,
             detail=f"Failed to assign staff. {str(e)}"
         )
+
+#Edit draft/unpublished rota shift
+@router.put("/rota-shifts/{rota_shift_id}")
+def edit_draft_rota_shift(
+    rota_shift_id: int,
+    payload: schemas.ShiftUpdate,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorised to carry out this operation."
+        )
+    rota_shift = (
+        db.query(models.RotaShift)
+        .filter(models.RotaShift.id == rota_shift_id)
+        .first()
+    )
+    if not rota_shift:
+        raise HTTPException(status_code=404, detail="Rota shift not found.")
+
+    if payload.start is not None:
+        rota_shift.start = payload.start
+    if payload.end is not None:
+        rota_shift.end = payload.end
+    if payload.description is not None:
+        rota_shift.description = payload.description
+
+    db.commit()
+    db.refresh(rota_shift)
+    return {
+        "rota_shift_id": rota_shift.id,
+        "start": rota_shift.start,
+        "end": rota_shift.end,
+        "description": rota_shift.description,
+    }
+
 
 #Edit published rota shift
 @router.put("/published/rota-shifts/{rota_shift_id}")

@@ -316,6 +316,7 @@ window.openEditLocationModal = function () {
   set('loc-edit-company',    l.company);
   set('loc-edit-latitude',   l.latitude);
   set('loc-edit-longitude',  l.longitude);
+  set('loc-edit-color',      l.color || '#038992');
 
   /* reset error + photo preview */
   const errEl = document.getElementById('loc-edit-error');

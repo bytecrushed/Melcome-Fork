@@ -51,8 +51,8 @@ export async function searchLocations(q) {
 }
 
 /* ── POST /locations ─────────────────────────────────────────── */
-export async function createLocation({ place_name, address, postcode, company, latitude, longitude, picture }) {
-  const fd = buildFormData({ place_name, address, postcode, company, latitude, longitude, picture });
+export async function createLocation({ place_name, address, postcode, company, latitude, longitude, color, picture }) {
+  const fd = buildFormData({ place_name, address, postcode, company, latitude, longitude, color, picture });
   const res = await apiFetch(API.createLocation, { method: 'POST', body: fd });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -62,8 +62,8 @@ export async function createLocation({ place_name, address, postcode, company, l
 }
 
 /* ── PUT /locations_edit/{id} ────────────────────────────────── */
-export async function editLocation(id, { place_name, address, postcode, company, latitude, longitude, picture }) {
-  const fd  = buildFormData({ place_name, address, postcode, company, latitude, longitude, picture });
+export async function editLocation(id, { place_name, address, postcode, company, latitude, longitude, color, picture }) {
+  const fd  = buildFormData({ place_name, address, postcode, company, latitude, longitude, color, picture });
   const res = await apiFetch(API.editLocation(id), { method: 'PUT', body: fd });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -83,15 +83,16 @@ export async function deleteLocation(id) {
 }
 
 /* ── Shared helpers ──────────────────────────────────────────── */
-function buildFormData({ place_name, address, postcode, company, latitude, longitude, picture }) {
+function buildFormData({ place_name, address, postcode, company, latitude, longitude, color, picture }) {
   const fd = new FormData();
-  fd.append('place_name', place_name);
-  fd.append('postcode',   postcode);
-  fd.append('company',    company);
-  if (latitude  != null) fd.append('latitude',  latitude);
-  if (longitude != null) fd.append('longitude', longitude);
-  if (address)  fd.append('address', address);
-  if (picture)  fd.append('picture', picture);
+  if (place_name != null) fd.append('place_name', place_name);
+  if (postcode   != null) fd.append('postcode',   postcode);
+  if (company    != null) fd.append('company',    company);
+  if (latitude   != null) fd.append('latitude',   latitude);
+  if (longitude  != null) fd.append('longitude',  longitude);
+  if (address)            fd.append('address',    address);
+  if (color !== undefined) fd.append('color',     color || '');
+  if (picture)            fd.append('picture',    picture);
   return fd;
 }
 
@@ -104,6 +105,7 @@ export function normalise(l) {
     company:    (l.company    || '').trim(),
     latitude:   l.latitude  ?? null,
     longitude:  l.longitude ?? null,
+    color:      l.color || null,
     picture:    l.picture
       ? (l.picture.startsWith('http') ? l.picture : `${API_BASE}/${l.picture}`)
       : null,

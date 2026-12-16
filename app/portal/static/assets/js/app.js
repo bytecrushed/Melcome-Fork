@@ -858,7 +858,8 @@ window.handleSaveLocation = async function () {
   }
 
   try {
-    const saved = await createLocation({ place_name, address, postcode, company, latitude, longitude, picture });
+    const color = document.getElementById('loc-color')?.value || null;
+    const saved = await createLocation({ place_name, address, postcode, company, latitude, longitude, color, picture });
     prependLocation(saved);
     window.closeAddLocationModal();
     showSuccess('Location added', `${place_name} has been added to the directory.`, 'success');
@@ -1383,9 +1384,10 @@ window.handleEditLocation = async function () {
   if (btn) { btn.textContent = 'Saving…'; btn.disabled = true; }
 
   const picture = document.getElementById('loc-edit-picture-input')?.files[0] || null;
+  const color   = document.getElementById('loc-edit-color')?.value || null;
 
   try {
-    const updated = await editLocation(loc.id, { place_name, address, postcode, company, latitude, longitude, picture });
+    const updated = await editLocation(loc.id, { place_name, address, postcode, company, latitude, longitude, color, picture });
     updateLocationInList(updated);
     closeModal('modal-edit-location');
     showSuccess('Location updated', `${place_name} has been saved.`, 'success');

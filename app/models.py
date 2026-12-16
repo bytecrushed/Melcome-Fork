@@ -410,6 +410,7 @@ class LocationTemplate(Base):
     postcode = Column(String)
     latitude = Column(Float)
     longitude = Column(Float)
+    color = Column(String, nullable=True)
 
 
 class WorkArea(Base):

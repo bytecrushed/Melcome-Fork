@@ -67,24 +67,21 @@ export async function apiFetch(path, options = {}) {
     headers: makeHeaders()
   });
 
-  /* 401 — try refresh once then retry */
-  if (res.status === 401) {
+  /* 401 / 403 — try refresh once then retry; never auto-logout */
+  if (res.status === 401 || res.status === 403) {
     const ok = await tryRefresh();
     if (ok) {
       res = await fetch(`${API_BASE}${path}`, {
         ...options,
         headers: makeHeaders()
       });
-    } else {
-      forceLogout();
-      throw new Error('Session expired. Please sign in again.');
     }
-  }
-
-  /* 403 — access denied / token blacklisted, kick to login */
-  if (res.status === 403) {
-    forceLogout();
-    throw new Error('Access denied. Please sign in again.');
+    if (res.status === 401) {
+      throw new Error('Authentication error. Please try again or sign in manually.');
+    }
+    if (res.status === 403) {
+      throw new Error('Access denied.');
+    }
   }
 
   return res;

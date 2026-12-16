@@ -14,8 +14,8 @@ import random
 SECRET_KEY = "your_secret_key"
 REFRESH_SECRET_KEY = "refresh_secret_key_here"
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60
-REFRESH_TOKEN_EXPIRE_DAYS = 30
+ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 365 * 10
+REFRESH_TOKEN_EXPIRE_DAYS = 3650
 
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")

@@ -75,6 +75,15 @@
         <div class="rb-summary-pills" id="rb-summary-pills" style="margin-left:auto"></div>
       </div>
 
+      <!-- Colors key -->
+      <div class="rb-colors-key" aria-label="Shift status colors key">
+        <span class="rb-colors-key-title">Colors key:</span>
+        <span class="rb-colors-key-item"><span class="rb-colors-key-swatch is-draft"></span>Draft (before publish)</span>
+        <span class="rb-colors-key-item"><span class="rb-colors-key-swatch is-pending"></span>Pending (published, awaiting acceptance)</span>
+        <span class="rb-colors-key-item"><span class="rb-colors-key-swatch is-accepted"></span>Accepted / Clocked in</span>
+        <span class="rb-colors-key-item"><span class="rb-colors-key-swatch is-rejected"></span>Declined / Rejected</span>
+      </div>
+
       <!-- 7-day column board (collapsible dropdown per sub-company) -->
       <div class="rb-main-content">
         <div id="rb-view-rota" class="rb-view rb-view-active">
@@ -142,6 +151,14 @@
               </div>
             </div>
             <div id="sd-time-view" class="sd-readonly-time" style="display:none"></div>
+          </div>
+
+          <div class="form-group" id="sd-recurrence-group" style="margin-top:14px">
+            <label for="sd-is-recurring">Shift type</label>
+            <select id="sd-is-recurring" class="rb-toolbar-select" style="width:100%">
+              <option value="false">One-off shift</option>
+              <option value="true">Recurring (weekly)</option>
+            </select>
           </div>
 
           <div class="form-group" style="margin-top:14px">

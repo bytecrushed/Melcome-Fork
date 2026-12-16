@@ -3,13 +3,13 @@ import { createCompanyNormaliser } from '../normalise.js';
 import { showConfirm } from '../ui.js';
 import { API_BASE } from '../config.js';
 import { getSession } from '../auth.js';
-import { fetchLocations } from '../api/locations-api.js';
+import { fetchLocations, editLocation } from '../api/locations-api.js';
 import { fetchAllStaff, fetchUserById } from '../api/staff-api.js';
 import { normaliseFullProfile } from '../staff/staff-detail.js';
 import {
   fetchRotasByMonth, createRota, fetchRotaDetail, deleteRota, createRotaShift, deleteRotaShift,
   assignStaffToRotaShift, unassignStaffFromRotaShift, publishRota, unpublishRota,
-  createRotaShiftPublished, cancelRotaShiftPublished, editRotaShiftPublished,
+  createRotaShiftPublished, cancelRotaShiftPublished, editRotaShift, editRotaShiftPublished,
   assignStaffToRotaShiftPublished, cancelStaffFromRotaShiftPublished,
 } from '../api/rota-api.js';
 import {
@@ -344,6 +344,7 @@ async function _loadLocations() {
     postcode:   l.postcode || '',
     latitude:   l.latitude ?? null,
     longitude:  l.longitude ?? null,
+    color:      l.color || null,
     picture:    l.picture || null,
     synthetic:  false,
   }));
@@ -479,14 +480,18 @@ function _buildUnifiedGrid(detail) {
         postcode:   loc.postcode || '',
         latitude:   loc.latitude ?? null,
         longitude:  loc.longitude ?? null,
+        color:      loc.color || null,
         picture:    loc.picture || null,
         synthetic:  false,
       };
       _locations.push(locObj);
       locsChanged = true;
-    } else if (!locObj.rawCompany && loc.company) {
-      locObj.rawCompany = (loc.company || '').trim();
-      locsChanged = true;
+    } else {
+      if (!locObj.rawCompany && loc.company) {
+        locObj.rawCompany = (loc.company || '').trim();
+        locsChanged = true;
+      }
+      if (!locObj.color && loc.color) locObj.color = loc.color;
     }
 
     if (_isCancelled(entry.status)) return;
@@ -1299,9 +1304,20 @@ function _renderRotaGrid() {
             const locBucket = data.byLoc.get(String(loc.id)) || { byDay: {}, totalShifts: 0, totalHours: 0 };
             const locIdJs   = _escapeJsStr(String(loc.id));
 
+            const safeColor = loc.color && /^#[0-9a-fA-F]{3,8}$/.test(loc.color) ? loc.color : '';
+            const venueStyle = safeColor
+              ? ` style="border-left:4px solid ${safeColor};background:${safeColor}14"`
+              : '';
+            const colorPickerHtml = loc.synthetic
+              ? ''
+              : `<input type="color" class="rb-loc-color-picker" value="${safeColor || '#038992'}" title="Set location color" aria-label="Set color for ${_escapeHtml(loc.name)}" onchange="window.rbSetLocationColor('${locIdJs}', this.value)">`;
+
             const venueCellHtml = `
-              <div class="rb-venue-cell">
-                <div class="rb-venue-name" title="${_escapeHtml(loc.name)}">${_escapeHtml(loc.name)}</div>
+              <div class="rb-venue-cell"${venueStyle}>
+                <div class="rb-venue-head-row">
+                  <div class="rb-venue-name" title="${_escapeHtml(loc.name)}">${_escapeHtml(loc.name)}</div>
+                  ${colorPickerHtml}
+                </div>
                 <div class="rb-venue-meta">
                   ${locBucket.totalShifts > 0
                     ? `<span>${locBucket.totalShifts} shift${locBucket.totalShifts !== 1 ? 's' : ''}</span> · <span>${Math.round(locBucket.totalHours)}h</span>`
@@ -1520,6 +1536,22 @@ window.rbOnShiftLocFilterInput = function(val) {
   const compSel = document.getElementById('rb-shift-company');
   const company = compSel ? compSel.value : 'ALL';
   _populateAddShiftLocations(company, null, val);
+};
+
+window.rbSetLocationColor = async function(locId, color) {
+  const loc = _locations.find(l => String(l.id) === String(locId));
+  if (!loc || loc.synthetic) return;
+  const prev = loc.color;
+  loc.color = color || null;
+  _renderRotaGrid();
+  try {
+    await editLocation(loc.id, { color: loc.color });
+    if (window.showToast) window.showToast(`Updated color for ${loc.name} ✓`);
+  } catch (e) {
+    loc.color = prev;
+    _renderRotaGrid();
+    if (window.showToast) window.showToast('Failed to save location color — ' + (e.message || ''));
+  }
 };
 
 window.rbOpenAddShift = function(locId = null, companyName = null, dayIso = null) {
@@ -2055,7 +2087,7 @@ window.rbOpenShiftDetail = function(uid, locId) {
   if (descEl) descEl.value = shift.description || '';
 
   const cancelled = _isCancelled(shift.shiftStatus);
-  const editable  = !cancelled && (shift.kind === 'oneoff' || _isPublished());
+  const editable  = !cancelled;
 
   const timeEditEl = document.getElementById('sd-time-edit');
   const timeViewEl = document.getElementById('sd-time-view');
@@ -2071,6 +2103,16 @@ window.rbOpenShiftDetail = function(uid, locId) {
   if (descViewEl) {
     descViewEl.style.display = editable ? 'none' : 'block';
     descViewEl.textContent = shift.description || '—';
+  }
+
+  const recGroupEl = document.getElementById('sd-recurrence-group');
+  const recSelectEl = document.getElementById('sd-is-recurring');
+  if (recSelectEl) {
+    recSelectEl.value = shift.isRecurring ? 'true' : 'false';
+    recSelectEl.disabled = !editable;
+  }
+  if (recGroupEl) {
+    recGroupEl.style.display = shift.kind === 'oneoff' ? '' : 'none';
   }
 
   const saveBtn = document.getElementById('sd-save-btn');
@@ -2116,10 +2158,6 @@ window.rbDetailCancelShift = function() {
 window.rbSaveShiftDetail = async function() {
   const shift = _detailShift();
   if (!shift) return;
-  if (shift.kind === 'rota' && !_isPublished()) {
-    if (window.showToast) window.showToast('This rota is still a draft — publish it first to edit shift details.');
-    return;
-  }
 
   const desc      = document.getElementById('sd-desc')?.value.trim() || '';
   const startVal  = document.getElementById('sd-start')?.value;
@@ -2129,14 +2167,20 @@ window.rbSaveShiftDetail = async function() {
   const startIso  = startDate ? startDate.toISOString() : undefined;
   const endIso    = endDate ? endDate.toISOString() : undefined;
 
+  const recVal    = document.getElementById('sd-is-recurring')?.value;
+  const isRecurring = recVal === 'true';
+
   const btn = document.getElementById('sd-save-btn');
   if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
 
   try {
     if (shift.kind === 'oneoff') {
-      await editShift(shift.liveShiftId, { description: desc, start: startIso, end: endIso });
-    } else {
+      await editShift(shift.liveShiftId, { description: desc, start: startIso, end: endIso, is_recurring: isRecurring });
+    } else if (_isPublished()) {
       await editRotaShiftPublished(shift.rotaShiftId, { description: desc, start: startIso, end: endIso });
+      _rememberShiftDesc(shift.rotaShiftId, desc);
+    } else {
+      await editRotaShift(shift.rotaShiftId, { description: desc, start: startIso, end: endIso });
       _rememberShiftDesc(shift.rotaShiftId, desc);
     }
     if (window.showToast) window.showToast('Shift details saved ✓');

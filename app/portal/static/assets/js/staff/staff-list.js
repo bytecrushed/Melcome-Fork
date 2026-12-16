@@ -358,11 +358,7 @@ function staffCardHTML(s) {
   const sub  = escAttr(licLabel || s.role || (s.staff_id ? `ID: ${s.staff_id}` : 'Staff member'));
   const initials = escAttr(s.initials || (s.full_name || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase());
 
-  const avatarEl = s.photo
-    ? `<img src="${escAttr(s.photo)}" alt="${name}" class="avatar-dp"
-            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
-    : '';
-  const initEl = `<div class="avatar-init" style="display:${s.photo ? 'none' : 'flex'}">${initials}</div>`;
+  const initEl = `<div class="avatar-init" style="display:flex">${initials}</div>`;
 
   const badgeWarning = s.badge_exp && new Date(s.badge_exp) < new Date(Date.now() + 90 * 86400000)
     ? `<span class="record-tile-label" style="color:var(--amber);font-weight:600">⚠ Badge exp: ${escAttr(s.badge_exp)}</span>`
@@ -381,7 +377,7 @@ function staffCardHTML(s) {
   return `<div class="record-tile" data-id="${s.id}" role="button" tabindex="0" title="Click to view profile">
     <div class="record-tile-head">
       <div class="record-tile-identity">
-        ${avatarEl}${initEl}
+        ${initEl}
         <div style="min-width:0">
           <div class="record-tile-title">${name}</div>
           <div class="record-tile-sub">${sub}</div>

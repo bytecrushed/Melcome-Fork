@@ -33,7 +33,34 @@ def create_shift(payload: schemas.ShiftCreate, db: Session=Depends(get_db), curr
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to view this profile"
         )
-    return crud.create_shift(db, payload)
+    if not payload.created_by:
+        payload.created_by = current_user.id
+    parent_shift = crud.create_shift(db, payload)
+
+    if parent_shift.is_recurring:
+        duration = parent_shift.end - parent_shift.start
+        for week_idx in range(1, 5):
+            next_start = parent_shift.start + timedelta(weeks=week_idx)
+            child = models.Shift(
+                place_name=parent_shift.place_name,
+                address=parent_shift.address,
+                company=parent_shift.company,
+                postcode=parent_shift.postcode,
+                latitude=parent_shift.latitude,
+                longitude=parent_shift.longitude,
+                description=parent_shift.description,
+                picture=parent_shift.picture,
+                face_validation=parent_shift.face_validation,
+                start=next_start,
+                end=next_start + duration,
+                created_by=parent_shift.created_by,
+                is_recurring=False,
+                parent_id=parent_shift.id,
+            )
+            db.add(child)
+        db.commit()
+
+    return parent_shift
 
 
 
@@ -1140,6 +1167,8 @@ def update_shift(
         shift.start = payload.start
     if payload.end is not None:
         shift.end = payload.end
+    if payload.is_recurring is not None:
+        shift.is_recurring = payload.is_recurring
 
     db.commit()
     db.refresh(shift)
@@ -1243,11 +1272,11 @@ def get_shifts_by_date(
     request: Request,
     shift_date: date = Query(..., example="2026-01-12"),
     page: int = Query(1, ge=1),
+    page_size: int = Query(100, ge=1, le=500),
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user)
 ):
-    PAGE_SIZE = 10
-    limit = PAGE_SIZE
+    limit = page_size
     offset = (page - 1) * limit
 
         # --- auth ---
@@ -1293,12 +1322,18 @@ def get_shifts_by_date(
                 "id": s.id,
                 "place_name": s.place_name,
                 "company": s.company,
+                "address": s.address,
                 "postcode": s.postcode,
+                "latitude": s.latitude,
+                "longitude": s.longitude,
+                "description": s.description,
+                "picture": s.picture,
                 "status": s.status,
                 "start": s.start.isoformat(),
                 "end": s.end.isoformat(),
                 "created_by": s.created_by,
-                
+                "is_recurring": bool(s.is_recurring),
+                "parent_id": s.parent_id,
             }
             for s in shifts
         ],

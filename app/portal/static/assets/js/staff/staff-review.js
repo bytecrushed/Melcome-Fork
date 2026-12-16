@@ -38,7 +38,6 @@ const FIELD_DEFS = [
   { label: 'Right to work doc',      apiKey: 'right_work',         get: s => s.right_to_wrk },
   { label: 'Identity doc',           apiKey: 'identity',            get: s => s.identity },
   { label: 'Badge photo',            apiKey: 'badge_pic',           get: s => s.badge_pic },
-  { label: 'Profile photo',          apiKey: 'profile_pic',         get: s => s.photo ? 'Uploaded' : null },
   { label: 'CV',                     apiKey: 'cv',                  get: s => s.cv },
   { label: 'NI/UTR doc',             apiKey: 'ni_utr',              get: s => s.ni_utr },
   { label: 'British / Share ID',     apiKey: 'brit_share_id',       get: s => s.brit_share_id },
@@ -153,9 +152,7 @@ export function renderPendingReview(s) {
   const el   = document.getElementById('record-detail-content');
   const name = s.full_name || s.email || 'Unknown';
 
-  const avatarEl = s.photo
-    ? `<img src="${s.photo}" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--g4)">`
-    : `<div style="width:80px;height:80px;border-radius:50%;background:${s.color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700">${s.initials}</div>`;
+  const avatarEl = `<div style="width:80px;height:80px;border-radius:50%;background:${s.color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700">${s.initials}</div>`;
 
   el.innerHTML = `
   <div class="card" style="margin-bottom:20px">

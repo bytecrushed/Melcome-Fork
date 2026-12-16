@@ -27,7 +27,7 @@ function normalise(item, defaultStatus = 'active') {
   return {
     ...item,
     full_name:         item.full_name?.trim() || null,
-    photo:             item.profile_pic || null,
+    photo:             null,
     initials:          toInitials(item.full_name),
     color:             '#038992',
     profile_status:    STATUS_MAP[rawStatus] || rawStatus,

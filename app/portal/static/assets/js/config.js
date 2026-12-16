@@ -68,6 +68,7 @@ export const API = {
   rotaDeleteDraft:  (id)               => `/rota/rotas/${id}`, // DELETE — draft rotas only
   rotaCreateShift:  (id)               => `/rota/rotas/${id}/shifts`,
   rotaDeleteShift:  (rotaShiftId)      => `/rota/rota-shifts/${rotaShiftId}`,
+  rotaEditShift:    (rotaShiftId)      => `/rota/rota-shifts/${rotaShiftId}`,
   rotaShiftAssignStaff:   (rotaShiftId)          => `/rota/rota-shifts/${rotaShiftId}/staff`,
   rotaShiftUnassignStaff: (rotaShiftId, userId)  => `/rota/rota-shifts/${rotaShiftId}/staff/${userId}`,
   rotaPublish:            (id)                   => `/rota/${id}/publish`,

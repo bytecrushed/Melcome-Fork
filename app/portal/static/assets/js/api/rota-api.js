@@ -149,6 +149,22 @@ export async function editRotaShiftPublished(rotaShiftId, { description, start, 
   return res.json().catch(() => ({}));
 }
 
+/* ── PUT /rota/rota-shifts/{rotaShiftId} (draft/unpublished) ─────── */
+export async function editRotaShift(rotaShiftId, { description, start, end }) {
+  const payload = { description };
+  if (start) payload.start = start;
+  if (end)   payload.end   = end;
+  const res = await apiFetch(API.rotaEditShift(rotaShiftId), {
+    method: 'PUT',
+    body:   JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || err.msg || `HTTP ${res.status}`);
+  }
+  return res.json().catch(() => ({}));
+}
+
 /* ── POST /rota/published/rota-shifts/{rotaShiftId}/staff ─────────── */
 export async function assignStaffToRotaShiftPublished(rotaShiftId, userId) {
   const res = await apiFetch(API.rotaShiftAssignStaffPublished(rotaShiftId), {

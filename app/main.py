@@ -86,6 +86,16 @@ CHANNEL = "admin_notifications"
 
 @app.on_event("startup")
 async def startup_event():
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(engine)
+        if insp.has_table("location_templates"):
+            cols = [c["name"] for c in insp.get_columns("location_templates")]
+            if "color" not in cols:
+                with engine.begin() as conn:
+                    conn.execute(text("ALTER TABLE location_templates ADD COLUMN color VARCHAR"))
+    except Exception as e:
+        logging.warning("Could not verify location_templates.color column: %s", e)
     asyncio.create_task(
         redis_listener()
     )
@@ -158,6 +168,7 @@ def create_location(
     company: Optional[str] = Form(None),
     longitude: float = Form(...),
     latitude: float = Form(...),
+    color: Optional[str] = Form(None),
     picture: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user),
@@ -183,6 +194,7 @@ def create_location(
         company=company,
         longitude=longitude,
         latitude=latitude,
+        color=color,
         picture=file_path,  # column in DB
     )
 
@@ -222,6 +234,7 @@ def update_location(
     company: Optional[str] = Form(None),
     longitude: Optional[float] = Form(None),
     latitude: Optional[float] = Form(None),
+    color: Optional[str] = Form(None),
     picture: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user),
@@ -249,6 +262,8 @@ def update_location(
         location.longitude = longitude
     if latitude is not None:
         location.latitude = latitude
+    if color is not None:
+        location.color = color or None
 
     # Handle new image upload
     if picture:

@@ -75,7 +75,7 @@ class ShiftBase(BaseModel):
     face_validation: Optional[bool] = None
     start: datetime
     end: datetime
-    created_by: int
+    created_by: Optional[int] = None
     is_recurring: bool = False
 
 
@@ -249,6 +249,7 @@ class LocationBase(BaseModel):
     address: Optional[str] = None  # Make this Optional
     latitude: float
     longitude: float
+    color: Optional[str] = None
 
 class LocationCreate(LocationBase):
     pass
@@ -264,6 +265,7 @@ class LocationOut(BaseModel):
     address: Optional[str] = None  # Make this Optional
     latitude: float
     longitude: float
+    color: Optional[str] = None
     class Config:
         orm_mode = True
 
@@ -437,6 +439,7 @@ class ShiftUpdate(BaseModel):
     start: Optional[datetime] = None
     end: Optional[datetime] = None
     description: Optional[str] = None
+    is_recurring: Optional[bool] = None
     
 
 

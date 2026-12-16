@@ -1,6 +1,6 @@
 import { getById, mergeItem }                              from '../store/staff-store.js';
 import { fetchUserById, updateStaffStatus,
-         updateStaffProfile, fetchProfilePicUrl,
+         updateStaffProfile, verifyStaff,
          fetchStatusHistory }                             from '../api/staff-api.js';
 import { fetchStaffAttendance }                           from '../api/attendance-api.js';
 import { fetchStaffScheduleCalendar }                     from '../api/shifts-api.js';
@@ -168,8 +168,6 @@ export async function openStaffDetail(id) {
   try {
     const raw    = await fetchUserById(id);
     const s      = normaliseFullProfile(raw);
-    const picUrl = await fetchProfilePicUrl(id);
-    if (picUrl) s.photo = picUrl;
     if (requestId !== detailRequestId) return;
 
     /* fetch status history to get closure / rejection reason.
@@ -404,9 +402,7 @@ export function renderStaffProfile(s) {
   /* edit buttons are disabled for suspended/closed accounts */
   const editAllowed = !['suspended', 'closed'].includes(s.profile_status);
 
-  const avatarEl = s.photo
-    ? `<img src="${s.photo}" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #c8e6cf">`
-    : `<div style="width:90px;height:90px;border-radius:50%;background:${s.color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;border:3px solid rgba(255,255,255,.3)">${s.initials}</div>`;
+  const avatarEl = `<div style="width:90px;height:90px;border-radius:50%;background:${s.color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;border:3px solid rgba(255,255,255,.3)">${s.initials}</div>`;
 
   const statusCfg = {
     active:'pill-green', pending:'pill-amber', invited:'pill-blue',
@@ -578,7 +574,6 @@ function documentsCard(s, editOnclick) {
   const UP = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10V2M5 5l3-3 3 3"/><path d="M2 12h12"/></svg>`;
 
   const docs = [
-    { label: 'Profile photo',        value: s.photo ? 'Uploaded' : null,  field: null            },
     { label: 'Badge photo',          value: s.badge_pic,                   field: 'badge_pic'     },
     { label: 'Identity document',    value: s.identity,                    field: 'identity'      },
     { label: 'NI / UTR document',    value: s.ni_utr,                      field: 'ni_utr'        },
@@ -825,7 +820,7 @@ export function openEditStaffModal(id, section) {
     set('edit-pension-payments', s.pension_payments !== undefined ? String(s.pension_payments) : '');
   } else if (section === 'documents') {
     /* clear all file inputs so previous selections don't persist */
-    ['badge_pic','profile_pic','identity','ni_utr','brit_share_id','right_work','cv','declaration','health_questionaire']
+    ['badge_pic','identity','ni_utr','brit_share_id','right_work','cv','declaration','health_questionaire']
       .forEach(f => {
         const el = document.getElementById(`edit-file-${f}`);
         if (el) el.value = '';
@@ -890,7 +885,7 @@ export async function saveEditStaff() {
   });
 
   if (section === 'documents') {
-    const FILE_FIELDS = ['badge_pic','profile_pic','identity','ni_utr','brit_share_id','right_work','cv','declaration','health_questionaire'];
+    const FILE_FIELDS = ['badge_pic','identity','ni_utr','brit_share_id','right_work','cv','declaration','health_questionaire'];
     let hasFile = false;
     FILE_FIELDS.forEach(field => {
       const input = document.getElementById(`edit-file-${field}`);
